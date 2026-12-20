@@ -102,6 +102,8 @@ const choreWho = (c, ds) => { const w = c.who && c.who.length ? c.who : ['anyone
 
 // ---------- speech helpers ----------
 const name = id => NAMES[id] || 'someone';
+const cooksSay = m => { const c = (m.cooks && m.cooks.length ? m.cooks : (m.cook && m.cook !== 'anyone' ? [m.cook] : [])).map(name);
+  return !c.length ? '' : ', and ' + (c.length > 1 ? c.slice(0, -1).join(', ') + ' and ' + c.slice(-1) + ' are' : c[0] + ' is') + ' cooking'; };
 const join = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 const plural = (n, one, many) => n === 1 ? one : many.replace('#', n);
 const whoFor = who => (!who || !who.length || who.length >= FAMILY.length) ? 'for everyone' : 'for ' + join(who.map(name));
@@ -129,7 +131,7 @@ async function today(env) {
   const ev = eventsOn(events, t);
   out.push(ev.length ? `Today there ${plural(ev.length, 'is one thing', 'are # things')} on: ${join(ev.map(evLine))}.` : "There's nothing in the calendar today.");
   const meal = meals.find(m => m.id === t);
-  out.push(meal?.dinner ? `Tea tonight is ${meal.dinner}${meal.cook && meal.cook !== 'anyone' ? ', and ' + name(meal.cook) + ' is cooking' : ''}.` : "Tea tonight isn't planned yet.");
+  out.push(meal?.dinner ? `Tea tonight is ${meal.dinner}${cooksSay(meal)}.` : "Tea tonight isn't planned yet.");
   const ch = chores.filter(c => choreDue(c, t) && !c.doneLog?.[t]);
   if (ch.length) out.push(`Chores still to do: ${join(ch.map(c => { const w = choreWho(c, t); return c.text + (w === 'anyone' ? '' : ' for ' + name(w)); }))}.`);
   const jobs = requests.filter(r => r.status !== 'done');
@@ -174,7 +176,7 @@ async function daySpeech(env, value) {
 
 async function tea(env) {
   const meal = (await list(env, 'meals')).find(m => m.id === ukDate());
-  return meal?.dinner ? `Tea tonight is ${meal.dinner}${meal.cook && meal.cook !== 'anyone' ? ', and ' + name(meal.cook) + ' is cooking' : ''}.` : "Tea tonight isn't planned yet. You can add it in the app.";
+  return meal?.dinner ? `Tea tonight is ${meal.dinner}${cooksSay(meal)}.` : "Tea tonight isn't planned yet. You can add it in the app.";
 }
 async function shoppingList(env) {
   const items = (await list(env, 'shopping')).filter(s => !s.done).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));

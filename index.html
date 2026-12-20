@@ -64,6 +64,7 @@ main.chatpad{padding-bottom:calc(150px + var(--safe-b))}
 .wkd{font-weight:700;font-size:14px;margin:4px 0;display:flex;justify-content:space-between;align-items:center}
 .jobnote{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border-left:5px solid var(--accent)}
 .waitcard{border-left:5px solid var(--bad)}
+.thumbs{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}.thumb{padding:7px 14px;border-radius:20px;border:2px solid var(--line,#ddd);background:var(--card,#fff);font-size:16px;color:inherit}.thumb.on{border-color:#1f9a6a;background:#e7f6ef}.thumb.on.down{border-color:var(--bad);background:#fdecec}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -470,8 +471,9 @@ function startWatching(){
   unsubs = COLS.map(c => S.store.watch(c, rows => {
     const prev = S.data[c];
     S.data[c] = rows;
-    if (S.loaded[c]) alertNew(c, prev, rows);
+    if (S.loaded[c]) { alertNew(c, prev, rows); if (c === 'meals') alertTea(prev, rows); }
     S.loaded[c] = true;
+    if (c === 'meals') cookNudge();
     scheduleRender();
   }));
 }
@@ -482,8 +484,8 @@ function scheduleRender(){ if (rq) return; rq = requestAnimationFrame(() => { rq
 
 /* ---------- alerts for new things while the app is open in the background ---------- */
 const NOTIFY_KINDS = [['messages','💬 Chat messages'],['requests','🙋 Jobs asked of me'],['notices','📌 New notices'],['events','📅 New things in the calendar'],
-  ['polls','🗳️ New family votes'],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
-const notifyPrefs = () => ({ messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
+  ['polls','🗳️ New family votes'],['meals',"🍽️ What's for tea"],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
+const notifyPrefs = () => ({ meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
 const shiftTxt = r => `${niceDate(r.date)}${r.off ? ' · day off' : ' · ' + time12(r.start) + (r.end ? '–' + time12(r.end) : '')}`;
 function alertNew(col, prev, rows){
   if (!NOTIFY_KINDS.some(k => k[0] === col) || !notifyPrefs()[col]) return;
@@ -509,6 +511,25 @@ function alertNew(col, prev, rows){
     if (document.hidden) notify(title, body, col);
     else toast(`${title}: ${body}`.slice(0, 80));
   }
+}
+function alertTea(prev, rows){
+  if (!notifyPrefs().meals) return;
+  for (const m of rows) {
+    if (!m.announce || !m.dinner || m.by === S.me || m.id < today() || m.id > addDays(today(), 1)) continue;
+    const o = prev.find(x => x.id === m.id);
+    if (o && o.dinner === m.dinner && JSON.stringify(cooksOf(o)) === JSON.stringify(cooksOf(m))) continue;
+    const title = `🍽️ ${m.id === today() ? "Tonight's tea" : "Tomorrow's tea"}: ${m.dinner}`, body = `${cookLine(m) || P(m.by).name + ' planned it'}. Tap to 👍 or 👎`;
+    if (document.hidden) notify(title, body, 'meals'); else toast(title);
+  }
+}
+// morning nudge for whoever is cooking (once a day, when the app is opened)
+function cookNudge(){
+  const t = today(), k = 'dhq-cooknudge-' + S.me, h = new Date().getHours();
+  if (!S.loaded.meals || ls.get(k) === t || h < 6 || h > 17) return;
+  const m = S.data.meals.find(x => x.id === t); if (!cooksOf(m).includes(S.me)) return;
+  ls.set(k, t);
+  const title = "🍳 You're cooking tonight", body = m.dinner ? m.dinner : "Tell everyone what's for tea";
+  if (document.hidden) notify(title, body, 'cook'); else toast(`${title}${m.dinner ? ': ' + m.dinner : ". Tell everyone what's for tea"}`);
 }
 function notify(title, body, tag){
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
@@ -581,6 +602,7 @@ function activity(){
   D.homework.forEach(r => add('homework', r, '📚', `added homework: <b>${esc(r.text)}</b>`));
   D.shifts.forEach(r => add('shifts', r, '💼', `added ${r.who && r.who !== r.by ? esc(P(r.who).name) + "'s" : ''} work: <b>${shiftTxt(r)}</b>`));
   D.polls.forEach(r => add('polls', r, '🗳️', `started a vote: <b>${esc(r.question)}</b>`));
+  D.meals.forEach(r => { if (r.dinner && r.by && r.updated) out.push({ col: 'meals', r, icon: '🍽️', ts: r.updated, text: `planned tea for ${r.id === today() ? 'tonight' : niceDate(r.id)}: <b>${esc(r.dinner)}</b>${cooksOf(r).length ? ' (' + esc(namesList(cooksOf(r))) + ' cooking)' : ''}` }); });
   D.chores.forEach(r => add('chores', r, '🧹', `added a chore: <b>${esc(r.name || r.title || '')}</b>`));
   D.info.forEach(r => add('info', r, 'ℹ️', `added info: <b>${esc(r.title)}</b>`));
   D.cars.forEach(r => add('cars', r, '🚗', `added a car: <b>${esc(r.name)}</b>`));
@@ -592,6 +614,17 @@ function sheetActivity(){
   openSheet("🕒 What's new", list.length ? list.map(actRow).join('') : empty('Nothing added yet.'));
 }
 
+/* ---------- tea ---------- */
+const cooksOf = m => !m ? [] : m.cooks?.length ? m.cooks : (m.cook && m.cook !== 'anyone' ? [m.cook] : []);
+const namesList = ids => { const n = ids.map(i => P(i).name); return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' & ' + n.slice(-1); };
+const cookLine = m => { const c = cooksOf(m); return !c.length ? '' : c.length === 1 && c[0] === S.me ? "You're cooking" : c.includes(S.me) ? `You & ${namesList(c.filter(x => x !== S.me))} are cooking` : `${namesList(c)} ${c.length > 1 ? 'are' : 'is'} cooking`; };
+function teaThumbs(ds, m){
+  if (!m?.dinner) return '';
+  const r = m.rate || {}, up = Object.keys(r).filter(k => r[k] === 'up'), down = Object.keys(r).filter(k => r[k] === 'down');
+  return `<div class="thumbs"><button class="thumb ${r[S.me] === 'up' ? 'on' : ''}" data-act="mealRate" data-id="${ds}|up">👍 ${up.length || ''}</button><button class="thumb ${r[S.me] === 'down' ? 'on down' : ''}" data-act="mealRate" data-id="${ds}|down">👎 ${down.length || ''}</button>
+    <span class="small muted">${up.length ? '👍 ' + esc(namesList(up)) : ''}${up.length && down.length ? ' · ' : ''}${down.length ? '👎 ' + esc(namesList(down)) : ''}</span></div>`;
+}
+
 /* ---------- waiting for me ---------- */
 function waitingForMe(){
   const out = [], me = S.me, t = today();
@@ -601,6 +634,7 @@ function waitingForMe(){
       sub: (r.urgent ? '🔴 Urgent · ' : '') + (r.due ? 'by ' + niceDate(r.due) + ' · ' : '') + stamp(r.createdAt), go: 'requests|' });
   for (const c of myChats()) { const n = unreadIn(c.id); if (n) out.push({ icon: '💬', text: `${n} unread message${n > 1 ? 's' : ''} in <b>${esc(c.id === 'family' ? 'Family' : chatName(c))}</b>`, sub: esc(String(msgsIn(c.id).slice(-1)[0]?.text || '').slice(0, 60)), go: 'chat|' + c.id }); }
   for (const c of S.data.chores) if (choreDue(c, t) && choreWho(c, t) === me && !c.doneLog?.[t]) out.push({ icon: '🧹', text: `Chore today: <b>${esc(c.name || c.title || '')}</b>`, sub: 'Not ticked off yet', go: 'chores|' });
+  { const m = S.data.meals.find(x => x.id === t); if (cooksOf(m).includes(me)) out.push({ icon: '🍳', text: m.dinner ? `You're cooking tonight: <b>${esc(m.dinner)}</b>` : `You're cooking tonight. <b>Tell everyone what's for tea</b>`, sub: cooksOf(m).length > 1 ? 'With ' + esc(namesList(cooksOf(m).filter(x => x !== me))) : '', go: 'meal|' + t }); }
   for (const h of S.data.homework) if (h.who === me && !h.done && h.due && h.due <= addDays(t, 2)) out.push({ icon: '📚', text: `Homework: <b>${esc(h.text)}</b>`, sub: h.due < t ? 'Overdue!' : 'Due ' + niceDate(h.due), go: 'school|' });
   return out;
 }
@@ -841,7 +875,7 @@ const VIEWS = {
 
     // tea tonight
     const meal = S.data.meals.find(m => m.id === t);
-    html += section("Tonight's tea", `<button class="meal" data-act="editMeal" data-id="${t}"><span class="m">${meal?.dinner ? `<b>🍽️ ${esc(meal.dinner)}</b>${meal.cook && meal.cook !== 'anyone' ? `<div class="muted small">${esc(P(meal.cook).name)} is cooking</div>` : ''}` : `<span class="muted">Not planned yet, tap to add</span>`}</span></button>`,
+    html += section("Tonight's tea", `<button class="meal" data-act="editMeal" data-id="${t}"><span class="m">${meal?.dinner ? `<b>🍽️ ${esc(meal.dinner)}</b>` : `<span class="muted">Not planned yet, tap to add</span>`}${cookLine(meal) ? `<div class="muted small">${esc(cookLine(meal))}</div>` : ''}</span></button>${teaThumbs(t, meal)}`,
       `<button class="link" data-act="goList" data-id="meals">Meal plan</button>`);
 
     // pinned notices
@@ -1080,7 +1114,7 @@ const LISTS = {
     for (let i = 0; i < 7; i++) {
       const ds = addDays(t, i), m = S.data.meals.find(x => x.id === ds), d = parse(ds);
       rows += `<button class="meal" data-act="editMeal" data-id="${ds}"><span class="d ${i === 0 ? 'today' : ''}">${i === 0 ? 'Tonight' : DAYS[d.getDay()] + ' ' + d.getDate()}</span>
-        <span class="m">${m?.dinner ? `<b>${esc(m.dinner)}</b>${m.cook && m.cook !== 'anyone' ? `<div class="small muted">${esc(P(m.cook).name)} cooking</div>` : ''}` : '<span class="muted">Tap to plan</span>'}</span>${m?.cook && m.cook !== 'anyone' ? av(m.cook,'sm') : ''}</button>`;
+        <span class="m">${m?.dinner ? `<b>${esc(m.dinner)}</b>` : '<span class="muted">Tap to plan</span>'}${cookLine(m) ? `<div class="small muted">${esc(cookLine(m))}</div>` : ''}</span>${miniAvs(cooksOf(m))}</button>${i === 0 ? teaThumbs(ds, m) : ''}`;
     }
     return section("This week's tea 🍽️", rows) + `<p class="muted small" style="text-align:center">Tip: when you plan a meal you can add its ingredients straight to the shopping list.</p>`;
   },
@@ -1191,7 +1225,9 @@ function sheetMeal(ds){
   const m = S.data.meals.find(x => x.id === ds) || {};
   openSheet(ds === today() ? "Tonight's tea" : `Tea for ${longDate(ds)}`, `
     <div class="field"><label>What's for tea</label><input name="dinner" value="${esc(m.dinner || '')}" placeholder="e.g. Spag bol"></div>
-    <div class="field"><label>Who's cooking</label>${personSelect('cook', m.cook, 'Not decided')}</div>
+    <div class="field"><label>Who's cooking (pick one or more)</label>${personChips(cooksOf(m), false)}</div>
+    <label class="switch" style="color:var(--ink);margin-bottom:10px"><input type="checkbox" name="announce" checked> 📣 Tell everyone (they get an alert and can 👍 or 👎)</label>
+    ${!m.dinner ? `<button class="link" style="margin-bottom:10px" data-act="teaAsk" data-id="${ds}">🗳️ Not sure? Ask the family what they fancy</button>` : ''}
     <div class="field"><label>Add ingredients to shopping list (optional, separate with commas)</label><input name="ingredients" placeholder="e.g. mince, spaghetti, tinned tomatoes"></div>
     <div class="sheet-acts">${m.dinner ? `<button class="btn danger" data-act="delMeal" data-id="${ds}">Clear</button>` : ''}<button class="btn primary" data-act="saveMeal" data-id="${ds}">Save</button></div>`,
   root => $('[name="dinner"]', root).focus());
@@ -1588,13 +1624,13 @@ function sheetShiftPaste(){
     ta.addEventListener('input', show); ta.focus(); });
 }
 
-function sheetPoll(){
+function sheetPoll(q = '', opts = 'Yes\nNo'){
   openSheet('🗳️ Start a family vote', `
-    <div class="field"><label>Question</label><input name="question" placeholder="e.g. Shall we go out for tea tonight?"></div>
-    <div class="field"><label>Choices (one per line)</label><textarea name="options" rows="4">Yes\nNo</textarea></div>
+    <div class="field"><label>Question</label><input name="question" value="${esc(q)}" placeholder="e.g. Shall we go out for tea tonight?"></div>
+    <div class="field"><label>Choices (one per line)</label><textarea name="options" rows="4" placeholder="Spag bol\nPizza\nChicken curry">${opts}</textarea></div>
     <p class="small muted">Everyone gets an alert and can tap their answer. You can see who picked what.</p>
     <div class="sheet-acts"><button class="btn primary" data-act="pollSave">Start the vote</button></div>`,
-  r => $('[name="question"]', r).focus());
+  r => (q ? $('[name="options"]', r) : $('[name="question"]', r)).focus());
 }
 function sheetNotify(){
   const pr = notifyPrefs(), perm = 'Notification' in window ? Notification.permission : 'unsupported';
@@ -1623,7 +1659,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v2.4</p>`);
+    <p class="muted small">Doughty HQ v2.5</p>`);
 }
 
 function sheetChangePin(){
@@ -1797,8 +1833,16 @@ const ACT = {
   saveMeal: guard(async ds => {
     const r = sheetRoot(), dinner = val(r, 'dinner'), ing = val(r, 'ingredients');
     closeSheet();
-    await S.store.set('meals', ds, { dinner, cook: val(r, 'cook'), by: S.me, updated: now() });
+    const old = S.data.meals.find(x => x.id === ds), cooks = pickedPeople(r);
+    await S.store.set('meals', ds, clean({ dinner, cooks, cook: cooks[0] || '', by: S.me, updated: now(), announce: $('[name="announce"]', r).checked,
+      rate: old && old.dinner === dinner ? (old.rate || {}) : {} }));
     if (ing) { const parts = ing.split(/\s*,\s*/).filter(Boolean); for (const text of parts) await S.store.add('shopping', { text, cat: guessCat(text), done: false, by: S.me, createdAt: now() }); toast(`Added ${parts.length} to the shopping list`); }
+  }),
+  teaAsk(ds){ closeSheet(); sheetPoll(ds === today() ? 'What shall we have for tea tonight?' : `What shall we have for tea on ${longDate(ds)}?`, ''); },
+  mealRate: guard(async id => {
+    const [ds, v] = id.split('|'), m = S.data.meals.find(x => x.id === ds); if (!m) return;
+    const rate = { ...(m.rate || {}) }; if (rate[S.me] === v) delete rate[S.me]; else rate[S.me] = v;
+    await S.store.update('meals', ds, { rate });
   }),
   delMeal: guard(async ds => { closeSheet(); await S.store.remove('meals', ds); }),
 
@@ -1835,6 +1879,7 @@ const ACT = {
     const [where, x] = id.split('|'); closeSheet();
     if (where === 'chat') { S.chatId = x; return ACT.tab('chat'); }
     if (where === 'school') return ACT.tab('school');
+    if (where === 'meal') return sheetMeal(x);
     if (where === 'requests') S.reqFilter = 'open';
     ACT.goList(where);
   },
@@ -1844,6 +1889,7 @@ const ACT = {
     if (col === 'events' && r) { S.calDay = r.date; S.calMonth = r.date.slice(0, 7) + '-01'; ACT.tab('calendar'); return; }
     if (col === 'notices') return ACT.tab('board');
     if (col === 'homework') return ACT.tab('school');
+    if (col === 'meals') return rid === today() ? ACT.tab('home') : ACT.goList('meals');
     if (col === 'shifts' && r) { S.workWeek = mondayOf(r.date); S.workWho = 'all'; }
     if (col === 'requests') S.reqFilter = r && r.status === 'done' ? 'done' : 'open';
     ACT.goList({ shifts: 'work', polls: 'votes' }[col] || col);
