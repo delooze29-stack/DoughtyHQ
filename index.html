@@ -104,6 +104,8 @@ html[data-theme="xmas"] #snow{display:block}
 .theme-dot{width:34px;height:34px;border-radius:10px;flex:none}
 .map{height:340px;border-radius:14px;overflow:hidden;margin-bottom:10px;background:var(--soft)}
 .map-pin .av{border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.cmt{display:flex;gap:6px;align-items:flex-start;width:100%;text-align:left;margin:2px 0 8px 44px;padding:6px 10px;border-radius:10px;background:var(--soft);color:inherit;font-size:13px;border:0;max-width:calc(100% - 44px)}
+.item .cmt{margin-left:0;max-width:100%;margin-top:8px}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -525,8 +527,8 @@ function scheduleRender(){ if (rq) return; rq = requestAnimationFrame(() => { rq
 
 /* ---------- alerts for new things while the app is open in the background ---------- */
 const NOTIFY_KINDS = [['messages','💬 Chat messages'],['requests','🙋 Jobs asked of me'],['notices','📌 New notices'],['events','📅 New things in the calendar'],
-  ['polls','🗳️ New family votes'],['meals',"🍽️ What's for tea"],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
-const notifyPrefs = () => ({ meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
+  ['polls','🗳️ New family votes'],['comments','💬 Comments on jobs & chores'],['meals',"🍽️ What's for tea"],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
+const notifyPrefs = () => ({ comments: true, meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
 const shiftTxt = r => `${niceDate(r.date)}${r.off ? ' · day off' : ' · ' + time12(r.start) + (r.end ? '–' + time12(r.end) : '')}`;
 function alertNew(col, prev, rows){
   if (!NOTIFY_KINDS.some(k => k[0] === col) || !notifyPrefs()[col]) return;
@@ -603,6 +605,7 @@ function describe(col, r, viewer){
     if (col === 'shifts') return { title: `💼 ${n(r.by)} added work`, body: `${r.who && r.who !== r.by ? n(r.who) + ': ' : ''}${shiftTxt(r)}`, go: 'work|' };
     if (col === 'homework') return { title: `📚 New for ${n(r.who)}`, body: r.text + (r.due ? ' · due ' + niceDate(r.due) : ''), go: 'school|' };
     if (col === 'shopping') return { title: `🛒 ${n(r.by)} added to shopping`, body: r.text, go: 'shopping|' };
+    if (col === 'comments') return { title: `💬 ${n(r.by)} commented on "${String(r.on).slice(0, 40)}"`, body: r.text, go: r.where + '|' };
     if (col === 'meals') return { title: `🍽️ ${r.id === today() ? "Tonight's tea" : 'Tea ' + niceDate(r.id)}: ${r.dinner}`, body: `${cookLine(r) || n(r.by) + ' planned it'}. Tap to 👍 or 👎`, go: 'meal|' + r.id };
   } finally { S.me = saved; }
   return null;
@@ -710,7 +713,7 @@ function activity(){
   D.shifts.forEach(r => add('shifts', r, '💼', `added ${r.who && r.who !== r.by ? esc(P(r.who).name) + "'s" : ''} work: <b>${shiftTxt(r)}</b>`));
   D.polls.forEach(r => add('polls', r, '🗳️', `started a vote: <b>${esc(r.question)}</b>`));
   D.meals.forEach(r => { if (r.dinner && r.by && r.updated) out.push({ col: 'meals', r, icon: '🍽️', ts: r.updated, text: `planned tea for ${r.id === today() ? 'tonight' : niceDate(r.id)}: <b>${esc(r.dinner)}</b>${cooksOf(r).length ? ' (' + esc(namesList(cooksOf(r))) + ' cooking)' : ''}` }); });
-  D.chores.forEach(r => add('chores', r, '🧹', `added a chore: <b>${esc(r.name || r.title || '')}</b>`));
+  D.chores.forEach(r => add('chores', r, '🧹', `added a chore: <b>${esc(r.text || r.name || '')}</b>`));
   D.info.forEach(r => add('info', r, 'ℹ️', `added info: <b>${esc(r.title)}</b>`));
   D.cars.forEach(r => add('cars', r, '🚗', `added a car: <b>${esc(r.name)}</b>`));
   return out.sort((a, b) => b.ts - a.ts);
@@ -740,7 +743,7 @@ function waitingForMe(){
     out.push({ icon: '🙋', text: r.to === me ? `${esc(P(r.by).name)} has given you a job: <b>${esc(r.text)}</b>` : r.claimedBy === me ? `Still to finish: <b>${esc(r.text)}</b>` : `Job for anyone: <b>${esc(r.text)}</b>`,
       sub: (r.urgent ? '🔴 Urgent · ' : '') + (r.due ? 'by ' + niceDate(r.due) + ' · ' : '') + stamp(r.createdAt), go: 'requests|' });
   for (const c of myChats()) { const n = unreadIn(c.id); if (n) out.push({ icon: '💬', text: `${n} unread message${n > 1 ? 's' : ''} in <b>${esc(c.id === 'family' ? 'Family' : chatName(c))}</b>`, sub: esc(String(msgsIn(c.id).slice(-1)[0]?.text || '').slice(0, 60)), go: 'chat|' + c.id }); }
-  for (const c of S.data.chores) if (choreDue(c, t) && choreWho(c, t) === me && !c.doneLog?.[t]) out.push({ icon: '🧹', text: `Chore today: <b>${esc(c.name || c.title || '')}</b>`, sub: 'Not ticked off yet', go: 'chores|' });
+  for (const c of S.data.chores) if (choreDue(c, t) && choreWho(c, t) === me && !c.doneLog?.[t]) out.push({ icon: '🧹', text: `Chore today: <b>${esc(c.text || c.name || '')}</b>`, sub: 'Not ticked off yet', go: 'chores|' });
   { const m = S.data.meals.find(x => x.id === t); if (cooksOf(m).includes(me)) out.push({ icon: '🍳', text: m.dinner ? `You're cooking tonight: <b>${esc(m.dinner)}</b>` : `You're cooking tonight. <b>Tell everyone what's for tea</b>`, sub: cooksOf(m).length > 1 ? 'With ' + esc(namesList(cooksOf(m).filter(x => x !== me))) : '', go: 'meal|' + t }); }
   for (const h of S.data.homework) if (h.who === me && !h.done && h.due && h.due <= addDays(t, 2)) out.push({ icon: '📚', text: `Homework: <b>${esc(h.text)}</b>`, sub: h.due < t ? 'Overdue!' : 'Due ' + niceDate(h.due), go: 'school|' });
   return out;
@@ -1112,13 +1115,25 @@ function reqCard(r){
     <div class="top-line">${av(r.by,'sm')} <span>${esc(P(r.by).name)} → <b>${esc(who)}</b> · ${ago(r.createdAt)}</span>
       ${r.urgent && r.status !== 'done' ? '<span class="tag red">Urgent</span>' : ''}${r.due && r.status !== 'done' ? `<span class="tag">by ${niceDate(r.due)}</span>` : ''}
       <span style="flex:1"></span>${r.by === S.me || r.status === 'done' ? `<button class="muted" data-act="reqDelete" data-id="${r.id}" aria-label="Delete">✕</button>` : ''}</div>
-    <div class="txt">${esc(r.text)}</div><div class="acts">${acts}</div></div>`;
+    <div class="txt">${esc(r.text)}</div><div class="acts">${acts}</div>${commentStrip('requests', r)}</div>`;
+}
+function commentStrip(col, x){
+  const cs = x.comments || [], last = cs[cs.length - 1];
+  return `<button class="cmt" data-act="comments" data-id="${col}|${x.id}">💬 ${cs.length ? `<span><b>${esc(P(last.by).name)}:</b> ${esc(last.text).slice(0, 70)}${cs.length > 1 ? ` <span class="muted">· ${cs.length} comments</span>` : ''}</span>` : '<span class="muted">Comment</span>'}</button>`;
+}
+function sheetComments(col, id){
+  const x = (S.data[col] || []).find(z => z.id === id); if (!x) return;
+  const cs = x.comments || [];
+  openSheet('💬 ' + (x.text || 'Comments'), `
+    ${cs.length ? cs.map(c => `<div class="act-row" style="cursor:default">${av(c.by,'sm')}<div style="flex:1"><div><b>${esc(P(c.by).name)}</b> ${esc(c.text)}</div><div class="small muted">${stamp(c.at)}</div></div>${c.by === S.me ? `<button class="muted" data-act="cmtDel" data-id="${col}|${id}|${c.at}" aria-label="Delete">✕</button>` : ''}</div>`).join('') : empty('No comments yet. Be the first!')}
+    <div class="addbar" style="margin-top:12px"><input id="cmtText" placeholder="Add a comment…" enterkeyhint="send" autocomplete="off"><button class="btn primary" data-act="cmtAdd" data-id="${col}|${id}">Send</button></div>`,
+  r => $('#cmtText', r).focus());
 }
 function choreRow(c, ds){
   const who = choreWho(c, ds), done = c.doneLog?.[ds];
   return `<div class="chore"><button class="check ${done ? 'on' : ''}" data-act="choreTick" data-id="${c.id}" aria-label="Tick">${done ? '✓' : ''}</button>
     <div class="name"><b>${esc(c.text)}</b><span class="small muted">${who === 'anyone' ? 'Anyone' : esc(P(who).name)}${done ? ' · done by ' + esc(P(done).name) : ''}${c.who?.length > 1 ? ' · rota' : ''}</span></div>
-    ${av(who === 'anyone' ? '' : who, 'sm')}</div>`;
+    ${av(who === 'anyone' ? '' : who, 'sm')}</div>${commentStrip('chores', c)}`;
 }
 const activeNotices = () => S.data.notices.filter(n => !n.expires || n.expires >= today())
   .sort((a,b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.createdAt - a.createdAt);
@@ -1903,7 +1918,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v3.2</p>`);
+    <p class="muted small">Doughty HQ v3.3</p>`);
 }
 
 function sheetChangePin(){
@@ -2118,6 +2133,20 @@ const ACT = {
   photoSource(src){ closeSheet(); const inp = $(src === 'camera' ? '#photoCam' : '#photoIn'); inp.value = ''; inp.click(); },
 
   hwAdd: () => sheetHomework(),
+  comments(id){ const [col, x] = id.split('|'); sheetComments(col, x); },
+  cmtAdd: guard(async id => {
+    const [col, x] = id.split('|'), t = $('#cmtText')?.value.trim(); if (!t) return;
+    const doc = (S.data[col] || []).find(z => z.id === x); if (!doc) return;
+    const c = { by: S.me, text: t.slice(0, 500), at: now() };
+    await S.store.update(col, x, { comments: [...(doc.comments || []), c] });
+    queuePush('comments', { ...c, on: doc.text || '', where: col === 'chores' ? 'chores' : 'requests' });
+    setTimeout(() => sheetComments(col, x), 150);
+  }),
+  cmtDel: guard(async id => {
+    const [col, x, at] = id.split('|'), doc = (S.data[col] || []).find(z => z.id === x); if (!doc) return;
+    await S.store.update(col, x, { comments: (doc.comments || []).filter(c => !(c.by === S.me && String(c.at) === at)) });
+    setTimeout(() => sheetComments(col, x), 150);
+  }),
   theme(){ closeSheet(); sheetTheme(); },
   setTheme(id){ ls.set("dhq-theme", id); applyTheme(); closeSheet(); render(); sheetTheme(); },
   famMap(){ closeSheet(); sheetMap(); },
@@ -2432,6 +2461,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.target.id === 'shopInput' && e.key === 'Enter') { e.preventDefault(); ACT.shopAdd(); return; }
+  if (e.target.id === 'cmtText' && e.key === 'Enter') { e.preventDefault(); $('[data-act="cmtAdd"]')?.click(); return; }
   if (e.key === 'Escape') closeSheet();
   if (!S.me && S.login?.user && !$('#sheet.open')) {
     if (/^\d$/.test(e.key)) ACT.digit(e.key);
