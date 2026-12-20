@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI test</title>
+<style>body{font:15px system-ui;margin:16px}pre{white-space:pre-wrap;background:#f3f3f3;padding:10px;border-radius:8px}</style></head>
+<body><h3>Doughty HQ photo-reading test</h3><pre id="out">Running…</pre>
+<script type="module">
+const out = document.getElementById('out'); const log = t => out.textContent += '\n' + t;
+const cfg = { apiKey: "AIzaSyAOMSaDVspsWIt_5T10JUkiSHcr-yD3u1U", authDomain: "doughty-hq.firebaseapp.com", projectId: "doughty-hq",
+  storageBucket: "doughty-hq.firebasestorage.app", messagingSenderId: "190520296867", appId: "1:190520296867:web:f2c71d291ac277c28c4616" };
+const base = 'https://www.gstatic.com/firebasejs/13.5.1';
+try {
+  const { initializeApp } = await import(base + '/firebase-app.js');
+  const ai = await import(base + '/firebase-ai.js');
+  const app = initializeApp(cfg);
+  const g = ai.getAI(app, { backend: new ai.GoogleAIBackend() });
+  for (const name of ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite']) {
+    const t0 = performance.now();
+    try {
+      const m = ai.getGenerativeModel(g, { model: name });
+      const r = await Promise.race([m.generateContent('Reply with just the word OK'), new Promise((_, j) => setTimeout(() => j(new Error('timeout 40s')), 40000))]);
+      log(`${name}: WORKS in ${Math.round(performance.now() - t0)}ms -> ${r.response.text().trim()}`);
+    } catch (e) { log(`${name}: FAILED after ${Math.round(performance.now() - t0)}ms -> ${(e && (e.message || e.code)) || e}`); }
+  }
+  log('done');
+} catch (e) { log('setup error: ' + (e.message || e)); }
+</script></body></html>
