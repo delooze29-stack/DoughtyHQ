@@ -182,6 +182,49 @@ async function addShopping(env, raw) {
   return `Added ${join(items)} to the shopping list.`;
 }
 
+// ---------- Jessica's school ----------
+const KID = 'jessica';
+const weekLetter = (tt, ds) => {
+  if (!tt || (tt.weeks || 1) < 2 || !tt.weekAStart) return 'A';
+  const n = Math.round((parse(mondayOf(ds)) - parse(tt.weekAStart)) / (7 * 864e5));
+  return ((n % 2) + 2) % 2 ? 'B' : 'A';
+};
+const nextSchoolDay = () => { let d = ukDate(); const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: 'numeric', hour12: false }).format(new Date()));
+  if (h >= 16) d = addDays(d, 1); while ([0, 6].includes(parse(d).getUTCDay())) d = addDays(d, 1); return d; };
+const dayWord = ds => ds === ukDate() ? 'Today' : ds === ukDate(1) ? 'Tomorrow' : 'On ' + DAYS[parse(ds).getUTCDay()];
+async function lessons(env, day) {
+  const tt = (await list(env, 'timetable')).find(t => t.id === KID);
+  if (!tt) return "Jessica's timetable isn't set up yet. You can add it in the School tab of the app.";
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(day || '') ? day : nextSchoolDay(), wd = parse(d).getUTCDay();
+  if (wd === 0 || wd === 6) return `${dayWord(d)} is the weekend, so no school.`;
+  const key = weekLetter(tt, d) + wd, ls = (tt.days || {})[key] || [], note = (tt.notes || {})[key];
+  if (!ls.length) return `${dayWord(d)} Jessica has no lessons on her timetable.`;
+  return `${dayWord(d)} Jessica has ${join(ls.map(l => l.subject))}.` + (note ? ` Don't forget: ${note}.` : '');
+}
+async function homeworkList(env) {
+  const hw = (await list(env, 'homework')).filter(h => h.who === KID && !h.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+  if (!hw.length) return "Jessica hasn't got any homework on her list.";
+  return `Jessica has ${plural(hw.length, 'one thing', '# things')} to do: ` + join(hw.slice(0, 6).map(h => h.text + (h.due ? (h.due < ukDate() ? ', which is overdue' : h.due === ukDate() ? ', due today' : h.due === ukDate(1) ? ', due tomorrow' : ', due ' + DAYS[parse(h.due).getUTCDay()]) : ''))) + '.';
+}
+async function addHomework(env, raw) {
+  let text = String(raw || '')
+    .replace(/\b(to|on|onto|in)\s+(jessica'?s?|jess'?s?|the|her)\s+(school\s+)?(timetable|homework( list)?|school( list)?|to.?do list|list)\b/gi, '')
+    .replace(/\b(for|to)\s+(jessica|jess)\b/gi, '').replace(/^\s*(jessica|jess)\s+(has|has got|needs)\s+/i, '').trim();
+  let due = '';
+  const t = text.toLowerCase();
+  const m = t.match(/\b(?:for|by|due|on)\s+(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/);
+  if (m) {
+    if (m[1] === 'today') due = ukDate(); else if (m[1] === 'tomorrow') due = ukDate(1);
+    else { const want = DAYS.map(d => d.toLowerCase()).indexOf(m[1]); for (let i = 1; i <= 7; i++) if (parse(ukDate(i)).getUTCDay() === want) { due = ukDate(i); break; } }
+    text = text.replace(m[0], '').replace(/\s+/g, ' ').trim();
+  }
+  if (!text) return null;
+  text = text[0].toUpperCase() + text.slice(1);
+  await add(env, 'homework', { text, subject: '', due, who: KID, done: false, by: 'alexa', createdAt: Date.now() });
+  return `Added ${text} to Jessica's school list${due ? ', due ' + dayWord(due).replace(/^On /, '').replace(/^To/, 'to') : ''}.`;
+}
+const isSchoolThing = raw => /\b(jessica|jess|timetable|homework|school)\b/i.test(String(raw || ''));
+
 // ---------- Alexa plumbing ----------
 const speak = (text, end = true, reprompt) => ({
   version: '1.0',
@@ -191,7 +234,7 @@ const speak = (text, end = true, reprompt) => ({
     shouldEndSession: end,
   },
 });
-const HELP = "You can ask what's on today, what's on tomorrow, what's for tea, what's on the shopping list, what jobs need doing, or read the notices. Or say add milk to the shopping list.";
+const HELP = "You can ask what's on today, what lessons Jessica has, what homework she's got, what's on tomorrow, what's for tea, what's on the shopping list, what jobs need doing, or read the notices. Or say add milk to the shopping list.";
 
 async function handle(body, env) {
   const req = body.request;
@@ -210,8 +253,16 @@ async function handle(body, env) {
     case 'ShoppingListIntent': return reply(await shoppingList(env));
     case 'JobsIntent': return reply(await jobs(env));
     case 'NoticesIntent': return reply(await noticesSpeech(env));
+    case 'LessonsIntent': return reply(await lessons(env, req.intent.slots?.day?.value));
+    case 'HomeworkIntent': return reply(await homeworkList(env));
+    case 'AddHomeworkIntent': {
+      const said = await addHomework(env, req.intent.slots?.item?.value);
+      return said ? reply(said) : speak('What should I add to Jessica\'s list?', false, 'Say something like, add maths worksheet to Jessica\'s homework.');
+    }
     case 'AddShoppingIntent': {
-      const said = await addShopping(env, req.intent.slots?.item?.value);
+      const raw = req.intent.slots?.item?.value;
+      if (isSchoolThing(raw)) { const s2 = await addHomework(env, raw); if (s2) return reply(s2); }
+      const said = await addShopping(env, raw);
       return said ? reply(said) : speak('What should I add?', false, 'Say something like, add milk.');
     }
     case 'AMAZON.HelpIntent': return speak(HELP + ' What would you like?', false, "Try saying, what's on today.");

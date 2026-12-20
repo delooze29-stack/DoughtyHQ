@@ -2,7 +2,7 @@ rules_version = '2';
 // Doughty HQ database rules
 // - Only the four family accounts can read or write.
 // - Private chats and groups can only be seen by the people in them.
-// - The Alexa account can read most things and add to the shopping list,
+// - The Alexa account can read most things and add to the shopping list and Jessica's homework list,
 //   but can't see any chats or the house info.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -27,6 +27,9 @@ service cloud.firestore {
       allow read: if isAlexa() && !(col in ['messages', 'chats', 'info']);
     }
     match /shopping/{item} {
+      allow create: if isAlexa();
+    }
+    match /homework/{item} {
       allow create: if isAlexa();
     }
 
