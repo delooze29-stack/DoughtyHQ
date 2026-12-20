@@ -420,7 +420,7 @@ async function makeFirebaseStore(cfg){
       if (!this._ai) {
         const aiMod = await import(`${base}/firebase-ai.js`);
         const ai = aiMod.getAI(app, { backend: new aiMod.GoogleAIBackend() });
-        this._ai = aiMod.getGenerativeModel(ai, { model: AI_MODEL, generationConfig: { responseMimeType: 'application/json', temperature: 0.1 } });
+        this._ai = aiMod.getGenerativeModel(ai, { model: AI_MODEL, generationConfig: { responseMimeType: 'application/json', temperature: 0.1, thinkingConfig: { thinkingLevel: 'LOW' } } });
       }
       return this._ai;
     },
@@ -1183,6 +1183,12 @@ Rules:
 const calPrompt = () => `This is a photo of our family's paper calendar, planner or diary page. Today's date is ${longDate(today())} ${today().slice(0,4)}.
 Read every handwritten or typed entry and return JSON only, in this shape:
 {"events":[{"date":"YYYY-MM-DD","endDate":"","title":"","start":"","end":"","type":"","who":[]}]}
+How our calendar works:
+- It is usually laid out with one row per day of the month and a column for each person, headed with their name: "Mum" is natalie, "Dad" is mathew, "Daniel" is daniel, "Jessica" is jessica. An entry written in a person's column belongs to that person, so put just that person in "who" and don't repeat their name in the title.
+- A column with no family name (often the last one, or one with printed holidays in it) is for everyone: leave "who" empty for entries written there.
+- Read the date for each entry from the row it is written on (the day number at the start of the row), not from where the handwriting drifts.
+- A bracket, line or arrow running down from an entry to a later row means it lasts until that row: set endDate to that row's date. If an arrow ends at a second entry (e.g. "Granny away" with an arrow down to "Granny back"), make one event for the first entry with endDate, and a separate event for the second entry on its own date.
+- Words squeezed in or crossed out: use the final wording (e.g. a crossed-out word with a new word written above it).
 Rules:
 - Work out the month and year from the page. If no year is shown, use the year that puts the date nearest to today, preferring upcoming dates.
 - One event per written entry. Copy the wording as written, fixing obvious spelling. Keep titles short.
@@ -1210,7 +1216,10 @@ async function shrinkImage(file, max = 1800){
 }
 async function aiRead(img, prompt){
   const model = await S.store.aiModel();
-  const r = await model.generateContent([{ text: prompt }, { inlineData: { mimeType: img.mime, data: img.data } }]);
+  const r = await Promise.race([
+    model.generateContent([{ text: prompt }, { inlineData: { mimeType: img.mime, data: img.data } }]),
+    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 90000)),
+  ]);
   const t = r.response.text().trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
   return JSON.parse(t);
 }
@@ -1219,6 +1228,7 @@ function aiErrorText(e){
   if (/app.?check/i.test(m)) return 'Photo reading is being blocked by App Check. In Firebase, go to AI Logic and turn App Check enforcement off.';
   if (/not been used|disabled|not enabled|PERMISSION_DENIED|403|api-not-enabled/i.test(m)) return "Photo reading isn't switched on yet. In Firebase, open AI Logic, tap Get started and choose the Gemini Developer API.";
   if (/quota|429|RESOURCE_EXHAUSTED|rate/i.test(m)) return 'Too many photos read in a short time. Wait a minute and try again.';
+  if (m === 'timeout') return 'That took too long. Try again. If it keeps happening, take the photo a little closer so the writing fills the picture.';
   if (e instanceof SyntaxError) return "Couldn't make sense of that photo. Try a clearer photo taken straight on, in good light.";
   return 'Something went wrong: ' + m.slice(0, 160);
 }
