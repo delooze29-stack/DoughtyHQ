@@ -878,6 +878,17 @@ const VIEWS = {
     const waits = waitingForMe();
     if (waits.length) html += `<section class="card waitcard"><div class="card-h"><h2>🔔 Waiting for you (${waits.length})</h2>${waits.length > 4 ? '<button class="link" data-act="waiting">See all</button>' : ''}</div>${waits.slice(0, 4).map(waitRow).join('')}</section>`;
 
+    // alerts not set up on this phone yet
+    if (S.store.mode === 'live' && !S.pushOn && ls.get('dhq-hide-alerthint') !== today()) {
+      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent), denied = 'Notification' in window && Notification.permission === 'denied';
+      html += `<section class="card install"><button class="x" data-act="hideAlertHint" aria-label="Hide">✕</button>
+        <b>🔔 Get alerts on this phone</b>
+        ${ios && !isStandalone() ? `<p>So you hear about new messages, jobs and votes, even when the app's closed:</p>
+          <p>1. Open this page in <b>Safari</b><br>2. Tap <b>Share</b> (square with the arrow up)<br>3. Tap <b>Add to Home Screen</b>, then <b>Add</b><br>4. Open Doughty HQ from the new <b>icon</b> and tap the button that appears here</p>`
+        : denied ? `<p>Alerts are blocked for Doughty HQ. Turn them on in the phone's <b>Settings → Notifications</b>, then reopen the app.</p>`
+        : `<p>So you hear about new messages, jobs and votes, even when the app's closed.</p><button class="btn" style="margin-top:8px" data-act="enableAlerts">Turn on alerts</button>`}</section>`;
+    }
+
     // where's everyone
     html += section("Where's everyone", `<div class="who-grid">${PEOPLE.map(p => {
       const st = S.data.status.find(s => s.id === p.id), so = st && statusOf(st.state);
@@ -1727,7 +1738,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v2.6</p>`);
+    <p class="muted small">Doughty HQ v2.7</p>`);
 }
 
 function sheetChangePin(){
@@ -1942,6 +1953,7 @@ const ACT = {
   photoSource(src){ closeSheet(); const inp = $(src === 'camera' ? '#photoCam' : '#photoIn'); inp.value = ''; inp.click(); },
 
   hwAdd: () => sheetHomework(),
+  hideAlertHint(){ ls.set('dhq-hide-alerthint', today()); render(); },
   whatsNew(){ closeSheet(); sheetActivity(); },
   waiting(){ closeSheet(); sheetWaiting(); },
   waitGo(id){
@@ -2218,7 +2230,7 @@ const ACT = {
     let p = Notification.permission;
     try { if (p === 'default') p = await Notification.requestPermission(); } catch {}
     if (p !== 'granted') { toast('Alerts not allowed. Check the phone settings for Doughty HQ'); return; }
-    if (await pushSetup(true)) { toast('Alerts on 🔔'); closeSheet(); }
+    if (await pushSetup(true)) { toast('Alerts on 🔔'); closeSheet(); render(); }
   },
   testAlert: guard(async () => {
     const tok = await S.store.idToken();
@@ -2264,7 +2276,7 @@ setInterval(() => { if (S.me && !$('#sheet.open')) scheduleRender(); }, 5 * 60e3
     if (user === S.me && (user || app.innerHTML)) return;
     S.me = user;
     closeSheet();
-    if (user) { startWatching(); pushSetup(false);
+    if (user) { startWatching(); pushSetup(false).then(() => scheduleRender());
       const g = decodeURIComponent((location.hash.match(/go=([^&]+)/) || [])[1] || ''); if (g) { history.replaceState(null, '', location.pathname); setTimeout(() => ACT.waitGo(g), 600); } if (S.store.migrate && !ls.get('dhq-mig1')) S.store.migrate().then(() => ls.set('dhq-mig1', true)); } else { stopWatching(); S.login = null; S.chatId = null; }
     render();
   });
