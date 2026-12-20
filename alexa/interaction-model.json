@@ -58,10 +58,16 @@
           "name": "WeekIntent",
           "slots": [],
           "samples": [
-            "what's on this week",
+            "give me the week",
+            "what are the plans this week",
+            "what are this week's plans",
+            "what have we got on this week",
             "what's coming up",
             "what's coming up this week",
-            "what's happening this week"
+            "what's happening this week",
+            "what's on the rest of the week",
+            "what's on this week",
+            "what's the plan this week"
           ]
         },
         {
@@ -172,6 +178,28 @@
             "what homework is due",
             "what's on jessica's homework list",
             "has jessica got any homework"
+          ]
+        },
+        {
+          "name": "DayIntent",
+          "slots": [
+            {
+              "name": "day",
+              "type": "AMAZON.DATE"
+            }
+          ],
+          "samples": [
+            "what's on {day}",
+            "what is on {day}",
+            "what's happening {day}",
+            "what's happening on {day}",
+            "what have we got on {day}",
+            "what have we got {day}",
+            "what's the plan for {day}",
+            "what are the plans for {day}",
+            "what's on for {day}",
+            "anything on {day}",
+            "what are we doing {day}"
           ]
         }
       ],

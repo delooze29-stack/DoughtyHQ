@@ -155,6 +155,23 @@ async function week(env) {
   }
   return out.length ? 'Coming up this week. ' + out.join(' ') : "Nothing's in the calendar for the next week.";
 }
+// any day, or any week, Alexa understood ("Tuesday", "the 9th", "next week", "this weekend")
+const isoWeekMonday = (y, w) => { const jan4 = new Date(Date.UTC(y, 0, 4)); const mon = new Date(jan4); mon.setUTCDate(jan4.getUTCDate() - ((jan4.getUTCDay() + 6) % 7) + (w - 1) * 7); return ymd(mon); };
+async function daySpeech(env, value) {
+  const v = String(value || '');
+  const wk = v.match(/^(\d{4})-W(\d{2})(-WE)?$/);
+  const events = await list(env, 'events');
+  if (wk) {
+    const mon = isoWeekMonday(+wk[1], +wk[2]), days = wk[3] ? [5, 6] : [0, 1, 2, 3, 4, 5, 6], out = [];
+    for (const i of days) { const d = addDays(mon, i), ev = eventsOn(events, d); if (ev.length) out.push(`${DAYS[parse(d).getUTCDay()]} the ${parse(d).getUTCDate()}${['th','st','nd','rd'][(parse(d).getUTCDate() % 10 > 3 || [11,12,13].includes(parse(d).getUTCDate())) ? 0 : parse(d).getUTCDate() % 10]}, ${join(ev.map(evLine))}.`); }
+    return out.length ? (wk[3] ? 'That weekend: ' : 'That week: ') + out.join(' ') : `Nothing's in the calendar ${wk[3] ? 'that weekend' : 'that week'}.`;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return week(env);
+  const ev = eventsOn(events, v), label = v === ukDate() ? 'Today' : v === ukDate(1) ? 'Tomorrow' : `On ${DAYS[parse(v).getUTCDay()]} the ${parse(v).getUTCDate()}${['th','st','nd','rd'][(parse(v).getUTCDate() % 10 > 3 || [11,12,13].includes(parse(v).getUTCDate())) ? 0 : parse(v).getUTCDate() % 10]}`;
+  const meal = (await list(env, 'meals')).find(m => m.id === v);
+  return (ev.length ? `${label} there ${plural(ev.length, 'is one thing', 'are # things')} on: ${join(ev.map(evLine))}.` : `${label} there's nothing in the calendar.`) + (meal?.dinner ? ` Tea is ${meal.dinner}.` : '');
+}
+
 async function tea(env) {
   const meal = (await list(env, 'meals')).find(m => m.id === ukDate());
   return meal?.dinner ? `Tea tonight is ${meal.dinner}${meal.cook && meal.cook !== 'anyone' ? ', and ' + name(meal.cook) + ' is cooking' : ''}.` : "Tea tonight isn't planned yet. You can add it in the app.";
@@ -249,6 +266,7 @@ async function handle(body, env) {
     case 'TodayIntent': return reply(await today(env));
     case 'TomorrowIntent': return reply(await tomorrow(env));
     case 'WeekIntent': return reply(await week(env));
+    case 'DayIntent': return reply(await daySpeech(env, req.intent.slots?.day?.value));
     case 'TeaIntent': return reply(await tea(env));
     case 'ShoppingListIntent': return reply(await shoppingList(env));
     case 'JobsIntent': return reply(await jobs(env));
