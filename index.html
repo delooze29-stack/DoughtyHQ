@@ -385,7 +385,7 @@ async function makeFirebaseStore(cfg){
   return {
     mode: 'live',
     watch(col, cb){
-      const fail = e => { console.warn(col, e); toast('Could not load ' + col); };
+      const fail = e => { console.warn(col, e); toast('Could not load ' + col + ' (' + (e.code || 'error') + ')'); };
       if (col === 'messages' || col === 'chats') {
         // private chats: only ask for what this person is allowed to see
         const me = (auth.currentUser?.email || '').split('@')[0];
@@ -506,8 +506,14 @@ const choreWho = (c, ds) => { const w = c.who && c.who.length ? c.who : ['anyone
 /* ---------- counts for badges ---------- */
 const reqsForMe = () => S.data.requests.filter(r => r.status === 'open' && r.by !== S.me && (r.to === 'anyone' || r.to === S.me));
 const chatOf = m => m.chat || 'family';
-const myChats = () => [{ id: 'family', name: 'Family', members: PEOPLE.map(p => p.id) }, ...S.data.chats.filter(c => (c.members || []).includes(S.me))];
-const getChat = id => myChats().find(c => c.id === id);
+// a private chat between two people is worked out from its id, so it works straight away
+const dmChat = id => { const m = String(id).slice(3).split('_'); return String(id).startsWith('dm_') && m.length === 2 && m.includes(S.me) ? { id, dm: true, members: m } : null; };
+const myChats = () => {
+  const list = [{ id: 'family', name: 'Family', members: PEOPLE.map(p => p.id) }, ...S.data.chats.filter(c => (c.members || []).includes(S.me))];
+  for (const m of S.data.messages) { const id = chatOf(m); if (!list.some(c => c.id === id)) { const d = dmChat(id); if (d) list.push(d); } }
+  return list;
+};
+const getChat = id => myChats().find(c => c.id === id) || (id ? dmChat(id) : null);
 const chatName = c => !c ? 'Chat' : c.dm ? P((c.members || []).find(m => m !== S.me) || S.me).name : (c.name || 'Group');
 const readKey = id => `dhq-read-${S.me}-${id}`;
 const lastRead = id => ls.get(readKey(id), id === 'family' ? ls.get('dhq-read-' + S.me, 0) : 0);
@@ -1307,7 +1313,7 @@ function sheetQuickAdd(){
    ===================================================================== */
 const sheetRoot = () => $('#sheet .sheet');
 const now = () => Date.now();
-const guard = fn => async (...a) => { try { await fn(...a); } catch (e) { console.error(e); toast(e.code === 'permission-denied' ? "Not allowed: are you signed in?" : 'Could not save, check your connection'); } };
+const guard = fn => async (...a) => { try { await fn(...a); } catch (e) { console.error(e); toast(e.code === 'permission-denied' ? 'Not allowed (permission denied)' : 'Could not save (' + (e.code || e.message || 'error') + ')'); } };
 
 const ACT = {
   /* login */
@@ -1548,11 +1554,12 @@ const ACT = {
   }),
   openChat(id){ S.chatId = id; render(); },
   closeChat(){ S.chatId = null; render(); scrollTo(0,0); },
-  startDm: guard(async other => {
+  startDm(other){
     const id = dmId(other);
-    if (!getChat(id)) await S.store.set('chats', id, { dm: true, members: [S.me, other].sort(), createdAt: now() });
     S.chatId = id; render();
-  }),
+    if (!S.data.chats.some(c => c.id === id))
+      Promise.resolve(S.store.set('chats', id, { dm: true, members: [S.me, other].sort(), createdAt: now() })).catch(e => { console.warn(e); });
+  },
   newGroup(){
     openSheet('New group chat', `
       <div class="field"><label>Group name</label><input name="name" placeholder="e.g. Mum & Dad, Christmas presents"></div>
