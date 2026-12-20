@@ -12,11 +12,11 @@ try {
   const ai = await import(base + '/firebase-ai.js');
   const app = initializeApp(cfg);
   const g = ai.getAI(app, { backend: new ai.GoogleAIBackend() });
-  for (const name of ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite']) {
+  for (const name of ['gemini-3.6-flash', 'gemini-4-argon', 'gemini-4-hydrogen', 'gemini-helium', 'gemini-3.5-flash-lite']) {
     const t0 = performance.now();
     try {
       const m = ai.getGenerativeModel(g, { model: name });
-      const r = await Promise.race([m.generateContent('Reply with just the word OK'), new Promise((_, j) => setTimeout(() => j(new Error('timeout 40s')), 40000))]);
+      const r = await Promise.race([m.generateContent('Reply with just the word OK'), new Promise((_, j) => setTimeout(() => j(new Error('timeout 25s')), 25000))]);
       log(`${name}: WORKS in ${Math.round(performance.now() - t0)}ms -> ${r.response.text().trim()}`);
     } catch (e) { log(`${name}: FAILED after ${Math.round(performance.now() - t0)}ms -> ${(e && (e.message || e.code)) || e}`); }
   }
