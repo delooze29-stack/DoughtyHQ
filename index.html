@@ -1285,12 +1285,24 @@ function reviewCalendar(data){
     <div class="sheet-acts"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn primary" data-act="saveImportCal">Add to calendar</button></div>`);
 }
 
+const myBday = () => S.data.events.find(e => e.type === 'birthday' && e.bdayOf === S.me);
+function sheetMyBirthday(){
+  const b = myBday();
+  openSheet('My birthday', `
+    <div class="field"><label>Date of birth</label><input type="date" name="dob" value="${b ? b.date : ''}"></div>
+    <label class="switch" style="color:var(--ink);margin-bottom:6px"><input type="checkbox" name="showage" ${!b || b.year ? 'checked' : ''}> Show how old I'm turning</label>
+    <p class="small muted">Everyone gets a reminder on Home from 3 weeks before, and it's in the calendar every year.</p>
+    <div class="sheet-acts">${b ? '<button class="btn danger" data-act="delMyBirthday">Remove</button>' : ''}<button class="btn primary" data-act="saveMyBirthday">Save</button></div>`);
+}
+
 function sheetSettings(){
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
   openSheet('Settings', `
     <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">${av(S.me,'lg')}<div><b style="font-size:18px">${esc(P(S.me).name)}</b>
       <div class="muted small">${S.store.mode === 'live' ? 'Connected to Doughty HQ' : 'Demo mode, this phone only'}</div></div></div>
     <div class="menu-list">
+      <button data-act="myStatus"><span class="ic">📍</span>Update where I am</button>
+      <button data-act="myBirthday"><span class="ic">🎂</span>${myBday() ? 'My birthday: ' + parse(myBday().date).getDate() + ' ' + MONTHS[parse(myBday().date).getMonth()] : 'Add my birthday'}</button>
       <button data-act="changePin"><span class="ic">🔑</span>Change my PIN</button>
       ${perm === 'granted' ? `<button disabled><span class="ic">🔔</span>Alerts are on</button>`
         : perm === 'unsupported' ? `<button disabled><span class="ic">🔕</span>${/iphone|ipad/i.test(navigator.userAgent) ? 'Add to Home Screen first to get alerts' : 'Alerts not supported in this browser'}</button>`
@@ -1299,7 +1311,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v1.2</p>`);
+    <p class="muted small">Doughty HQ v1.3</p>`);
 }
 
 function sheetChangePin(){
@@ -1481,6 +1493,19 @@ const ACT = {
     closeSheet();
     await S.store.set('status', S.me, { state, back: val(r, 'back'), note, updated: now() });
   }),
+
+  myStatus(){ closeSheet(); sheetStatus(S.me); },
+  myBirthday(){ closeSheet(); sheetMyBirthday(); },
+  saveMyBirthday: guard(async () => {
+    const r = sheetRoot(), dob = val(r, 'dob'), showAge = $('[name="showage"]', r).checked;
+    if (!dob) { toast('Pick your date of birth'); return; }
+    const b = myBday(), data = { date: dob, year: showAge ? dob.slice(0, 4) : '' };
+    closeSheet();
+    if (b) await S.store.update('events', b.id, data);
+    else await S.store.add('events', { ...data, title: `${P(S.me).name}'s birthday`, type: 'birthday', allDay: true, repeat: 'yearly', who: [S.me], notes: '', bdayOf: S.me, by: S.me, createdAt: now() });
+    toast('Birthday saved 🎂');
+  }),
+  delMyBirthday: guard(async () => { const b = myBday(); if (!b || !await ask('Remove your birthday?')) return; closeSheet(); await S.store.remove('events', b.id); }),
 
   /* school timetables */
   goSchool(id){ S.ttPerson = id; S.ttKey = null; ls.set('dhq-ttperson', id); ACT.goList('school'); },
