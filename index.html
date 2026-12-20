@@ -1392,6 +1392,7 @@ function sheetStatus(id){
       <b style="font-size:18px">${so ? esc(statusLine({ ...st, back: '' })) : 'No status set'}</b>
       ${st?.back ? `<div>Back about ${time12(st.back)}</div>` : ''}
       ${st?.updated ? `<div class="muted small">Updated ${ago(st.updated)}</div>` : ''}</div></div>
+      ${st?.loc ? `<button class="btn" style="width:100%;margin-top:12px" data-act="famMap">📍 On the map · shared ${ago(st.loc.at)}</button>` : ''}
       ${canSetJobs() && id !== S.me ? `<div class="sheet-acts"><button class="btn" data-act="askPerson" data-id="${id}">Give ${esc(P(id).name)} a job</button></div>` : ''}`);
     return;
   }
@@ -1402,6 +1403,8 @@ function sheetStatus(id){
       <div class="field"><label>Back about (optional)</label><input type="time" name="back" value="${st?.back || ''}"></div>
       <div class="field note-field" ${st?.state === 'other' ? 'hidden' : ''}><label>Note (optional)</label><input name="note" value="${esc(st?.state !== 'other' ? st?.note || '' : '')}" placeholder="e.g. Tesco"></div>
     </div>
+    <label class="switch" style="color:var(--ink);margin:4px 0 6px"><input type="checkbox" name="withLoc" ${ls.get('dhq-status-loc-' + S.me, false) ? 'checked' : ''}> 📍 Also put me on the family map</label>
+    <button class="link" style="margin-bottom:8px" data-act="famMap">🗺️ See the family map</button>
     <div class="sheet-acts"><button class="btn primary" data-act="saveStatus">Update</button></div>`);
 }
 
@@ -1923,7 +1926,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v3.5</p>`);
+    <p class="muted small">Doughty HQ v3.6</p>`);
 }
 
 function sheetChangePin(){
@@ -2118,8 +2121,10 @@ const ACT = {
     if (!state) { toast('Pick where you are'); return; }
     const note = state === 'other' ? val(r, 'other') : val(r, 'note');
     if (state === 'other' && !note) { toast('Type where you are'); return; }
+    const withLoc = $('[name="withLoc"]', r).checked; ls.set('dhq-status-loc-' + S.me, withLoc);
     closeSheet();
     await S.store.set('status', S.me, { state, back: val(r, 'back'), note, updated: now() });
+    if (withLoc) shareHere(false);
   }),
 
   myStatus(){ closeSheet(); sheetStatus(S.me); },
