@@ -212,6 +212,23 @@ main.chatpad{padding-bottom:calc(150px + var(--safe-b))}
 .ask p{margin:0 0 16px;font-weight:600;font-size:17px}
 .ask .sheet-acts{margin-top:0}
 .lessons{display:flex;flex-wrap:wrap;gap:6px}
+.seg.scroll{overflow-x:auto;scrollbar-width:none}.seg.scroll::-webkit-scrollbar{display:none}
+.seg.scroll button{flex:none;padding:9px 13px}
+.carcard{display:block;width:100%;text-align:left}
+.car-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.car-top b{font-size:17px}
+.plate{background:#f7d117;color:#111;font-weight:800;letter-spacing:1px;padding:4px 10px;border-radius:6px;border:2px solid #111;font-size:15px;white-space:nowrap}
+.dues{display:flex;flex-wrap:wrap;gap:6px}
+.due{font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.due.ok{background:#dff3e8;color:#16603f}.due.soon{background:#fff2cc;color:#7a5a00}.due.warn{background:#ffe1c2;color:#8a3d00}.due.bad{background:#fde3e3;color:#b42323}
+.chatrow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line)}
+.chatrow:first-child{border-top:0}
+.chatrow .av{width:40px;height:40px;font-size:17px;border-radius:50%}
+.chatrow img.av{border-radius:10px}
+.cr-main{flex:1;min-width:0}.cr-main b{display:block}.cr-main span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr-r{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.chat-h{position:sticky;top:calc(56px + var(--safe-t));z-index:15;display:flex;align-items:center;gap:10px;background:var(--bg);padding:6px 0 10px}
+.infoval{font-size:18px;white-space:pre-wrap;word-break:break-word;background:var(--soft);padding:14px;border-radius:12px;margin-bottom:10px;user-select:all}
 .lesson{padding:5px 10px;border-radius:999px;background:var(--soft);font-size:13px;font-weight:600;border-left:4px solid}
 .spin{width:38px;height:38px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--brand);margin:0 auto 14px;animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -294,14 +311,21 @@ function toast(msg){ $$('.toast').forEach(x => x.remove()); const t = document.c
 /* ---------- lookups ---------- */
 const EVENT_TYPES = [
   ['general','📅','General'],['birthday','🎂','Birthday'],['appointment','🏥','Appointment'],['school','🏫','School'],
-  ['work','💼','Work'],['bins','🗑️','Bins'],['holiday','✈️','Holiday'],['sport','⚽','Sport / club'],['party','🎉','Party / night out'],
+  ['work','💼','Work'],['bins','🗑️','Bins'],['holiday','✈️','Holiday'],['sport','⚽','Sport / club'],['party','🎉','Party / night out'],['car','🚗','Car'],
 ];
 const evIcon = t => (EVENT_TYPES.find(e => e[0]===t) || EVENT_TYPES[0])[1];
 const STATUSES = [
   ['home','🏠','Home'],['out','🚶','Out'],['work','💼','At work'],['school','🏫','At school'],
-  ['omw','🚗','On my way home'],['friends','👋',"At a mate's"],['away','✈️','Away'],['bed','😴','Gone to bed'],
+  ['omw','🚗','On my way home'],['friends','👋',"At a mate's"],['away','✈️','Away'],['bed','😴','Gone to bed'],['other','📍','Other…'],
 ];
 const statusOf = id => STATUSES.find(s => s[0]===id) || null;
+const statusLine = st => {
+  const so = st && statusOf(st.state); if (!so) return '';
+  const place = st.state === 'other' ? (st.note || 'Somewhere else') : so[2];
+  return `${so[1]} ${place}${st.back ? ' · back ' + time12(st.back) : ''}${st.state !== 'other' && st.note ? ' · ' + st.note : ''}`;
+};
+const CAR_DATES = [['mot','MOT'],['insurance','Insurance'],['tax','Road tax'],['service','Service']];
+const INFO_CATS = [['house','🏠 House'],['contacts','📞 Contacts'],['health','🏥 Health'],['school','🏫 School'],['other','📌 Other']];
 const SHOP_CATS = [
   ['drinks','🥤 Drinks',/juice|squash|\bpop\b|cola|coke|pepsi|water|beer|wine|lager|cider|fanta|tango/],
   ['house','🧻 Household',/loo roll|toilet|kitchen roll|bin bag|washing|soap|shampoo|conditioner|toothpaste|bleach|cleaner|foil|cling|dishwasher|fairy|deodorant|shower gel|tissues|sponge|battery|batteries|bulb/],
@@ -315,7 +339,7 @@ const SHOP_CATS = [
 ];
 const guessCat = t => { const s = t.toLowerCase(); for (const c of SHOP_CATS) if (c[2] && c[2].test(s)) return c[0]; return 'other'; };
 const NOTICE_COLOURS = ['#fff3b0','#ffd6e0','#cfe8ff','#d4f5dd','#eadcff','#ffe1c2'];
-const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable'];
+const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info'];
 
 /* =====================================================================
    DATA LAYER — same API for Firebase (live) and localStorage (demo)
@@ -361,9 +385,26 @@ async function makeFirebaseStore(cfg){
   return {
     mode: 'live',
     watch(col, cb){
-      let q = fs.collection(db, col);
-      if (col === 'messages') q = fs.query(q, fs.orderBy('createdAt','desc'), fs.limit(300));
-      return fs.onSnapshot(q, s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), e => { console.warn(col, e); toast('Could not load ' + col); });
+      const fail = e => { console.warn(col, e); toast('Could not load ' + col); };
+      if (col === 'messages' || col === 'chats') {
+        // private chats: only ask for what this person is allowed to see
+        const me = (auth.currentUser?.email || '').split('@')[0];
+        const parts = {};
+        const keys = col === 'messages' ? ['all', me] : [me];
+        const offs = keys.map(k => fs.onSnapshot(fs.query(fs.collection(db, col), fs.where('members', 'array-contains', k)), s => {
+          parts[k] = s.docs.map(d => ({ id: d.id, ...d.data() }));
+          const m = new Map(); Object.values(parts).flat().forEach(d => m.set(d.id, d)); cb([...m.values()]);
+        }, fail));
+        return () => offs.forEach(o => o());
+      }
+      return fs.onSnapshot(fs.collection(db, col), s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), fail);
+    },
+    async migrate(){
+      // one-off: older family messages get marked as family-wide
+      try {
+        const snap = await fs.getDocs(fs.collection(db, 'messages'));
+        for (const d of snap.docs) if (!d.data().members) await fs.updateDoc(d.ref, { members: ['all'], chat: d.data().chat || 'family' });
+      } catch {}
     },
     add: (col, data) => fs.addDoc(fs.collection(db, col), data).then(r => r.id),
     set: (col, id, data) => fs.setDoc(fs.doc(db, col, id), data, { merge: true }),
@@ -393,7 +434,7 @@ const S = {
   store: null, me: null,
   tab: ls.get('dhq-tab', 'home'), listTab: ls.get('dhq-listtab', 'requests'), reqFilter: 'open',
   calMonth: today().slice(0,7) + '-01', calDay: today(),
-  ttPerson: ls.get('dhq-ttperson', 'jessica'), ttKey: null, photoMode: null, pendingTT: null, pendingCal: null,
+  chatId: null, ttPerson: ls.get('dhq-ttperson', 'jessica'), ttKey: null, photoMode: null, pendingTT: null, pendingCal: null,
   data: Object.fromEntries(COLS.map(c => [c, []])), loaded: {},
   login: null,
 };
@@ -422,11 +463,11 @@ function alertNew(col, prev, rows){
   const fresh = rows.filter(r => !old.has(r.id) && r.by && r.by !== S.me && (r.createdAt || 0) > Date.now() - 120000);
   for (const r of fresh) {
     let title, body;
-    if (col === 'messages') { title = `${P(r.by).name} 💬`; body = r.text; }
+    if (col === 'messages') { const c = getChat(chatOf(r)); if (!c) continue; title = `${P(r.by).name} 💬${c.id === 'family' ? '' : c.dm ? ' (private)' : ' in ' + chatName(c)}`; body = r.text; if (S.tab === 'chat' && S.chatId === c.id && !document.hidden) continue; }
     else if (col === 'requests') { if (r.to !== 'anyone' && r.to !== S.me) continue; title = `${P(r.by).name} asked`; body = r.text; }
     else { title = `New notice from ${P(r.by).name}`; body = r.title || r.text; }
     if (document.hidden) notify(title, body, col);
-    else if (col !== 'messages' || S.tab !== 'chat') toast(`${title}: ${body}`.slice(0, 80));
+    else toast(`${title}: ${body}`.slice(0, 80));
   }
 }
 function notify(title, body, tag){
@@ -450,7 +491,9 @@ function occursOn(ev, ds){
   if (r === 'yearly') return a.getDate() === b.getDate() && a.getMonth() === b.getMonth();
   return false;
 }
-const eventsOn = ds => S.data.events.filter(e => occursOn(e, ds))
+const carEvents = () => S.data.cars.flatMap(c => CAR_DATES.filter(([k]) => c[k]).map(([k, label]) => ({
+  id: `car:${c.id}`, title: `${c.name || 'Car'} ${k === 'insurance' ? 'insurance renewal' : label + ' due'}`, date: c[k], allDay: true, type: 'car', who: PEOPLE.map(p => p.id), repeat: 'none' })));
+const eventsOn = ds => [...S.data.events, ...carEvents()].filter(e => occursOn(e, ds))
   .sort((a,b) => (a.allDay ? '' : a.start || '99').localeCompare(b.allDay ? '' : b.start || '99'));
 const evColour = e => (!e.who || !e.who.length || e.who.length === PEOPLE.length) ? 'var(--accent)' : P(e.who[0]).color;
 
@@ -462,7 +505,16 @@ const choreWho = (c, ds) => { const w = c.who && c.who.length ? c.who : ['anyone
 
 /* ---------- counts for badges ---------- */
 const reqsForMe = () => S.data.requests.filter(r => r.status === 'open' && r.by !== S.me && (r.to === 'anyone' || r.to === S.me));
-const unreadChat = () => { const last = ls.get('dhq-read-' + S.me, 0); return S.data.messages.filter(m => m.by !== S.me && m.createdAt > last).length; };
+const chatOf = m => m.chat || 'family';
+const myChats = () => [{ id: 'family', name: 'Family', members: PEOPLE.map(p => p.id) }, ...S.data.chats.filter(c => (c.members || []).includes(S.me))];
+const getChat = id => myChats().find(c => c.id === id);
+const chatName = c => !c ? 'Chat' : c.dm ? P((c.members || []).find(m => m !== S.me) || S.me).name : (c.name || 'Group');
+const readKey = id => `dhq-read-${S.me}-${id}`;
+const lastRead = id => ls.get(readKey(id), id === 'family' ? ls.get('dhq-read-' + S.me, 0) : 0);
+const msgsIn = id => S.data.messages.filter(m => chatOf(m) === id).sort((a, b) => a.createdAt - b.createdAt);
+const unreadIn = id => msgsIn(id).filter(m => m.by !== S.me && m.createdAt > lastRead(id)).length;
+const unreadChat = () => myChats().reduce((n, c) => n + unreadIn(c.id), 0);
+const dmId = other => 'dm_' + [S.me, other].sort().join('_');
 
 /* =====================================================================
    RENDER
@@ -495,8 +547,8 @@ function render(){
   // chrome
   $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.id === S.tab));
   setBadge('lists', reqsForMe().length);
-  setBadge('chat', S.tab === 'chat' && !document.hidden ? 0 : unreadChat());
-  $('#composer').hidden = S.tab !== 'chat';
+  setBadge('chat', unreadChat());
+  $('#composer').hidden = S.tab !== 'chat' || !S.chatId;
   $('#fab').hidden = S.tab === 'chat';
   if (S.tab === 'chat') afterChat();
 }
@@ -606,14 +658,27 @@ const VIEWS = {
     html += section("Where's everyone", `<div class="who-grid">${PEOPLE.map(p => {
       const st = S.data.status.find(s => s.id === p.id), so = st && statusOf(st.state);
       const stale = !st || Date.now() - (st.updated || 0) > 18 * 3600e3;
-      const line = so ? `${so[1]} ${so[2]}${st.back ? ' · back ' + time12(st.back) : ''}` : (p.id === me ? 'Tap to set' : 'Not set');
-      return `<button class="who ${stale ? 'stale' : ''}" data-act="status" data-id="${p.id}">${av(p.id)}<div><b>${esc(p.name)}</b><span>${esc(line)}${st?.note ? ' · ' + esc(st.note) : ''}</span></div></button>`;
+      const line = so ? statusLine(st) : (p.id === me ? 'Tap to set' : 'Not set');
+      return `<button class="who ${stale ? 'stale' : ''}" data-act="status" data-id="${p.id}">${av(p.id)}<div><b>${esc(p.name)}</b><span>${esc(line)}</span></div></button>`;
     }).join('')}</div>`);
 
     // today / tomorrow
     const tEv = eventsOn(t), mEv = eventsOn(addDays(t,1));
     html += section('Today', tEv.length ? tEv.map(e => evRow(e, t)).join('') : empty('Nothing in the calendar today'), `<button class="link" data-act="tab" data-id="calendar">Calendar</button>`);
     if (mEv.length) html += section('Tomorrow', mEv.map(e => evRow(e, addDays(t,1))).join(''));
+
+    // countdowns
+    const cds = [], seen = new Set();
+    for (let i = 1; i <= 120 && cds.length < 5; i++) {
+      const ds = addDays(t, i);
+      for (const e of S.data.events) if (['holiday','birthday','party'].includes(e.type) && !seen.has(e.id) && occursOn(e, ds) && ((e.repeat && e.repeat !== 'none') || ds === e.date)) { seen.add(e.id); cds.push({ e, i }); }
+    }
+    if (cds.length) html += section('⏳ Countdown', `<div class="lessons">${cds.map(({ e, i }) => `<span class="lesson" style="border-left-color:${evColour(e)}">${evIcon(e.type)} ${esc(e.title)} · <b>${i === 1 ? 'tomorrow' : i + ' days'}</b></span>`).join('')}</div>`);
+
+    // cars due soon
+    const due = S.data.cars.flatMap(c => CAR_DATES.filter(([k]) => c[k] && daysTo(c[k]) <= 30).map(([k, label]) => ({ c, label, d: c[k] }))).sort((a, b) => a.d.localeCompare(b.d));
+    if (due.length) html += section('🚗 Car reminders', due.map(({ c, label, d }) => `<button class="row" data-act="carEdit" data-id="${c.id}"><span class="ev-main"><b>${esc(c.name)} ${label}</b><span class="muted">${c.reg ? esc(c.reg) + ' · ' : ''}${niceDate(d)}</span></span>${dueChip('', d)}</button>`).join(''),
+      `<button class="link" data-act="goList" data-id="cars">Cars</button>`);
 
     // school lessons
     for (const tt of S.data.timetable) {
@@ -686,14 +751,33 @@ const VIEWS = {
   },
 
   lists(){
-    const segs = [['requests','Jobs'],['shopping','Shopping'],['chores','Chores'],['meals','Meals'],['school','School']];
-    return `<div class="seg">${segs.map(([id,l]) => `<button class="${S.listTab === id ? 'on' : ''}" data-act="goList" data-id="${id}">${l}</button>`).join('')}</div>` + LISTS[S.listTab]();
+    const segs = [['requests','Jobs'],['shopping','Shopping'],['chores','Chores'],['meals','Meals'],['school','School'],['cars','Cars'],['info','Info']];
+    return `<div class="seg scroll">${segs.map(([id,l]) => `<button class="${S.listTab === id ? 'on' : ''}" data-act="goList" data-id="${id}">${l}</button>`).join('')}</div>` + LISTS[S.listTab]();
   },
 
   chat(){
-    const msgs = [...S.data.messages].sort((a,b) => a.createdAt - b.createdAt);
-    if (!msgs.length) return section('Family chat', empty('No messages yet. Say hello 👋'));
-    let html = '', lastDay = '', lastBy = '', lastTs = 0;
+    if (S.chatId && !getChat(S.chatId)) S.chatId = null;
+    if (!S.chatId) {
+      const list = myChats().map(c => ({ c, last: msgsIn(c.id).slice(-1)[0] }))
+        .sort((a, b) => (b.c.id === 'family') - (a.c.id === 'family') || (b.last?.createdAt || b.c.createdAt || 0) - (a.last?.createdAt || a.c.createdAt || 0));
+      const others = PEOPLE.filter(p => p.id !== S.me);
+      return `<div class="card-h" style="margin:4px 4px 10px"><h2 style="font-size:20px">Chats</h2></div>` +
+        `<section class="card" style="padding:6px 14px">${list.map(({ c, last }) => {
+          const n = unreadIn(c.id), icon = c.id === 'family' ? '<img src="icon.svg" class="av" alt="">' : c.dm ? av(c.members.find(m => m !== S.me) || S.me) : `<span class="avs">${c.members.filter(m => m !== S.me).slice(0,3).map(m => av(m,'sm')).join('')}</span>`;
+          return `<button class="chatrow" data-act="openChat" data-id="${c.id}">${icon}<span class="cr-main"><b>${esc(chatName(c))}${c.id === 'family' ? '' : ' 🔒'}</b>
+            <span class="muted small">${last ? esc((last.by === S.me ? 'You' : P(last.by).name) + ': ' + last.text).slice(0, 60) : c.id === 'family' ? 'Everyone' : 'Only ' + esc(c.members.map(m => m === S.me ? 'you' : P(m).name).join(', '))}</span></span>
+            <span class="cr-r">${last ? `<span class="small muted">${ymd(new Date(last.createdAt)) === today() ? clock(last.createdAt) : niceDate(ymd(new Date(last.createdAt)))}</span>` : ''}${n ? `<span class="badge" style="position:static">${n}</span>` : ''}</span></button>`;
+        }).join('')}</section>` +
+        section('Start a private chat', `<div class="chips">${others.map(p => `<button class="chip" data-act="startDm" data-id="${p.id}"><span style="color:${p.color}">●</span> ${esc(p.name)}</button>`).join('')}
+          <button class="chip" data-act="newGroup">👥 New group</button></div>
+          <p class="muted small" style="margin:10px 0 0">Private chats and groups can only be seen by the people in them.</p>`);
+    }
+    const c = getChat(S.chatId), msgs = msgsIn(S.chatId);
+    let html = `<div class="chat-h"><button class="cal-nav" data-act="closeChat" aria-label="Back to chats">‹</button>
+      <div style="flex:1;min-width:0"><b>${esc(chatName(c))}</b><div class="small muted">${c.id === 'family' ? 'Everyone' : '🔒 Only ' + esc(c.members.map(m => m === S.me ? 'you' : P(m).name).join(', '))}</div></div>
+      ${c.dm || c.id === 'family' ? '' : `<button class="cal-nav" data-act="groupSettings" aria-label="Group settings">⋯</button>`}</div>`;
+    if (!msgs.length) return html + empty('No messages yet. Say hello 👋');
+    let lastDay = '', lastBy = '', lastTs = 0;
     for (const m of msgs) {
       const day = ymd(new Date(m.createdAt));
       if (day !== lastDay) { html += `<div class="daysep">${niceDate(day)}</div>`; lastDay = day; lastBy = ''; }
@@ -735,6 +819,29 @@ function noticeCard(n){
 }
 
 const LISTS = {
+  cars(){
+    const cars = [...S.data.cars].sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    if (!cars.length) return section('Cars', empty("Add each car with its reg, MOT, insurance and tax dates. They'll show on Home when they're coming up, and in the calendar.") +
+      '<div style="margin-top:10px"><button class="btn primary" data-act="carAdd">＋ Add a car</button></div>');
+    return cars.map(c => `<button class="card carcard" data-act="carEdit" data-id="${c.id}">
+      <div class="car-top"><b>🚗 ${esc(c.name)}</b>${c.reg ? `<span class="plate">${esc(c.reg)}</span>` : ''}</div>
+      ${c.make || c.colour || c.driver ? `<div class="muted small" style="margin:4px 0 10px">${esc([c.colour, c.make].filter(Boolean).join(' '))}${c.driver && c.driver !== 'anyone' ? (c.make || c.colour ? ' · ' : '') + esc(P(c.driver).name) + "'s car" : ''}</div>` : '<div style="height:8px"></div>'}
+      <div class="dues">${CAR_DATES.map(([k, label]) => c[k] ? dueChip(label, c[k]) : '').join('') || '<span class="muted small">No dates added yet. Tap to add them.</span>'}</div>
+      ${c.insurer ? `<div class="small muted" style="margin-top:8px">Insured with ${esc(c.insurer)}</div>` : ''}</button>`).join('') +
+      '<button class="btn" data-act="carAdd">＋ Add another car</button>';
+  },
+  info(){
+    const items = S.data.info;
+    let html = `<p class="muted small" style="margin:0 4px 12px">Handy things everyone needs: Wi-Fi password, doctor's number, school office, bin days. Only the family can see these.</p>`;
+    let any = false;
+    for (const [cid, label] of INFO_CATS) {
+      const inCat = items.filter(i => (i.cat || 'other') === cid).sort((a, b) => a.title.localeCompare(b.title));
+      if (!inCat.length) continue; any = true;
+      html += section(label, inCat.map(i => `<button class="row" data-act="infoView" data-id="${i.id}"><span class="ev-main"><b>${esc(i.title)}</b><span class="muted">${esc(String(i.value || '').split('\n')[0]).slice(0, 70)}</span></span><span class="muted">›</span></button>`).join(''));
+    }
+    if (!any) html += section('Nothing here yet', empty('Tap ＋ to add something, like the Wi-Fi password.'));
+    return html + '<button class="btn" data-act="infoAdd">＋ Add info</button>';
+  },
   school(){
     const pid = S.ttPerson, tt = ttOf(pid);
     let html = `<div class="chips" style="margin-bottom:12px">${PEOPLE.map(p => `<button class="chip ${p.id === pid ? 'on' : ''}" data-act="ttPerson" data-id="${p.id}"><span style="color:${p.color}">●</span> ${esc(p.name)}</button>`).join('')}</div>`;
@@ -807,10 +914,10 @@ const LISTS = {
 };
 
 function afterChat(){
-  const msgs = S.data.messages;
-  const latest = msgs.reduce((m, x) => Math.max(m, x.createdAt || 0), 0);
-  if (!document.hidden && latest) ls.set('dhq-read-' + S.me, latest);
-  setBadge('chat', 0);
+  if (!S.chatId) return;
+  const latest = msgsIn(S.chatId).reduce((m, x) => Math.max(m, x.createdAt || 0), 0);
+  if (!document.hidden && latest > lastRead(S.chatId)) ls.set(readKey(S.chatId), latest);
+  setBadge('chat', unreadChat());
   requestAnimationFrame(() => scrollTo(0, document.body.scrollHeight));
 }
 
@@ -920,17 +1027,18 @@ function sheetStatus(id){
   if (id !== S.me) {
     const so = st && statusOf(st.state);
     openSheet(P(id).name, `<div style="display:flex;gap:14px;align-items:center">${av(id,'lg')}<div>
-      <b style="font-size:18px">${so ? so[1] + ' ' + so[2] : 'No status set'}</b>
-      ${st?.back ? `<div>Back about ${time12(st.back)}</div>` : ''}${st?.note ? `<div>${esc(st.note)}</div>` : ''}
+      <b style="font-size:18px">${so ? esc(statusLine({ ...st, back: '' })) : 'No status set'}</b>
+      ${st?.back ? `<div>Back about ${time12(st.back)}</div>` : ''}
       ${st?.updated ? `<div class="muted small">Updated ${ago(st.updated)}</div>` : ''}</div></div>
       <div class="sheet-acts"><button class="btn" data-act="askPerson" data-id="${id}">Ask ${esc(P(id).name)} to do something</button></div>`);
     return;
   }
   openSheet("Where are you?", `
     <div class="chips" style="margin-bottom:14px">${STATUSES.map(s => `<button type="button" class="chip status-chip ${st?.state === s[0] ? 'on' : ''}" data-act="chipOne" data-id="${s[0]}">${s[1]} ${s[2]}</button>`).join('')}</div>
+    <div class="field other-field" ${st?.state === 'other' ? '' : 'hidden'}><label>Where are you?</label><input name="other" value="${esc(st?.state === 'other' ? st.note || '' : '')}" placeholder="e.g. Football training, Nan's, the gym"></div>
     <div class="two">
       <div class="field"><label>Back about (optional)</label><input type="time" name="back" value="${st?.back || ''}"></div>
-      <div class="field"><label>Note (optional)</label><input name="note" value="${esc(st?.note || '')}" placeholder="e.g. Tesco"></div>
+      <div class="field note-field" ${st?.state === 'other' ? 'hidden' : ''}><label>Note (optional)</label><input name="note" value="${esc(st?.state !== 'other' ? st?.note || '' : '')}" placeholder="e.g. Tesco"></div>
     </div>
     <div class="sheet-acts"><button class="btn primary" data-act="saveStatus">Update</button></div>`);
 }
@@ -942,6 +1050,53 @@ function sheetShopEdit(id){
     <div class="field"><label>Aisle</label><select name="cat">${SHOP_CATS.map(c => `<option value="${c[0]}" ${(i.cat||'other') === c[0] ? 'selected' : ''}>${c[1]}</option>`).join('')}</select></div>
     <div class="small muted">Added by ${esc(P(i.by).name)} · ${ago(i.createdAt)}</div>
     <div class="sheet-acts"><button class="btn danger" data-act="shopDelete" data-id="${id}">Remove</button><button class="btn primary" data-act="shopSave" data-id="${id}">Save</button></div>`);
+}
+
+/* ---------- cars ---------- */
+const daysTo = d => Math.round((parse(d) - parse(today())) / 864e5);
+function dueChip(label, d){
+  const n = daysTo(d), cls = n < 0 ? 'bad' : n <= 14 ? 'warn' : n <= 30 ? 'soon' : 'ok';
+  const when = n < 0 ? `overdue by ${-n} day${n === -1 ? '' : 's'}` : n === 0 ? 'due today' : n === 1 ? 'tomorrow' : n <= 60 ? `in ${n} days` : niceDate(d);
+  return `<span class="due ${cls}">${label ? label + ': ' : ''}${when}</span>`;
+}
+function sheetCar(id){
+  const c = id ? S.data.cars.find(x => x.id === id) : {};
+  if (id && !c) return;
+  const v = k => esc(c[k] || '');
+  openSheet(id ? esc(c.name || 'Car') : 'Add a car', `
+    <div class="two"><div class="field"><label>Name</label><input name="name" value="${v('name')}" placeholder="e.g. Mum's car, The Fiesta"></div>
+      <div class="field"><label>Reg</label><input name="reg" value="${v('reg')}" placeholder="AB12 CDE" style="text-transform:uppercase"></div></div>
+    <div class="two"><div class="field"><label>Make and model</label><input name="make" value="${v('make')}" placeholder="e.g. Peugeot 108"></div>
+      <div class="field"><label>Colour</label><input name="colour" value="${v('colour')}"></div></div>
+    <div class="field"><label>Main driver</label>${personSelect('driver', c.driver, 'Shared')}</div>
+    <div class="two"><div class="field"><label>MOT due</label><input type="date" name="mot" value="${v('mot')}"></div>
+      <div class="field"><label>Insurance renewal</label><input type="date" name="insurance" value="${v('insurance')}"></div></div>
+    <div class="two"><div class="field"><label>Road tax due</label><input type="date" name="tax" value="${v('tax')}"></div>
+      <div class="field"><label>Service due</label><input type="date" name="service" value="${v('service')}"></div></div>
+    <div class="field"><label>Insurer (optional)</label><input name="insurer" value="${v('insurer')}" placeholder="e.g. Admiral"></div>
+    <div class="field"><label>Notes (optional)</label><input name="notes" value="${v('notes')}" placeholder="e.g. tyre size, breakdown cover"></div>
+    <div class="sheet-acts">${id ? `<button class="btn danger" data-act="delCar" data-id="${id}">Remove</button>` : ''}<button class="btn primary" data-act="saveCar" data-id="${id || ''}">Save</button></div>`,
+  r => { if (!id) $('[name="name"]', r).focus(); });
+}
+
+/* ---------- house info ---------- */
+function sheetInfo(id){
+  const i = id ? S.data.info.find(x => x.id === id) : { cat: 'house' };
+  if (id && !i) return;
+  openSheet(id ? 'Edit info' : 'Add info', `
+    <div class="field"><label>Title</label><input name="title" value="${esc(i.title || '')}" placeholder="e.g. Wi-Fi password, Doctor's surgery"></div>
+    <div class="field"><label>Details</label><textarea name="value" rows="4" placeholder="e.g. the password, a phone number, opening times">${esc(i.value || '')}</textarea></div>
+    <div class="field"><label>Section</label><select name="cat">${INFO_CATS.map(c => `<option value="${c[0]}" ${i.cat === c[0] ? 'selected' : ''}>${c[1]}</option>`).join('')}</select></div>
+    <div class="sheet-acts">${id ? `<button class="btn danger" data-act="delInfo" data-id="${id}">Delete</button>` : ''}<button class="btn primary" data-act="saveInfo" data-id="${id || ''}">Save</button></div>`,
+  r => { if (!id) $('[name="title"]', r).focus(); });
+}
+function viewInfo(id){
+  const i = S.data.info.find(x => x.id === id); if (!i) return;
+  const phone = String(i.value || '').match(/(\+?\d[\d\s]{8,}\d)/);
+  openSheet(esc(i.title), `<div class="infoval">${esc(i.value || '')}</div>
+    ${phone ? `<p class="small muted">Phone: <a href="tel:${phone[1].replace(/\s/g, '')}">${esc(phone[1])}</a></p>` : ''}
+    <div class="small muted">Added by ${esc(P(i.by).name)}</div>
+    <div class="sheet-acts"><button class="btn" data-act="copyInfo" data-id="${id}">📋 Copy</button><button class="btn" data-act="infoEdit" data-id="${id}">✎ Edit</button></div>`);
 }
 
 /* ---------- school timetables ---------- */
@@ -1158,6 +1313,8 @@ const ACT = {
       if (S.listTab === 'chores') return sheetChore();
       if (S.listTab === 'meals') return sheetMeal(today());
       if (S.listTab === 'school') return ttOf(S.ttPerson) ? ACT.ttAdd() : ACT.ttPhoto();
+      if (S.listTab === 'cars') return sheetCar();
+      if (S.listTab === 'info') return sheetInfo();
       if (S.listTab === 'shopping') { $('#shopInput')?.focus(); return; }
     }
     sheetQuickAdd();
@@ -1180,14 +1337,17 @@ const ACT = {
   chip(id, el){ el.classList.toggle('on'); const all = $('[data-act="chipAll"]', sheetRoot()); if (all) all.classList.toggle('on', pickedPeople(sheetRoot()).length === PEOPLE.length); },
   chipAll(_, el){ const on = !el.classList.contains('on'); el.classList.toggle('on', on); $$('.chip.person', sheetRoot()).forEach(c => c.classList.toggle('on', on)); },
   chipDay(_, el){ el.classList.toggle('on'); },
-  chipOne(_, el){ $$('.status-chip', sheetRoot()).forEach(c => c.classList.remove('on')); el.classList.add('on'); },
+  chipOne(id, el){
+    const r = sheetRoot(); $$('.status-chip', r).forEach(c => c.classList.remove('on')); el.classList.add('on');
+    const o = $('.other-field', r); if (o) { o.hidden = id !== 'other'; $('.note-field', r).hidden = id === 'other'; if (id === 'other') $('[name="other"]', r).focus(); }
+  },
   swatch(_, el){ $$('.sw', sheetRoot()).forEach(c => c.classList.remove('on')); el.classList.add('on'); },
 
   /* calendar */
   calDay(ds){ S.calDay = ds; if (ds.slice(0,7) !== S.calMonth.slice(0,7)) S.calMonth = ds.slice(0,7) + '-01'; render(); },
   calMove(n){ const d = parse(S.calMonth); d.setMonth(d.getMonth() + Number(n)); S.calMonth = ymd(d); const t = today(); S.calDay = S.calMonth.slice(0,7) === t.slice(0,7) ? t : S.calMonth; render(); },
   calToday(){ S.calDay = today(); S.calMonth = today().slice(0,7) + '-01'; render(); },
-  editEvent: id => sheetEvent(id),
+  editEvent: id => id.startsWith('car:') ? sheetCar(id.slice(4)) : sheetEvent(id),
   saveEvent: guard(async id => {
     const r = sheetRoot(), title = val(r, 'title');
     if (!title) { toast('Give it a name'); return; }
@@ -1283,8 +1443,10 @@ const ACT = {
   saveStatus: guard(async () => {
     const r = sheetRoot(), state = $('.status-chip.on', r)?.dataset.id;
     if (!state) { toast('Pick where you are'); return; }
+    const note = state === 'other' ? val(r, 'other') : val(r, 'note');
+    if (state === 'other' && !note) { toast('Type where you are'); return; }
     closeSheet();
-    await S.store.set('status', S.me, { state, back: val(r, 'back'), note: val(r, 'note'), updated: now() });
+    await S.store.set('status', S.me, { state, back: val(r, 'back'), note, updated: now() });
   }),
 
   /* school timetables */
@@ -1366,9 +1528,81 @@ const ACT = {
   /* chat */
   send: guard(async () => {
     const ta = $('#chatText'); const text = ta.value.trim(); if (!text) return;
+    const c = getChat(S.chatId); if (!c) return;
     ta.value = ''; ta.style.height = 'auto';
-    await S.store.add('messages', { text, by: S.me, createdAt: now() });
+    await S.store.add('messages', { text, by: S.me, createdAt: now(), chat: c.id, members: c.id === 'family' ? ['all'] : c.members });
   }),
+  openChat(id){ S.chatId = id; render(); },
+  closeChat(){ S.chatId = null; render(); scrollTo(0,0); },
+  startDm: guard(async other => {
+    const id = dmId(other);
+    if (!getChat(id)) await S.store.set('chats', id, { dm: true, members: [S.me, other].sort(), createdAt: now() });
+    S.chatId = id; render();
+  }),
+  newGroup(){
+    openSheet('New group chat', `
+      <div class="field"><label>Group name</label><input name="name" placeholder="e.g. Mum & Dad, Christmas presents"></div>
+      <div class="field"><label>Who's in it (you're in automatically)</label>${personChips([], false).replace(new RegExp('<button type="button" class="chip person[^>]*data-id="' + S.me + '"[^]*?</button>'), '')}</div>
+      <div class="sheet-acts"><button class="btn primary" data-act="saveGroup">Create group</button></div>`, r => $('[name="name"]', r).focus());
+  },
+  saveGroup: guard(async () => {
+    const r = sheetRoot(), name = val(r, 'name'), who = pickedPeople(r).filter(x => x !== S.me);
+    if (!name) { toast('Give the group a name'); return; }
+    if (!who.length) { toast('Pick at least one person'); return; }
+    closeSheet();
+    const id = await S.store.add('chats', { name, members: [S.me, ...who], by: S.me, createdAt: now() });
+    S.chatId = id; render();
+  }),
+  groupSettings(){
+    const c = getChat(S.chatId); if (!c || c.dm || c.id === 'family') return;
+    openSheet('Group settings', `
+      <div class="field"><label>Group name</label><input name="name" value="${esc(c.name || '')}"></div>
+      <div class="field"><label>Who's in it</label>${personChips(c.members.filter(m => m !== S.me), false).replace(new RegExp('<button type="button" class="chip person[^>]*data-id="' + S.me + '"[^]*?</button>'), '')}</div>
+      <div class="sheet-acts"><button class="btn danger" data-act="leaveGroup">Leave group</button><button class="btn primary" data-act="saveGroupSettings">Save</button></div>`);
+  },
+  saveGroupSettings: guard(async () => {
+    const c = getChat(S.chatId), r = sheetRoot(); if (!c) return;
+    const who = pickedPeople(r).filter(x => x !== S.me);
+    if (!who.length) { toast('Pick at least one other person'); return; }
+    closeSheet();
+    await S.store.update('chats', c.id, { name: val(r, 'name') || c.name, members: [S.me, ...who] });
+  }),
+  leaveGroup: guard(async () => {
+    const c = getChat(S.chatId); if (!c) return;
+    if (!await ask(`Leave "${c.name}"? You won't see its messages any more.`)) return;
+    closeSheet();
+    const left = c.members.filter(m => m !== S.me);
+    S.chatId = null;
+    if (left.length) await S.store.update('chats', c.id, { members: left }); else await S.store.remove('chats', c.id);
+    render();
+  }),
+
+  /* cars */
+  carAdd: () => sheetCar(),
+  carEdit: id => sheetCar(id),
+  saveCar: guard(async id => {
+    const r = sheetRoot(), name = val(r, 'name'), reg = val(r, 'reg').toUpperCase().replace(/\s+/g, ' ');
+    if (!name && !reg) { toast('Give the car a name or reg'); return; }
+    const data = { name: name || reg, reg, make: val(r, 'make'), colour: val(r, 'colour'), driver: val(r, 'driver'), insurer: val(r, 'insurer'), notes: val(r, 'notes') };
+    CAR_DATES.forEach(([k]) => data[k] = val(r, k));
+    closeSheet();
+    if (id) await S.store.update('cars', id, data); else await S.store.add('cars', { ...data, by: S.me, createdAt: now() });
+  }),
+  delCar: guard(async id => { if (!await ask('Remove this car?')) return; closeSheet(); await S.store.remove('cars', id); }),
+
+  /* house info */
+  infoAdd: () => sheetInfo(),
+  infoView: id => viewInfo(id),
+  infoEdit: id => sheetInfo(id),
+  saveInfo: guard(async id => {
+    const r = sheetRoot(), title = val(r, 'title'), value = $('[name="value"]', r).value.trim();
+    if (!title) { toast('Give it a title'); return; }
+    closeSheet();
+    const data = { title, value, cat: val(r, 'cat') || 'other' };
+    if (id) await S.store.update('info', id, data); else await S.store.add('info', { ...data, by: S.me, createdAt: now() });
+  }),
+  delInfo: guard(async id => { if (!await ask('Delete this?')) return; closeSheet(); await S.store.remove('info', id); }),
+  async copyInfo(id){ const i = S.data.info.find(x => x.id === id); try { await navigator.clipboard.writeText(i?.value || ''); toast('Copied'); } catch { toast("Couldn't copy"); } },
 
   /* settings */
   changePin(){ closeSheet(); sheetChangePin(); },
@@ -1417,7 +1651,7 @@ setInterval(() => { if (S.me && !$('#sheet.open')) scheduleRender(); }, 5 * 60e3
     if (user === S.me && (user || app.innerHTML)) return;
     S.me = user;
     closeSheet();
-    if (user) startWatching(); else { stopWatching(); S.login = null; }
+    if (user) { startWatching(); if (S.store.migrate && !ls.get('dhq-mig1')) S.store.migrate().then(() => ls.set('dhq-mig1', true)); } else { stopWatching(); S.login = null; S.chatId = null; }
     render();
   });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -1,6 +1,9 @@
 rules_version = '2';
-// Only the four Doughty family accounts can read or write anything.
-// The Alexa account can read everything and add to the shopping list, nothing more.
+// Doughty HQ database rules
+// - Only the four family accounts can read or write.
+// - Private chats and groups can only be seen by the people in them.
+// - The Alexa account can read most things and add to the shopping list,
+//   but can't see any chats or the house info.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isFamily() {
@@ -14,12 +17,31 @@ service cloud.firestore {
     function isAlexa() {
       return request.auth != null && request.auth.token.email == 'alexa@doughty-hq.app';
     }
-    match /{document=**} {
-      allow read, write: if isFamily();
-      allow read: if isAlexa();
+    function me() {
+      return request.auth.token.email.split('@')[0];
+    }
+
+    // Everything except chats
+    match /{col}/{doc} {
+      allow read, write: if isFamily() && !(col in ['messages', 'chats']);
+      allow read: if isAlexa() && !(col in ['messages', 'chats', 'info']);
     }
     match /shopping/{item} {
       allow create: if isAlexa();
+    }
+
+    // Private chats and groups: members only
+    match /chats/{chat} {
+      allow read, update, delete: if isFamily() && me() in resource.data.members;
+      allow create: if isFamily() && me() in request.resource.data.members;
+    }
+
+    // Messages: the family chat ('all') or the members of a private chat
+    match /messages/{msg} {
+      allow read: if isFamily() && ('all' in resource.data.members || me() in resource.data.members);
+      allow create: if isFamily() && request.resource.data.by == me()
+                    && ('all' in request.resource.data.members || me() in request.resource.data.members);
+      allow update, delete: if isFamily() && resource.data.by == me();
     }
   }
 }
