@@ -667,11 +667,24 @@ const VIEWS = {
     html += section('Today', tEv.length ? tEv.map(e => evRow(e, t)).join('') : empty('Nothing in the calendar today'), `<button class="link" data-act="tab" data-id="calendar">Calendar</button>`);
     if (mEv.length) html += section('Tomorrow', mEv.map(e => evRow(e, addDays(t,1))).join(''));
 
+    // birthdays in the next 3 weeks
+    const bdays = [];
+    for (let i = 0; i <= 21; i++) {
+      const ds = addDays(t, i);
+      for (const e of S.data.events) if (e.type === 'birthday' && occursOn(e, ds) && !bdays.some(b => b.e.id === e.id)) bdays.push({ e, i, ds });
+    }
+    if (bdays.length) html += section('🎂 Birthdays coming up', bdays.map(({ e, i, ds }) => {
+      const age = e.year ? parse(ds).getFullYear() - Number(e.year) : 0;
+      return `<button class="row" data-act="editEvent" data-id="${e.id}"><span style="font-size:24px">${i === 0 ? '🎉' : '🎂'}</span>
+        <span class="ev-main"><b>${esc(e.title)}</b><span class="muted">${i === 0 ? "It's today!" : niceDate(ds)}${age > 0 && age < 120 ? ' · turning ' + age : ''}</span></span>
+        <span class="due ${i === 0 ? 'bad' : i <= 7 ? 'warn' : 'soon'}">${i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : i + ' days'}</span></button>`;
+    }).join(''), `<button class="link" data-act="addBirthday">＋ Add</button>`);
+
     // countdowns
     const cds = [], seen = new Set();
     for (let i = 1; i <= 120 && cds.length < 5; i++) {
       const ds = addDays(t, i);
-      for (const e of S.data.events) if (['holiday','birthday','party'].includes(e.type) && !seen.has(e.id) && occursOn(e, ds) && ((e.repeat && e.repeat !== 'none') || ds === e.date)) { seen.add(e.id); cds.push({ e, i }); }
+      for (const e of S.data.events) if (['holiday','party'].includes(e.type) && !seen.has(e.id) && occursOn(e, ds) && ((e.repeat && e.repeat !== 'none') || ds === e.date)) { seen.add(e.id); cds.push({ e, i }); }
     }
     if (cds.length) html += section('⏳ Countdown', `<div class="lessons">${cds.map(({ e, i }) => `<span class="lesson" style="border-left-color:${evColour(e)}">${evIcon(e.type)} ${esc(e.title)} · <b>${i === 1 ? 'tomorrow' : i + ' days'}</b></span>`).join('')}</div>`);
 
@@ -740,7 +753,7 @@ const VIEWS = {
       </section>
       ${section(niceDate(S.calDay) === 'Today' || niceDate(S.calDay) === 'Tomorrow' ? niceDate(S.calDay) + ' · ' + longDate(S.calDay) : longDate(S.calDay),
         dayEv.length ? dayEv.map(e => evRow(e, S.calDay)).join('') : empty('Nothing on. Tap ＋ to add something.'))}
-      <button class="btn photo-btn" data-act="calPhoto">📷 Add events from a photo of a calendar</button>
+      <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn" style="flex:1;padding:13px" data-act="addBirthday">🎂 Add a birthday</button><button class="btn" style="flex:1;padding:13px" data-act="calPhoto">📷 From a photo</button></div>
       ${upcoming ? section('Coming up (next 2 weeks)', upcoming) : ''}`;
   },
 
@@ -940,10 +953,10 @@ const personSelect = (name, val, anyLabel = 'Anyone') =>
   `<select name="${name}"><option value="anyone">${anyLabel}</option>${PEOPLE.map(p => `<option value="${p.id}" ${val === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
 const val = (root, name) => $(`[name="${name}"]`, root)?.value.trim() ?? '';
 
-function sheetEvent(id){
+function sheetEvent(id, preset){
   const e = id ? S.data.events.find(x => x.id === id) : null;
   if (id && !e) return;
-  const v = e || { title:'', type:'general', date:S.calDay, allDay:false, start:'', end:'', who:[S.me], repeat:'none', notes:'' };
+  const v = e || { title:'', type:'general', date:S.calDay, allDay:false, start:'', end:'', who:[S.me], repeat:'none', notes:'', ...(preset || {}) };
   openSheet(e ? 'Edit event' : 'New event', `
     <div class="field"><label>What</label><input name="title" value="${esc(v.title)}" placeholder="e.g. Dentist, Jess's parents' evening"></div>
     <div class="two">
@@ -1347,6 +1360,7 @@ const ACT = {
   calDay(ds){ S.calDay = ds; if (ds.slice(0,7) !== S.calMonth.slice(0,7)) S.calMonth = ds.slice(0,7) + '-01'; render(); },
   calMove(n){ const d = parse(S.calMonth); d.setMonth(d.getMonth() + Number(n)); S.calMonth = ymd(d); const t = today(); S.calDay = S.calMonth.slice(0,7) === t.slice(0,7) ? t : S.calMonth; render(); },
   calToday(){ S.calDay = today(); S.calMonth = today().slice(0,7) + '-01'; render(); },
+  addBirthday(){ sheetEvent(null, { type: 'birthday', allDay: true, repeat: 'yearly', who: PEOPLE.map(p => p.id), title: '' }); $('[name="title"]', sheetRoot())?.setAttribute('placeholder', "e.g. Natalie's birthday, Nan's birthday"); },
   editEvent: id => id.startsWith('car:') ? sheetCar(id.slice(4)) : sheetEvent(id),
   saveEvent: guard(async id => {
     const r = sheetRoot(), title = val(r, 'title');
