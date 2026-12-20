@@ -27,16 +27,16 @@
    - Click **Save**.
 3. Click **Build skill** at the top and wait for "Build successful".
 4. Open the **Test** tab and set "Skill testing is enabled in" to **Development**.
-5. Type or say: `ask our house what's on today`
+5. Type or say: `ask family h. q. what's on today`
 
 ## Things to say to your Echo
-- "Alexa, ask Our House what's on today"
-- "Alexa, ask Our House what's on tomorrow" / "...what's coming up this week"
-- "Alexa, ask Our House what's for tea"
-- "Alexa, ask Our House what's on the shopping list"
-- "Alexa, tell Our House to add milk and bread"
-- "Alexa, ask Our House what jobs need doing" / "...read the notices"
-- "Alexa, open Our House" starts a chat where you can ask several things, then say "stop"
+- "Alexa, ask Family HQ what's on today"
+- "Alexa, ask Family HQ what's on tomorrow" / "...what's coming up this week"
+- "Alexa, ask Family HQ what's for tea"
+- "Alexa, ask Family HQ what's on the shopping list"
+- "Alexa, tell Family HQ to add milk and bread"
+- "Alexa, ask Family HQ what jobs need doing" / "...read the notices"
+- "Alexa, open Family HQ" starts a chat where you can ask several things, then say "stop"
 
 The skill stays in Development, so it works on any Echo signed into your Amazon account and nobody else can find it.
 If Alexa struggles with "H.Q.", change the invocation name under **Build → Invocation** to `doughty house`, then click Save and Build again.
