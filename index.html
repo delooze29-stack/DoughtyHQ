@@ -53,6 +53,15 @@ main.chatpad{padding-bottom:calc(150px + var(--safe-b))}
 .tab svg{width:24px;height:24px}
 .tab.on{color:var(--brand);font-weight:700}
 .badge{position:absolute;top:0;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+.popt{position:relative;display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:12px;margin:6px 0;border:2px solid var(--line, #ddd);border-radius:12px;background:var(--card, #fff);overflow:hidden;font-size:16px;color:inherit}
+.popt.on{border-color:var(--accent)}.popt.win{border-color:#1f9a6a}
+.pbar{position:absolute;left:0;top:0;bottom:0;background:var(--accent);opacity:.18;transition:width .3s}
+.ptxt{position:relative;flex:1;font-weight:600}.pwho{position:relative;display:flex;align-items:center;gap:6px}
+.poll.closed{opacity:.8}
+.act-row{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line, #eee)}.act-row:last-child{border-bottom:0}
+.wkday{padding:6px 0;border-bottom:1px solid var(--line, #eee)}.wkday:last-child{border-bottom:0}
+.wkday.today>.wkd{color:var(--accent)}
+.wkd{font-weight:700;font-size:14px;margin:4px 0;display:flex;justify-content:space-between;align-items:center}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -343,7 +352,7 @@ const SHOP_CATS = [
 ];
 const guessCat = t => { const s = t.toLowerCase(); for (const c of SHOP_CATS) if (c[2] && c[2].test(s)) return c[0]; return 'other'; };
 const NOTICE_COLOURS = ['#fff3b0','#ffd6e0','#cfe8ff','#d4f5dd','#eadcff','#ffe1c2'];
-const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework'];
+const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls'];
 
 /* =====================================================================
    DATA LAYER — same API for Firebase (live) and localStorage (demo)
@@ -465,14 +474,30 @@ let rq = 0;
 function scheduleRender(){ if (rq) return; rq = requestAnimationFrame(() => { rq = 0; render(); }); }
 
 /* ---------- alerts for new things while the app is open in the background ---------- */
+const NOTIFY_KINDS = [['messages','💬 Chat messages'],['requests','🙋 Jobs asked of me'],['notices','📌 New notices'],['events','📅 New things in the calendar'],
+  ['polls','🗳️ New family votes'],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
+const notifyPrefs = () => ({ messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
+const shiftTxt = r => `${niceDate(r.date)}${r.off ? ' · day off' : ' · ' + time12(r.start) + (r.end ? '–' + time12(r.end) : '')}`;
 function alertNew(col, prev, rows){
-  if (!['messages','requests','notices'].includes(col)) return;
+  if (!NOTIFY_KINDS.some(k => k[0] === col) || !notifyPrefs()[col]) return;
   const old = new Set(prev.map(r => r.id));
   const fresh = rows.filter(r => !old.has(r.id) && r.by && r.by !== S.me && (r.createdAt || 0) > Date.now() - 120000);
+  // lots at once (e.g. a calendar photo) = one alert
+  if (fresh.length > 3 && col !== 'messages') {
+    const who = P(fresh[0].by).name, what = { events: 'the calendar', shopping: 'the shopping list', shifts: 'their work hours', homework: 'homework' }[col] || 'Doughty HQ';
+    const t = `${who} added ${fresh.length} things to ${what}`;
+    if (document.hidden) notify(t, '', col); else toast(t);
+    return;
+  }
   for (const r of fresh) {
     let title, body;
     if (col === 'messages') { const c = getChat(chatOf(r)); if (!c) continue; title = `${P(r.by).name} 💬${c.id === 'family' ? '' : c.dm ? ' (private)' : ' in ' + chatName(c)}`; body = r.text; if (S.tab === 'chat' && S.chatId === c.id && !document.hidden) continue; }
     else if (col === 'requests') { if (r.to !== 'anyone' && r.to !== S.me) continue; title = `${P(r.by).name} asked`; body = r.text; }
+    else if (col === 'events') { title = `${P(r.by).name} added to the calendar`; body = `${r.title} · ${niceDate(r.date)}${r.allDay || !r.start ? '' : ' ' + time12(r.start)}`; }
+    else if (col === 'polls') { title = `🗳️ ${P(r.by).name} wants a vote`; body = r.question; }
+    else if (col === 'shifts') { title = `💼 ${P(r.by).name} added work`; body = `${r.who && r.who !== r.by ? P(r.who).name + ': ' : ''}${shiftTxt(r)}`; }
+    else if (col === 'homework') { title = `📚 New for ${P(r.who).name}`; body = r.text + (r.due ? ' · due ' + niceDate(r.due) : ''); }
+    else if (col === 'shopping') { title = `🛒 ${P(r.by).name} added to shopping`; body = r.text; }
     else { title = `New notice from ${P(r.by).name}`; body = r.title || r.text; }
     if (document.hidden) notify(title, body, col);
     else toast(`${title}: ${body}`.slice(0, 80));
@@ -510,6 +535,55 @@ const mondayOf = ds => { const d = parse(ds); d.setDate(d.getDate() - ((d.getDay
 const weekIndex = ds => Math.round((parse(mondayOf(ds)) - new Date(2024,0,1)) / (7*864e5));
 const choreDue = (c, ds) => !c.days || !c.days.length || c.days.includes(parse(ds).getDay());
 const choreWho = (c, ds) => { const w = c.who && c.who.length ? c.who : ['anyone']; return w[((weekIndex(ds) % w.length) + w.length) % w.length]; };
+
+/* ---------- work shifts ---------- */
+const shiftsOn = ds => S.data.shifts.filter(x => occursOn(x, ds)).sort((a, b) => (a.off ? 1 : 0) - (b.off ? 1 : 0) || (a.start || '99').localeCompare(b.start || '99'));
+function shiftRow(x, ds){
+  return `<button class="row" data-act="shiftEdit" data-id="${x.id}">${av(x.who,'sm')}
+    <span class="ev-main"><b>${esc(P(x.who).name)} ${x.off ? '· day off' : '· ' + time12(x.start) + (x.end ? '–' + time12(x.end) : '')}</b>
+    <span class="muted">${x.off ? '🏖️ Not working' : '💼 Working'}${x.notes ? ' · ' + esc(x.notes) : ''}${x.repeat && x.repeat !== 'none' ? ' · 🔁' : ''}</span></span></button>`;
+}
+
+/* ---------- family votes ---------- */
+const openPolls = () => S.data.polls.filter(x => !x.closed).sort((a, b) => b.createdAt - a.createdAt);
+function pollCard(x){
+  const votes = x.votes || {}, total = Object.keys(votes).length, mine = votes[S.me];
+  const counts = (x.options || []).map((_, i) => Object.values(votes).filter(v => v === i).length);
+  const top = Math.max(0, ...counts);
+  const waiting = PEOPLE.filter(p => !(p.id in votes));
+  return `<section class="card poll ${x.closed ? 'closed' : ''}">
+    <div class="small muted" style="display:flex;align-items:center;gap:6px">${av(x.by,'sm')} ${esc(P(x.by).name)} · ${stamp(x.createdAt)}${x.closed ? ' · <b>Closed</b>' : ''}</div>
+    <h3 style="margin:8px 0 10px;font-size:18px">${esc(x.question)}</h3>
+    ${(x.options || []).map((o, i) => `<button class="popt ${mine === i ? 'on' : ''} ${x.closed && counts[i] === top && top ? 'win' : ''}" data-act="pollVote" data-id="${x.id}|${i}" ${x.closed ? 'disabled' : ''}>
+      <span class="pbar" style="width:${total ? Math.round(counts[i] / PEOPLE.length * 100) : 0}%"></span>
+      <span class="ptxt">${mine === i ? '✓ ' : ''}${esc(o)}</span><span class="pwho">${miniAvs(Object.keys(votes).filter(k => votes[k] === i))}<b>${counts[i] || ''}</b></span></button>`).join('')}
+    <div class="small muted" style="margin-top:8px">${x.closed ? `${total} voted` : waiting.length ? 'Still to vote: ' + waiting.map(p => esc(p.name)).join(', ') : 'Everyone has voted ✅'}</div>
+    ${x.by === S.me ? `<div style="display:flex;gap:14px;margin-top:8px">${x.closed ? `<button class="link" data-act="pollReopen" data-id="${x.id}">Reopen</button>` : `<button class="link" data-act="pollClose" data-id="${x.id}">Close the vote</button>`}<button class="link" style="color:var(--bad)" data-act="pollDelete" data-id="${x.id}">Delete</button></div>` : ''}
+  </section>`;
+}
+
+/* ---------- what's new (who added what, and when) ---------- */
+const stamp = ts => { if (!ts) return ''; const d = ymd(new Date(ts)), t = today(); return (d === t ? 'Today' : d === addDays(t, -1) ? 'Yesterday' : niceDate(d)) + ', ' + clock(ts); };
+function activity(){
+  const out = [], D = S.data;
+  const add = (col, r, icon, text) => { if (r.createdAt && r.by) out.push({ col, r, icon, text, ts: r.createdAt }); };
+  D.events.forEach(r => add('events', r, '📅', `added <b>${esc(r.title)}</b> to the calendar (${niceDate(r.date)})`));
+  D.notices.forEach(r => add('notices', r, '📌', `put up a notice: <b>${esc(r.title || r.text)}</b>`));
+  D.requests.forEach(r => add('requests', r, '🙋', `asked ${r.to === 'anyone' ? 'anyone' : esc(P(r.to).name)}: <b>${esc(r.text)}</b>`));
+  D.shopping.forEach(r => add('shopping', r, '🛒', `added <b>${esc(r.text)}</b> to shopping`));
+  D.homework.forEach(r => add('homework', r, '📚', `added homework: <b>${esc(r.text)}</b>`));
+  D.shifts.forEach(r => add('shifts', r, '💼', `added ${r.who && r.who !== r.by ? esc(P(r.who).name) + "'s" : ''} work: <b>${shiftTxt(r)}</b>`));
+  D.polls.forEach(r => add('polls', r, '🗳️', `started a vote: <b>${esc(r.question)}</b>`));
+  D.chores.forEach(r => add('chores', r, '🧹', `added a chore: <b>${esc(r.name || r.title || '')}</b>`));
+  D.info.forEach(r => add('info', r, 'ℹ️', `added info: <b>${esc(r.title)}</b>`));
+  D.cars.forEach(r => add('cars', r, '🚗', `added a car: <b>${esc(r.name)}</b>`));
+  return out.sort((a, b) => b.ts - a.ts);
+}
+const actRow = a => `<div class="act-row">${av(a.r.by,'sm')}<div><div>${esc(P(a.r.by).name)} ${a.text}</div><div class="small muted">${a.icon} ${stamp(a.ts)}</div></div></div>`;
+function sheetActivity(){
+  const list = activity().slice(0, 60);
+  openSheet("🕒 What's new", list.length ? list.map(actRow).join('') : empty('Nothing added yet.'));
+}
 
 /* ---------- counts for badges ---------- */
 const reqsForMe = () => S.data.requests.filter(r => r.status === 'open' && r.by !== S.me && (r.to === 'anyone' || r.to === S.me));
@@ -679,9 +753,15 @@ const VIEWS = {
       return `<button class="who ${stale ? 'stale' : ''}" data-act="status" data-id="${p.id}">${av(p.id)}<div><b>${esc(p.name)}</b><span>${esc(line)}</span></div></button>`;
     }).join('')}</div>`);
 
+    // votes waiting for me
+    const needVote = openPolls().filter(x => !(S.me in (x.votes || {})));
+    if (needVote.length) html += `<div class="card-h" style="margin:16px 4px 8px"><h2>🗳️ Your vote's needed</h2><button class="link" data-act="goList" data-id="votes">All votes</button></div>` + needVote.slice(0, 3).map(pollCard).join('');
+
     // today / tomorrow
     const tEv = eventsOn(t), mEv = eventsOn(addDays(t,1));
     html += section('Today', tEv.length ? tEv.map(e => evRow(e, t)).join('') : empty('Nothing in the calendar today'), `<button class="link" data-act="tab" data-id="calendar">Calendar</button>`);
+    const wk = shiftsOn(t);
+    if (wk.length) html += section('💼 Work today', wk.map(x => shiftRow(x, t)).join(''), `<button class="link" data-act="goList" data-id="work">Work</button>`);
     if (mEv.length) html += section('Tomorrow', mEv.map(e => evRow(e, addDays(t,1))).join(''));
 
     // birthdays in the next 3 weeks
@@ -740,6 +820,10 @@ const VIEWS = {
     const pins = activeNotices().filter(n => n.pinned);
     if (pins.length) html += `<div class="card-h" style="margin:16px 4px 8px"><h2>📌 Pinned</h2><button class="link" data-act="tab" data-id="board">All notices</button></div>` + pins.map(noticeCard).join('');
 
+    // what's new
+    const news = activity().filter(a => a.r.by !== me && a.ts > Date.now() - 3 * 864e5).slice(0, 4);
+    if (news.length) html += section("🕒 What's new", news.map(actRow).join(''), `<button class="link" data-act="whatsNew">See all</button>`);
+
     // shopping
     const left = S.data.shopping.filter(s => !s.done).length;
     html += `<button class="card" style="width:100%;text-align:left;display:flex;align-items:center;gap:12px" data-act="goList" data-id="shopping">
@@ -770,7 +854,8 @@ const VIEWS = {
         ${S.calDay !== t || m.slice(0,7) !== t.slice(0,7) ? `<div style="text-align:center;margin-top:8px"><button class="link" data-act="calToday">Back to today</button></div>` : ''}
       </section>
       ${section(niceDate(S.calDay) === 'Today' || niceDate(S.calDay) === 'Tomorrow' ? niceDate(S.calDay) + ' · ' + longDate(S.calDay) : longDate(S.calDay),
-        dayEv.length ? dayEv.map(e => evRow(e, S.calDay)).join('') : empty('Nothing on. Tap ＋ to add something.'))}
+        (dayEv.length ? dayEv.map(e => evRow(e, S.calDay)).join('') : empty('Nothing on. Tap ＋ to add something.')) +
+        (shiftsOn(S.calDay).length ? `<div class="small muted" style="font-weight:700;margin:10px 0 2px">💼 Work</div>` + shiftsOn(S.calDay).map(x => shiftRow(x, S.calDay)).join('') : ''))}
       <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn" style="flex:1;padding:13px" data-act="addBirthday">🎂 Add a birthday</button><button class="btn" style="flex:1;padding:13px" data-act="calPhoto">📷 From a photo</button></div>
       ${upcoming ? section('Coming up (next 2 weeks)', upcoming) : ''}`;
   },
@@ -782,7 +867,7 @@ const VIEWS = {
   },
 
   lists(){
-    const segs = [['requests','Jobs'],['shopping','Shopping'],['chores','Chores'],['meals','Meals'],['cars','Cars'],['info','Info']];
+    const segs = [['requests','Jobs'],['shopping','Shopping'],['work','Work'],['votes','Votes'],['chores','Chores'],['meals','Meals'],['cars','Cars'],['info','Info']];
     return `<div class="seg scroll">${segs.map(([id,l]) => `<button class="${S.listTab === id ? 'on' : ''}" data-act="goList" data-id="${id}">${l}</button>`).join('')}</div>` + LISTS[S.listTab]();
   },
 
@@ -850,6 +935,31 @@ function noticeCard(n){
 }
 
 const LISTS = {
+  work(){
+    const mon = S.workWeek || mondayOf(today()), t = today();
+    const only = S.workWho || 'all';
+    let html = `<div class="chips" style="margin-bottom:10px"><button class="chip ${only === 'all' ? 'on' : ''}" data-act="workWho" data-id="all">Everyone</button>${PEOPLE.map(p => `<button class="chip ${only === p.id ? 'on' : ''}" data-act="workWho" data-id="${p.id}"><span style="color:${p.color}">●</span> ${esc(p.name)}</button>`).join('')}</div>`;
+    let days = '';
+    for (let i = 0; i < 7; i++) {
+      const ds = addDays(mon, i), sh = shiftsOn(ds).filter(x => only === 'all' || x.who === only);
+      days += `<div class="wkday ${ds === t ? 'today' : ''}"><div class="wkd"><span>${longDate(ds)}${ds === t ? ' · today' : ''}</span><button class="link" data-act="shiftAdd" data-id="${ds}">＋</button></div>
+        ${sh.length ? sh.map(x => shiftRow(x, ds)).join('') : '<div class="small muted" style="padding:2px 0 4px">Nobody working</div>'}</div>`;
+    }
+    const lbl = mon === mondayOf(t) ? 'This week' : mon === addDays(mondayOf(t), 7) ? 'Next week' : mon === addDays(mondayOf(t), -7) ? 'Last week' : 'Week of ' + niceDate(mon);
+    html += `<section class="card"><div class="cal-h"><button class="cal-nav" data-act="workMove" data-id="-7" aria-label="Previous week">‹</button>
+      <h2>💼 ${lbl}</h2><button class="cal-nav" data-act="workMove" data-id="7" aria-label="Next week">›</button></div>${days}
+      ${mon !== mondayOf(t) ? `<div style="text-align:center;margin-top:8px"><button class="link" data-act="workMove" data-id="0">Back to this week</button></div>` : ''}</section>
+      <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn primary" style="flex:1;padding:13px" data-act="shiftAdd" data-id="">＋ Add my hours</button><button class="btn" style="flex:1;padding:13px" data-act="shiftCopy">📋 Copy my last week</button></div>
+      <p class="muted small" style="margin:0 4px 12px">Same hours every week? Add them once and set <b>Repeats: every week</b>.</p>`;
+    return html;
+  },
+  votes(){
+    const open = openPolls(), closed = S.data.polls.filter(x => x.closed).sort((a, b) => (b.closedAt || b.createdAt) - (a.closedAt || a.createdAt)).slice(0, 10);
+    let html = `<button class="btn primary" style="width:100%;margin-bottom:12px;padding:13px" data-act="pollAdd">🗳️ Start a family vote</button>`;
+    html += open.length ? open.map(pollCard).join('') : section('No votes going on', empty('Ask the family something, like "Shall we go out for tea tonight?" or "Pizza or Chinese?"'));
+    if (closed.length) html += `<div class="card-h" style="margin:16px 4px 8px"><h2>Finished</h2></div>` + closed.map(pollCard).join('');
+    return html;
+  },
   cars(){
     const cars = [...S.data.cars].sort((a, b) => String(a.name).localeCompare(String(b.name)));
     if (!cars.length) return section('Cars', empty("Add each car with its reg, MOT, insurance and tax dates. They'll show on Home when they're coming up, and in the calendar.") +
@@ -993,6 +1103,7 @@ function sheetEvent(id, preset){
       <div class="field bday" ${v.type === 'birthday' ? '' : 'hidden'}><label>Year born (optional)</label><input name="year" inputmode="numeric" value="${v.year || ''}" placeholder="e.g. 1985"></div>
     </div>
     <div class="field"><label>Notes</label><input name="notes" value="${esc(v.notes || '')}" placeholder="Where, what to bring…"></div>
+    ${e && e.by ? `<div class="small muted" style="margin-bottom:8px">Added by ${esc(P(e.by).name)} · ${stamp(e.createdAt)}</div>` : ''}
     <div class="sheet-acts">${e ? `<button class="btn danger" data-act="delEvent" data-id="${e.id}">Delete</button>` : ''}<button class="btn primary" data-act="saveEvent" data-id="${e ? e.id : ''}">Save</button></div>`,
   root => {
     $('[name="allDay"]', root).addEventListener('change', ev => $('.times', root).hidden = ev.target.checked);
@@ -1378,6 +1489,44 @@ function sheetHomework(id){
   r => { if (!id) $('[name="text"]', r).focus(); });
 }
 
+function sheetShift(id, date){
+  const x = id ? S.data.shifts.find(z => z.id === id) : null;
+  if (id && !x) return;
+  const v = x || { who: S.me, date: date || today(), start: '09:00', end: '17:00', repeat: 'none', notes: '', off: false };
+  const mon = mondayOf(v.date), dow = (parse(v.date).getDay() + 6) % 7;
+  openSheet(x ? 'Edit work hours' : 'Add work hours', `
+    <div class="field"><label>Who</label><select name="who">${PEOPLE.map(p => `<option value="${p.id}" ${v.who === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+    <div class="field"><label class="switch" style="color:var(--ink)"><input type="checkbox" name="off" ${v.off ? 'checked' : ''}> Day off / holiday from work</label></div>
+    <div class="two times" ${v.off ? 'hidden' : ''}>
+      <div class="field"><label>Start</label><input type="time" name="start" value="${v.start || ''}"></div>
+      <div class="field"><label>Finish</label><input type="time" name="end" value="${v.end || ''}"></div></div>
+    ${x ? `<div class="field"><label>Date</label><input type="date" name="date" value="${v.date}"></div>` : `
+    <div class="field"><label>Week starting</label><input type="date" name="week" value="${mon}"></div>
+    <div class="field"><label>Which days (tick all that are the same hours)</label><div class="chips">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((d, i) => `<button type="button" class="chip wday ${i === dow ? 'on' : ''}" data-act="wday" data-id="${i}">${d}</button>`).join('')}</div></div>`}
+    <div class="two"><div class="field"><label>Repeats</label><select name="repeat">${[['none','No, just this week'],['weekly','Every week'],['fortnightly','Every 2 weeks']].map(r => `<option value="${r[0]}" ${v.repeat === r[0] ? 'selected' : ''}>${r[1]}</option>`).join('')}</select></div>
+      <div class="field"><label>Note (optional)</label><input name="notes" value="${esc(v.notes || '')}" placeholder="e.g. overtime, nights"></div></div>
+    ${x && x.by ? `<div class="small muted">Added by ${esc(P(x.by).name)} · ${stamp(x.createdAt)}</div>` : ''}
+    <div class="sheet-acts">${x ? `<button class="btn danger" data-act="shiftDelete" data-id="${x.id}">Delete</button>` : ''}<button class="btn primary" data-act="shiftSave" data-id="${x ? x.id : ''}">Save</button></div>`,
+  r => { $('[name="off"]', r).addEventListener('change', e => $('.times', r).hidden = e.target.checked);
+    const w = $('[name="week"]', r); if (w) w.addEventListener('change', e => { if (e.target.value) e.target.value = mondayOf(e.target.value); }); });
+}
+function sheetPoll(){
+  openSheet('🗳️ Start a family vote', `
+    <div class="field"><label>Question</label><input name="question" placeholder="e.g. Shall we go out for tea tonight?"></div>
+    <div class="field"><label>Choices (one per line)</label><textarea name="options" rows="4">Yes\nNo</textarea></div>
+    <p class="small muted">Everyone gets an alert and can tap their answer. You can see who picked what.</p>
+    <div class="sheet-acts"><button class="btn primary" data-act="pollSave">Start the vote</button></div>`,
+  r => $('[name="question"]', r).focus());
+}
+function sheetNotify(){
+  const pr = notifyPrefs(), perm = 'Notification' in window ? Notification.permission : 'unsupported';
+  openSheet('🔔 What to alert me about', `
+    ${perm !== 'granted' ? `<p class="small" style="color:var(--bad)">Alerts aren't switched on for this phone yet.${perm === 'default' ? ` <button class="link" data-act="enableAlerts">Turn them on</button>` : ''}</p>` : ''}
+    ${NOTIFY_KINDS.map(([k, l]) => `<label class="switch" style="color:var(--ink);display:flex;padding:9px 0;border-bottom:1px solid var(--line,#eee)"><input type="checkbox" data-np="${k}" ${pr[k] ? 'checked' : ''}> ${l}</label>`).join('')}
+    <p class="small muted" style="margin-top:10px">You only get alerts for things other people add, not your own. For now alerts come through while Doughty HQ is open or was used recently. Alerts with the app fully closed are coming in a later update.</p>`,
+  r => $$('[data-np]', r).forEach(c => c.addEventListener('change', () => { const o = notifyPrefs(); o[c.dataset.np] = c.checked; ls.set('dhq-notify-' + S.me, o); })));
+}
+
 function sheetSettings(){
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
   openSheet('Settings', `
@@ -1387,6 +1536,8 @@ function sheetSettings(){
       <button data-act="myStatus"><span class="ic">📍</span>Update where I am</button>
       <button data-act="myBirthday"><span class="ic">🎂</span>${myBday() ? 'My birthday: ' + parse(myBday().date).getDate() + ' ' + MONTHS[parse(myBday().date).getMonth()] : 'Add my birthday'}</button>
       <button data-act="changePin"><span class="ic">🔑</span>Change my PIN</button>
+      <button data-act="whatsNew"><span class="ic">🕒</span>What's new (who added what)</button>
+      ${perm === 'granted' || perm === 'default' ? `<button data-act="notifyPrefs"><span class="ic">🔔</span>What to alert me about</button>` : ''}
       ${perm === 'granted' ? `<button disabled><span class="ic">🔔</span>Alerts are on</button>`
         : perm === 'unsupported' ? `<button disabled><span class="ic">🔕</span>${/iphone|ipad/i.test(navigator.userAgent) ? 'Add to Home Screen first to get alerts' : 'Alerts not supported in this browser'}</button>`
         : perm === 'denied' ? `<button disabled><span class="ic">🔕</span>Alerts blocked in phone settings</button>`
@@ -1394,7 +1545,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v1.9</p>`);
+    <p class="muted small">Doughty HQ v2.0</p>`);
 }
 
 function sheetChangePin(){
@@ -1412,6 +1563,8 @@ function sheetQuickAdd(){
     <button data-act="qa" data-id="notice"><span class="ic">📌</span>Notice</button>
     <button data-act="qa" data-id="shopping"><span class="ic">🛒</span>Shopping item</button>
     <button data-act="qa" data-id="meal"><span class="ic">🍽️</span>Plan tonight's tea</button>
+    <button data-act="qa" data-id="shift"><span class="ic">💼</span>My work hours</button>
+    <button data-act="qa" data-id="poll"><span class="ic">🗳️</span>Start a family vote</button>
     <button data-act="qa" data-id="calphoto"><span class="ic">📷</span>Calendar entries from a photo</button>
     <button data-act="qa" data-id="status"><span class="ic">📍</span>Update where I am</button></div>`);
 }
@@ -1443,6 +1596,8 @@ const ACT = {
       if (S.listTab === 'school') return ttOf(S.ttPerson) ? ACT.ttAdd() : ACT.ttPhoto();
       if (S.listTab === 'cars') return sheetCar();
       if (S.listTab === 'info') return sheetInfo();
+      if (S.listTab === 'work') return sheetShift(null, S.workWeek && S.workWeek !== mondayOf(today()) ? S.workWeek : today());
+      if (S.listTab === 'votes') return sheetPoll();
       if (S.listTab === 'shopping') { $('#shopInput')?.focus(); return; }
     }
     sheetQuickAdd();
@@ -1456,6 +1611,8 @@ const ACT = {
     else if (id === 'meal') sheetMeal(today());
     else if (id === 'status') sheetStatus(S.me);
     else if (id === 'calphoto') ACT.calPhoto();
+    else if (id === 'shift') sheetShift();
+    else if (id === 'poll') sheetPoll();
   },
   closeSheet,
   hideInstall(){ ls.set('dhq-hide-install', true); render(); },
@@ -1594,6 +1751,56 @@ const ACT = {
   photoSource(src){ closeSheet(); const inp = $(src === 'camera' ? '#photoCam' : '#photoIn'); inp.value = ''; inp.click(); },
 
   hwAdd: () => sheetHomework(),
+  whatsNew(){ closeSheet(); sheetActivity(); },
+  notifyPrefs(){ closeSheet(); sheetNotify(); },
+  workWho(id){ S.workWho = id; render(); },
+  workMove(id){ const n = Number(id); S.workWeek = n ? addDays(S.workWeek || mondayOf(today()), n) : mondayOf(today()); render(); },
+  wday(id, el){ el.classList.toggle('on'); },
+  shiftAdd(id){ sheetShift(null, id || (S.workWeek && S.workWeek !== mondayOf(today()) ? S.workWeek : today())); },
+  shiftEdit(id){ sheetShift(id); },
+  shiftSave: guard(async id => {
+    const r = sheetRoot(), off = $('[name="off"]', r).checked;
+    const base = clean({ who: val(r, 'who') || S.me, off, start: off ? '' : val(r, 'start'), end: off ? '' : val(r, 'end'), repeat: val(r, 'repeat') || 'none', notes: val(r, 'notes') });
+    if (!off && !base.start) { toast('Put a start time in'); return; }
+    if (id) { await S.store.update('shifts', id, { ...base, date: val(r, 'date') || today() }); closeSheet(); toast('Saved'); return; }
+    const mon = mondayOf(val(r, 'week') || today()), days = $$('.chip.wday.on', r).map(c => Number(c.dataset.id));
+    if (!days.length) { toast('Tick at least one day'); return; }
+    closeSheet();
+    for (const d of days) await S.store.add('shifts', { ...base, date: addDays(mon, d), by: S.me, createdAt: now() });
+    S.workWeek = mon; toast(days.length > 1 ? `Added ${days.length} days` : 'Added');
+  }),
+  shiftDelete: guard(async id => { const x = S.data.shifts.find(z => z.id === id); if (!await ask(x && x.repeat !== 'none' ? 'Delete these repeating hours (every week)?' : 'Delete these hours?')) return; closeSheet(); await S.store.remove('shifts', id); }),
+  shiftCopy: guard(async () => {
+    const mon = S.workWeek || mondayOf(today()), prev = addDays(mon, -7);
+    const src = S.data.shifts.filter(x => x.who === S.me && (x.repeat || 'none') === 'none' && x.date >= prev && x.date < mon);
+    if (!src.length) { toast('Nothing to copy from the week before'); return; }
+    let n = 0;
+    for (const x of src) {
+      const date = addDays(x.date, 7);
+      if (S.data.shifts.some(y => y.who === S.me && y.date === date && y.start === x.start && !!y.off === !!x.off)) continue;
+      await S.store.add('shifts', clean({ who: S.me, off: !!x.off, start: x.start || '', end: x.end || '', repeat: 'none', notes: x.notes || '', date, by: S.me, createdAt: now() })); n++;
+    }
+    toast(n ? `Copied ${n} day${n > 1 ? 's' : ''}` : 'Already copied');
+  }),
+  pollAdd(){ sheetPoll(); },
+  pollSave: guard(async () => {
+    const r = sheetRoot(), question = val(r, 'question');
+    const options = val(r, 'options').split('\n').map(o => o.trim()).filter(Boolean).slice(0, 8);
+    if (!question) { toast('Type the question'); return; }
+    if (options.length < 2) { toast('Give at least 2 choices'); return; }
+    closeSheet();
+    await S.store.add('polls', { question, options, votes: {}, closed: false, by: S.me, createdAt: now() });
+    ACT.goList('votes');
+  }),
+  pollVote: guard(async id => {
+    const [pid, i] = id.split('|'), x = S.data.polls.find(z => z.id === pid); if (!x || x.closed) return;
+    const votes = { ...(x.votes || {}) }, n = Number(i);
+    if (votes[S.me] === n) delete votes[S.me]; else votes[S.me] = n;
+    await S.store.update('polls', pid, { votes });
+  }),
+  pollClose: guard(async id => { await S.store.update('polls', id, { closed: true, closedAt: now() }); }),
+  pollReopen: guard(async id => { await S.store.update('polls', id, { closed: false }); }),
+  pollDelete: guard(async id => { if (!await ask('Delete this vote?')) return; await S.store.remove('polls', id); }),
   hwEdit: id => sheetHomework(id),
   hwSave: guard(async id => {
     const r = sheetRoot(), text = val(r, 'text'); if (!text) { toast('What is it?'); return; }
