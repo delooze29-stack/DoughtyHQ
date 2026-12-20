@@ -987,7 +987,9 @@ const VIEWS = {
 
     // tea tonight
     const meal = S.data.meals.find(m => m.id === t);
-    html += section("Tonight's tea", `<button class="meal" data-act="editMeal" data-id="${t}"><span class="m">${meal?.dinner ? `<b>🍽️ ${esc(meal.dinner)}</b>` : `<span class="muted">Not planned yet, tap to add</span>`}${cookLine(meal) ? `<div class="muted small">${esc(cookLine(meal))}</div>` : ''}</span></button>${teaThumbs(t, meal)}`,
+    html += section("🍽️ Tea", `<button class="meal" data-act="editMeal" data-id="${t}"><span class="m">${meal?.dinner ? `<b>🍽️ ${esc(meal.dinner)}</b>` : `<span class="muted">Not planned yet, tap to add</span>`}${cookLine(meal) ? `<div class="muted small">${esc(cookLine(meal))}</div>` : ''}</span></button>${teaThumbs(t, meal)}` +
+      (() => { const td = addDays(t, 1), tmw = S.data.meals.find(m => m.id === td);
+        return `<div class="small muted" style="font-weight:700;margin:14px 0 2px">Tomorrow · ${DAYS_LONG[parse(td).getDay()]}</div><button class="meal" data-act="editMeal" data-id="${td}"><span class="m">${tmw?.dinner ? `<b>🍽️ ${esc(tmw.dinner)}</b>` : `<span class="muted">Not planned yet, tap to add</span>`}${cookLine(tmw) ? `<div class="muted small">${esc(cookLine(tmw))}</div>` : ''}</span></button>${teaThumbs(td, tmw)}`; })(),
       `<button class="link" data-act="goList" data-id="meals">Meal plan</button>`);
 
     // pinned notices
@@ -1227,7 +1229,7 @@ const LISTS = {
     for (let i = 0; i < 7; i++) {
       const ds = addDays(t, i), m = S.data.meals.find(x => x.id === ds), d = parse(ds);
       rows += `<button class="meal" data-act="editMeal" data-id="${ds}"><span class="d ${i === 0 ? 'today' : ''}">${i === 0 ? 'Tonight' : DAYS[d.getDay()] + ' ' + d.getDate()}</span>
-        <span class="m">${m?.dinner ? `<b>${esc(m.dinner)}</b>` : '<span class="muted">Tap to plan</span>'}${cookLine(m) ? `<div class="small muted">${esc(cookLine(m))}</div>` : ''}</span>${miniAvs(cooksOf(m))}</button>${i === 0 ? teaThumbs(ds, m) : ''}`;
+        <span class="m">${m?.dinner ? `<b>${esc(m.dinner)}</b>` : '<span class="muted">Tap to plan</span>'}${cookLine(m) ? `<div class="small muted">${esc(cookLine(m))}</div>` : ''}</span>${miniAvs(cooksOf(m))}</button>${teaThumbs(ds, m)}`;
     }
     return section("This week's tea 🍽️", rows) + `<p class="muted small" style="text-align:center">Tip: when you plan a meal you can add its ingredients straight to the shopping list.</p>`;
   },
@@ -1882,7 +1884,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v3.0</p>`);
+    <p class="muted small">Doughty HQ v3.1</p>`);
 }
 
 function sheetChangePin(){
