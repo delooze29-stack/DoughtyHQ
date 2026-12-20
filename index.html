@@ -959,7 +959,8 @@ const LISTS = {
     html += `<section class="card"><div class="cal-h"><button class="cal-nav" data-act="workMove" data-id="-7" aria-label="Previous week">‹</button>
       <h2>💼 ${lbl}</h2><button class="cal-nav" data-act="workMove" data-id="7" aria-label="Next week">›</button></div>${days}
       ${mon !== mondayOf(t) ? `<div style="text-align:center;margin-top:8px"><button class="link" data-act="workMove" data-id="0">Back to this week</button></div>` : ''}</section>
-      <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn primary" style="flex:1;padding:13px" data-act="shiftAdd" data-id="">＋ Add my hours</button><button class="btn" style="flex:1;padding:13px" data-act="shiftCopy">📋 Copy my last week</button></div>
+      <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn primary" style="flex:1;padding:13px" data-act="shiftAdd" data-id="">＋ Add my hours</button><button class="btn" style="flex:1;padding:13px" data-act="shiftCopy">🔁 Copy my last week</button></div>
+      <button class="btn" style="width:100%;padding:13px;margin-bottom:12px" data-act="shiftPaste">📋 Paste hours from a message</button>
       <p class="muted small" style="margin:0 4px 12px">Same hours every week? Add them once and set <b>Repeats: every week</b>.</p>`;
     return html;
   },
@@ -1521,6 +1522,51 @@ function sheetShift(id, date){
   r => { $('[name="off"]', r).addEventListener('change', e => $('.times', r).hidden = e.target.checked);
     const w = $('[name="week"]', r); if (w) w.addEventListener('change', e => { if (e.target.value) e.target.value = mondayOf(e.target.value); }); });
 }
+/* paste a rota like "Wednesday 2nd 15:00" (one per line) */
+const MONTH_NAMES = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+function parseRota(text){
+  const rows = [];
+  for (const raw of String(text).split(/\n|;/)) {
+    const line = raw.trim().toLowerCase(); if (!line) continue;
+    const dm = line.match(/\b(\d{1,2})(?:st|nd|rd|th)?\b(?!\s*[:.]\d)/); if (!dm) continue;
+    const wd = ['sun','mon','tue','wed','thu','fri','sat'].findIndex(d => new RegExp('\\b' + d).test(line));
+    const mo = MONTH_NAMES.findIndex(m => new RegExp('\\b' + m).test(line));
+    const rest = line.replace(dm[0], ' ');
+    const times = [...rest.matchAll(/\b(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?\b/g)].filter(m => m[2] || m[3]).map(m => {
+      let h = Number(m[1]); if (m[3] === 'pm' && h < 12) h += 12; if (m[3] === 'am' && h === 12) h = 0; return pad(h) + ':' + (m[2] || '00'); });
+    const off = /\boff\b|holiday|leave/.test(line);
+    if (!times.length && !off) continue;
+    rows.push({ day: Number(dm[1]), wd, mo, start: times[0] || '', end: times[1] || '', off: off && !times.length, line: raw.trim() });
+  }
+  // work out the month: the nearest one where the day names fit
+  const base = parse(today()); let best = null;
+  for (const k of [0, 1, -1, 2, -2, 3, 4, 5, 6]) {
+    const y = new Date(base.getFullYear(), base.getMonth() + k, 1), yr = y.getFullYear(), m = y.getMonth();
+    let ok = 0, bad = 0;
+    for (const r of rows) { if (r.mo >= 0) continue; const d = new Date(yr, m, r.day); if (d.getMonth() !== m) { bad++; continue; } if (r.wd >= 0) (d.getDay() === r.wd ? ok++ : bad++); }
+    if (!bad) { best = { yr, m }; break; }
+    if (!best || bad < best.bad) best = { yr, m, bad };
+  }
+  return rows.map(r => {
+    let yr = best.yr, m = best.m;
+    if (r.mo >= 0) { m = r.mo; yr = base.getFullYear(); if (m < base.getMonth() - 2) yr++; }
+    const d = new Date(yr, m, r.day);
+    return { ...r, date: ymd(d), fits: r.wd < 0 || d.getDay() === r.wd };
+  });
+}
+function sheetShiftPaste(){
+  openSheet('📋 Paste work hours', `
+    <div class="field"><label>Whose hours</label><select name="who">${PEOPLE.map(p => `<option value="${p.id}" ${p.id === S.me ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+    <div class="field"><label>Paste the message (one day per line)</label><textarea name="rota" rows="7" placeholder="Wednesday 2nd 15:00\nFriday 4th 11:00-19:00\nSaturday 5th off"></textarea></div>
+    <div class="two"><div class="field"><label>Finish time (if not in the message)</label><input type="time" name="dfend"></div><div></div></div>
+    <div id="rotaPrev" class="small muted">Copy the message (press and hold it, then Copy), paste it above, and check the dates below.</div>
+    <div class="sheet-acts"><button class="btn primary" data-act="shiftPasteSave">Add them</button></div>`,
+  r => { const ta = $('[name="rota"]', r), out = $('#rotaPrev', r);
+    const show = () => { const rows = parseRota(ta.value);
+      out.innerHTML = rows.length ? `<b>${rows.length} found:</b>` + rows.map(x => `<div style="padding:3px 0;${x.fits ? '' : 'color:var(--bad)'}">${longDate(x.date)} · ${x.off ? 'day off' : time12(x.start) + (x.end ? '–' + time12(x.end) : '')}${x.fits ? '' : " ⚠️ day name doesn't match"}</div>`).join('') : 'Nothing found yet.'; };
+    ta.addEventListener('input', show); ta.focus(); });
+}
+
 function sheetPoll(){
   openSheet('🗳️ Start a family vote', `
     <div class="field"><label>Question</label><input name="question" placeholder="e.g. Shall we go out for tea tonight?"></div>
@@ -1556,7 +1602,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v2.1</p>`);
+    <p class="muted small">Doughty HQ v2.2</p>`);
 }
 
 function sheetChangePin(){
@@ -1792,6 +1838,19 @@ const ACT = {
       await S.store.add('shifts', clean({ who: S.me, off: !!x.off, start: x.start || '', end: x.end || '', repeat: 'none', notes: x.notes || '', date, by: S.me, createdAt: now() })); n++;
     }
     toast(n ? `Copied ${n} day${n > 1 ? 's' : ''}` : 'Already copied');
+  }),
+  shiftPaste(){ sheetShiftPaste(); },
+  shiftPasteSave: guard(async () => {
+    const r = sheetRoot(), who = val(r, 'who') || S.me, dfend = val(r, 'dfend'), rows = parseRota(val(r, 'rota'));
+    if (!rows.length) { toast('No days found in that'); return; }
+    closeSheet(); let n = 0;
+    for (const x of rows) {
+      const start = x.off ? '' : x.start, end = x.off ? '' : (x.end || dfend);
+      if (S.data.shifts.some(y => y.who === who && y.date === x.date && (y.start || '') === start && !!y.off === !!x.off)) continue;
+      await S.store.add('shifts', clean({ who, date: x.date, off: !!x.off, start, end, repeat: 'none', notes: '', by: S.me, createdAt: now() })); n++;
+    }
+    S.workWeek = mondayOf(rows[0].date); S.workWho = 'all';
+    toast(n ? `Added ${n} day${n > 1 ? 's' : ''} for ${P(who).name}` : 'Those are already in');
   }),
   pollAdd(){ sheetPoll(); },
   pollSave: guard(async () => {
