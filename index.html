@@ -893,6 +893,15 @@ const section = (title, inner, link) => `<section class="card"><div class="card-
 const empty = t => `<div class="empty">${t}</div>`;
 const miniAvs = ids => `<span class="avs">${(ids||[]).map(id => av(id,'sm')).join('')}</span>`;
 
+// live Christmas countdown: days, hours and minutes, ticking every few seconds
+function xmasLeft(){
+  const n = new Date(), x = new Date(n.getFullYear(), 11, 25), ms = x - n;
+  if (n.getMonth() === 11 && n.getDate() === 25) return "🎅 It's Christmas!";
+  if (ms <= 0) return '';
+  const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4), sec = Math.floor(ms % 6e4 / 1e3);
+  return d ? `${d}d ${h}h ${m}m` : `${h}h ${m}m ${sec}s`;
+}
+setInterval(() => { const el = document.getElementById('xmasCd'); if (el && !document.hidden) el.textContent = xmasLeft(); }, 1000);
 const inCountdown = e => e.countdown === true || (e.countdown !== false && ['holiday','party'].includes(e.type));
 const evTitle = e => e.bdayOf ? `${P(e.bdayOf).name}'s birthday` : e.title;
 function evRow(e, ds){
@@ -978,8 +987,8 @@ const VIEWS = {
       for (const e of S.data.events) if (inCountdown(e) && !seen.has(e.id) && occursOn(e, ds) && ((e.repeat && e.repeat !== 'none') || ds === e.date)) { seen.add(e.id); cds.push({ e, i }); }
     }
     { const xd = t.slice(0, 4) + '-12-25', xi = Math.round((parse(xd) - parse(t)) / 864e5);
-      if (xi >= 1 && xi <= 60 && !cds.some(c => /christmas|xmas/i.test(c.e.title) && occursOn(c.e, xd))) cds.unshift({ e: { title: 'Christmas Day', icon: '🎄', colour: '#d8343f' }, i: xi }); }
-    if (cds.length) html += section('⏳ Countdown', `<div class="lessons">${cds.map(({ e, i }) => `<span class="lesson" style="border-left-color:${e.colour || evColour(e)}">${e.icon || evIcon(e.type)} ${esc(e.title)} · <b>${i === 1 ? 'tomorrow' : i + ' days'}</b></span>`).join('')}</div>`);
+      if (xi >= 0 && xi <= 60) { for (let k = cds.length - 1; k >= 0; k--) if (/christmas|xmas/i.test(cds[k].e.title) && occursOn(cds[k].e, xd)) cds.splice(k, 1); cds.unshift({ e: { title: 'Christmas Day', icon: '🎄', colour: '#d8343f', xmas: true }, i: xi }); } }
+    if (cds.length) html += section('⏳ Countdown', `<div class="lessons">${cds.map(({ e, i }) => `<span class="lesson" style="border-left-color:${e.colour || evColour(e)}">${e.icon || evIcon(e.type)} ${esc(e.title)} · <b ${e.xmas ? 'id="xmasCd"' : ''}>${e.xmas ? xmasLeft() : i === 1 ? 'tomorrow' : i + ' days'}</b></span>`).join('')}</div>`);
 
     // cars due soon
     const due = S.data.cars.flatMap(c => CAR_DATES.filter(([k]) => c[k] && daysTo(c[k]) <= 30).map(([k, label]) => ({ c, label, d: c[k] }))).sort((a, b) => a.d.localeCompare(b.d));
@@ -1926,7 +1935,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v3.6</p>`);
+    <p class="muted small">Doughty HQ v3.7</p>`);
 }
 
 function sheetChangePin(){
