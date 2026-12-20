@@ -1,0 +1,56 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "doughty h. q.",
+      "intents": [
+        { "name": "AMAZON.CancelIntent", "samples": [] },
+        { "name": "AMAZON.HelpIntent", "samples": [] },
+        { "name": "AMAZON.StopIntent", "samples": [] },
+        { "name": "AMAZON.NavigateHomeIntent", "samples": [] },
+        { "name": "AMAZON.FallbackIntent", "samples": [] },
+        { "name": "AMAZON.NoIntent", "samples": [] },
+        {
+          "name": "TodayIntent", "slots": [],
+          "samples": [
+            "what's on today", "what is on today", "what's happening today", "what's happening",
+            "what's going on today", "what's going on", "what have we got on today", "what's the plan today",
+            "give me today's update", "today's update", "what's on"
+          ]
+        },
+        {
+          "name": "TomorrowIntent", "slots": [],
+          "samples": ["what's on tomorrow", "what's happening tomorrow", "what have we got on tomorrow", "what's the plan tomorrow"]
+        },
+        {
+          "name": "WeekIntent", "slots": [],
+          "samples": ["what's on this week", "what's coming up", "what's coming up this week", "what's happening this week"]
+        },
+        {
+          "name": "TeaIntent", "slots": [],
+          "samples": ["what's for tea", "what's for tea tonight", "what's for dinner", "what are we having for tea", "who's cooking tonight"]
+        },
+        {
+          "name": "ShoppingListIntent", "slots": [],
+          "samples": ["what's on the shopping list", "read the shopping list", "read me the shopping list", "what do we need", "what's on the list"]
+        },
+        {
+          "name": "AddShoppingIntent",
+          "slots": [{ "name": "item", "type": "AMAZON.SearchQuery" }],
+          "samples": [
+            "add {item}", "add {item} to the shopping list", "add {item} to the list",
+            "put {item} on the shopping list", "put {item} on the list", "we need {item}", "we're out of {item}"
+          ]
+        },
+        {
+          "name": "JobsIntent", "slots": [],
+          "samples": ["what jobs need doing", "what's on the jobs list", "are there any jobs", "what needs doing"]
+        },
+        {
+          "name": "NoticesIntent", "slots": [],
+          "samples": ["what's on the notice board", "read the notices", "read the notice board", "are there any notices"]
+        }
+      ],
+      "types": []
+    }
+  }
+}

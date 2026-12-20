@@ -1,5 +1,6 @@
 rules_version = '2';
 // Only the four Doughty family accounts can read or write anything.
+// The Alexa account can read everything and add to the shopping list, nothing more.
 service cloud.firestore {
   match /databases/{database}/documents {
     function isFamily() {
@@ -10,8 +11,15 @@ service cloud.firestore {
         'daniel@doughty-hq.app'
       ];
     }
+    function isAlexa() {
+      return request.auth != null && request.auth.token.email == 'alexa@doughty-hq.app';
+    }
     match /{document=**} {
       allow read, write: if isFamily();
+      allow read: if isAlexa();
+    }
+    match /shopping/{item} {
+      allow create: if isAlexa();
     }
   }
 }
