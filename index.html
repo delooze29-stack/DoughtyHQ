@@ -68,6 +68,28 @@ main.chatpad{padding-bottom:calc(150px + var(--safe-b))}
 .av-emo{font-size:1.15em;line-height:1}
 .swatch{width:42px;height:42px;border-radius:50%;border:3px solid transparent;margin:4px}.swatch.on{border-color:var(--ink,#111);box-shadow:0 0 0 2px #fff inset}
 .emo{font-size:26px;width:46px;height:46px;border-radius:12px;border:2px solid transparent;background:var(--card,#fff)}.emo.on{border-color:var(--accent)}
+html[data-theme="dark"]{--bg:#0f141b; --card:#18202b; --ink:#e9edf3; --muted:#93a0b2; --line:#283345; --soft:#212b38; --brand:#8fb6ea; --shadow:none}
+html[data-theme="dark"] .btn.primary{color:#0f141b}
+html[data-theme="xmas"]{--bg:#0d2b1e; --card:#143a2a; --ink:#fbf6ea; --muted:#b8cdbd; --line:#25523d; --soft:#1b4634; --brand:#f3d27a; --accent:#d8343f; --good:#3fbf7f; --bad:#ff6b6b; --shadow:0 4px 14px rgba(0,0,0,.25)}
+html[data-theme="xmas"] body{background:radial-gradient(ellipse at top,#16402d 0%,#0d2b1e 60%) fixed}
+html[data-theme="xmas"] .btn.primary{background:#d8343f;color:#fff}
+html[data-theme="xmas"] #fab{color:#fff}
+html[data-theme="xmas"] .brand{color:#f3d27a}
+html[data-theme="xmas"] .card-h h2::after{content:" ✨";font-size:.8em}
+.lights{display:none}
+html[data-theme="xmas"] .lights{display:flex;justify-content:space-between;position:absolute;left:0;right:0;bottom:-10px;height:16px;padding:0 6px;pointer-events:none;background:linear-gradient(#1a1a1a,#1a1a1a) 0 3px/100% 2px no-repeat}
+.lights i{width:9px;height:13px;border-radius:50% 50% 45% 45%;margin-top:4px;animation:twinkle 1.6s infinite ease-in-out}
+.lights i:nth-child(4n+1){background:#ff4d4d;box-shadow:0 0 8px #ff4d4d}.lights i:nth-child(4n+2){background:#ffd23f;box-shadow:0 0 8px #ffd23f;animation-delay:.4s}
+.lights i:nth-child(4n+3){background:#3fd17f;box-shadow:0 0 8px #3fd17f;animation-delay:.8s}.lights i:nth-child(4n){background:#4da6ff;box-shadow:0 0 8px #4da6ff;animation-delay:1.2s}
+@keyframes twinkle{0%,100%{opacity:1}50%{opacity:.3}}
+html[data-theme="xmas"] header.top{position:sticky}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:15;display:none}
+html[data-theme="xmas"] #snow{display:block}
+.theme-opt{display:flex;align-items:center;gap:12px;width:100%;padding:14px;margin:6px 0;border-radius:14px;border:2px solid var(--line);background:var(--soft);color:inherit;font:inherit;text-align:left}
+.theme-opt.on{border-color:var(--accent)}
+.theme-dot{width:34px;height:34px;border-radius:10px;flex:none}
+.map{height:340px;border-radius:14px;overflow:hidden;margin-bottom:10px;background:var(--soft)}
+.map-pin .av{border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -749,7 +771,7 @@ const TABS = [['home','Home'],['calendar','Calendar'],['school','School'],['list
 
 function render(){
   if (!S.me) { $('#shell')?.remove(); renderLogin(); return; }
-  if (!$('#shell')) buildShell();
+  if (!$('#shell')) { buildShell(); applyTheme(); }
 
   // keep anything half-typed in the page while live data refreshes it
   const keep = {}; $$('#main [data-keep]').forEach(el => keep[el.dataset.keep] = el.value);
@@ -778,7 +800,9 @@ function setBadge(tab, n){ if (tab === 'chat') { const w = waitingForMe().length
 function buildShell(){
   app.innerHTML = `
   <div id="shell">
-    <header class="top">
+    <canvas id="snow"></canvas>
+    <header class="top" style="position:sticky">
+      <div class="lights">${'<i></i>'.repeat(22)}</div>
       <div class="brand"><img src="icon.svg" alt="">Doughty HQ</div>
       <span style="display:flex;align-items:center;gap:10px"><button id="bell" data-act="waiting" aria-label="Waiting for you" style="position:relative;font-size:24px;line-height:1;padding:4px">🔔<span class="badge" hidden style="left:auto;right:-6px;top:-4px"></span></button>
       <button data-act="settings" aria-label="My settings">${av(S.me)}</button></span>
@@ -899,8 +923,9 @@ const VIEWS = {
       const st = S.data.status.find(s => s.id === p.id), so = st && statusOf(st.state);
       const stale = !st || Date.now() - (st.updated || 0) > 18 * 3600e3;
       const line = so ? statusLine(st) : (p.id === me ? 'Tap to set' : 'Not set');
-      return `<button class="who ${stale ? 'stale' : ''}" data-act="status" data-id="${p.id}">${av(p.id)}<div><b>${esc(P(p.id).name)}</b><span>${esc(line)}</span></div></button>`;
-    }).join('')}</div>`);
+      const lc = locOf(p.id), fresh = lc && Date.now() - lc.at < 6 * 3600e3;
+      return `<button class="who ${stale ? 'stale' : ''}" data-act="status" data-id="${p.id}">${av(p.id)}<div><b>${esc(P(p.id).name)}${fresh ? ' 📍' : ''}</b><span>${esc(line)}</span></div></button>`;
+    }).join('')}</div>`, `<button class="link" data-act="famMap">📍 Map</button>`);
 
     // today / tomorrow
     const tEv = eventsOn(t), mEv = eventsOn(addDays(t,1));
@@ -1756,6 +1781,86 @@ function sheetLook(){
     <div class="sheet-acts"><button class="btn primary" data-act="lookSave">Save</button></div>`);
 }
 
+const THEMES = [['default', 'Doughty HQ (normal)', 'linear-gradient(135deg,#f4f6fa 50%,#1f3a5f 50%)', 'Light, or dark when the phone is in dark mode'],
+  ['dark', 'Dark', 'linear-gradient(135deg,#18202b 50%,#8fb6ea 50%)', 'Easy on the eyes at night'],
+  ['xmas', 'Christmas 🎄', 'linear-gradient(135deg,#0d2b1e 50%,#d8343f 50%)', 'Falling snow and twinkly lights']];
+function applyTheme(){
+  const t = ls.get('dhq-theme', 'default');
+  if (t === 'default') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === 'xmas' ? '#0d2b1e' : t === 'dark' ? '#0f141b' : '#1f3a5f';
+  snow(t === 'xmas');
+}
+let snowOn = false;
+function snow(on){
+  snowOn = on && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const c = document.getElementById('snow'); if (!c || !snowOn || c.dataset.run) return;
+  c.dataset.run = '1';
+  const g = c.getContext('2d'); let W, H, flakes = [];
+  const size = () => { W = c.width = innerWidth; H = c.height = innerHeight; };
+  size(); addEventListener('resize', size);
+  for (let i = 0; i < 70; i++) flakes.push({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.6, s: .4 + Math.random() * 1.1, d: Math.random() * 6.28 });
+  const tick = () => {
+    if (!snowOn || !document.getElementById('snow')) { g.clearRect(0, 0, W, H); delete c.dataset.run; return; }
+    if (!document.hidden) {
+      g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath();
+      for (const f of flakes) { f.y += f.s; f.d += .01; f.x += Math.sin(f.d) * .5; if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; } g.moveTo(f.x, f.y); g.arc(f.x, f.y, f.r, 0, 6.28); }
+      g.fill();
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+function sheetTheme(){
+  const cur = ls.get('dhq-theme', 'default');
+  openSheet('🎨 Theme', THEMES.map(([id, name, sw, sub]) => `<button class="theme-opt ${cur === id ? 'on' : ''}" data-act="setTheme" data-id="${id}"><span class="theme-dot" style="background:${sw}"></span><span><b>${name}</b><div class="small muted">${sub}</div></span></button>`).join('') +
+    `<p class="small muted">This only changes the look on this phone.</p>`);
+}
+
+/* ---------- share where I am ---------- */
+let leafletP = null;
+function loadLeaflet(){
+  if (window.L) return Promise.resolve();
+  if (leafletP) return leafletP;
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+  leafletP = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js'; sc.onload = res; sc.onerror = () => { leafletP = null; rej(new Error('map')); }; document.head.appendChild(sc); });
+  return leafletP;
+}
+const locOf = id => S.data.status.find(x => x.id === id)?.loc;
+function getHere(){
+  return new Promise((res, rej) => {
+    if (!navigator.geolocation) return rej(new Error('This phone can\'t share location from here'));
+    navigator.geolocation.getCurrentPosition(p => res({ lat: +p.coords.latitude.toFixed(5), lng: +p.coords.longitude.toFixed(5), acc: Math.round(p.coords.accuracy), at: Date.now() }),
+      e => rej(new Error(e.code === 1 ? 'Location is blocked. Allow it for Doughty HQ in the phone settings.' : 'Couldn\'t get a location just now. Try again outside or with Wi-Fi on.')), { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+  });
+}
+async function shareHere(quiet){
+  try { const loc = await getHere(); await S.store.set('status', S.me, { loc }); if (!quiet) toast('📍 Location shared'); return true; }
+  catch (e) { if (!quiet) toast(e.message); return false; }
+}
+async function sheetMap(){
+  const auto = ls.get('dhq-loc-auto-' + S.me, false);
+  const pins = PEOPLE.map(p => ({ id: p.id, loc: locOf(p.id) })).filter(x => x.loc);
+  openSheet('📍 Where everyone is', `
+    <div id="famMap" class="map">${pins.length ? '' : '<div class="empty" style="padding:20px;text-align:center">No one has shared yet.</div>'}</div>
+    <button class="btn primary" style="width:100%;padding:13px;margin-bottom:10px" data-act="shareLoc">📍 Share where I am now</button>
+    ${pins.sort((a, b) => b.loc.at - a.loc.at).map(x => `<div class="row">${av(x.id)}<span class="ev-main"><b>${esc(P(x.id).name)}</b><span class="muted">Shared ${ago(x.loc.at)}${Date.now() - x.loc.at > 6 * 3600e3 ? ' (old)' : ''}</span></span>
+      <a class="link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${x.loc.lat},${x.loc.lng}">Directions</a></div>`).join('')}
+    <label class="switch" style="color:var(--ink);margin-top:12px"><input type="checkbox" id="locAuto" ${auto ? 'checked' : ''}> Update my spot each time I open the app</label>
+    <p class="small muted">Only the family can see this. Your phone only shares when you tap the button${auto ? ' or open the app' : ''}, never in the background.</p>`,
+  async r => {
+    $('#locAuto', r).addEventListener('change', e => { ls.set('dhq-loc-auto-' + S.me, e.target.checked); if (e.target.checked) shareHere(false); });
+    if (!pins.length) return;
+    try {
+      await loadLeaflet(); const el = $('#famMap', r); if (!el || !el.isConnected) return;
+      const map = L.map(el, { zoomControl: true, attributionControl: true });
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+      const pts = pins.map(x => { L.marker([x.loc.lat, x.loc.lng], { icon: L.divIcon({ className: 'map-pin', html: av(x.id), iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(map).bindPopup(`<b>${esc(P(x.id).name)}</b><br>${ago(x.loc.at)}`); return [x.loc.lat, x.loc.lng]; });
+      if (pts.length === 1) map.setView(pts[0], 15); else map.fitBounds(pts, { padding: [40, 40], maxZoom: 15 });
+      setTimeout(() => map.invalidateSize(), 250);
+    } catch { const el = $('#famMap', r); if (el) el.innerHTML = '<div class="empty" style="padding:20px;text-align:center">Couldn\'t load the map. Check your internet.</div>'; }
+  });
+}
+
 function sheetSettings(){
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
   openSheet('Settings', `
@@ -1766,6 +1871,7 @@ function sheetSettings(){
       <button data-act="myBirthday"><span class="ic">🎂</span>${myBday() ? 'My birthday: ' + parse(myBday().date).getDate() + ' ' + MONTHS[parse(myBday().date).getMonth()] : 'Add my birthday'}</button>
       <button data-act="changePin"><span class="ic">🔑</span>Change my PIN</button>
       <button data-act="myLook"><span class="ic">🎨</span>My colour & badge</button>
+      <button data-act="theme"><span class="ic">🎄</span>Theme</button>
       <button data-act="whatsNew"><span class="ic">🕒</span>What's new (who added what)</button>
       ${perm === 'granted' || perm === 'default' ? `<button data-act="notifyPrefs"><span class="ic">🔔</span>What to alert me about</button>` : ''}
       ${perm === 'granted' && S.pushOn ? `<button data-act="testAlert"><span class="ic">✅</span>Alerts are on · send me a test</button>`
@@ -1776,7 +1882,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v2.9</p>`);
+    <p class="muted small">Doughty HQ v3.0</p>`);
 }
 
 function sheetChangePin(){
@@ -1991,6 +2097,10 @@ const ACT = {
   photoSource(src){ closeSheet(); const inp = $(src === 'camera' ? '#photoCam' : '#photoIn'); inp.value = ''; inp.click(); },
 
   hwAdd: () => sheetHomework(),
+  theme(){ closeSheet(); sheetTheme(); },
+  setTheme(id){ ls.set('dhq-theme', id); applyTheme(); closeSheet(); sheetTheme(); },
+  famMap(){ closeSheet(); sheetMap(); },
+  shareLoc: guard(async () => { if (await shareHere(false)) { closeSheet(); setTimeout(sheetMap, 300); } }),
   myLook(){ closeSheet(); sheetLook(); },
   lookColour(c, el){ $$('.swatch', sheetRoot()).forEach(b => b.classList.toggle('on', b === el)); const a = $('#lookPrev .av', sheetRoot()); if (a) a.style.background = c; },
   lookEmoji(e, el){ $$('.emo', sheetRoot()).forEach(b => b.classList.toggle('on', b === el)); const a = $('#lookPrev .av', sheetRoot()); if (a) a.innerHTML = e ? `<span class="av-emo">${e}</span>` : esc(P(S.me).name[0]); },
@@ -2314,6 +2424,7 @@ setInterval(() => { if (S.me && !$('#sheet.open')) scheduleRender(); }, 5 * 60e3
 /* =====================================================================
    START
    ===================================================================== */
+applyTheme();
 (async function boot(){
   try {
     S.store = FIREBASE_CONFIG.apiKey ? await makeFirebaseStore(FIREBASE_CONFIG) : makeLocalStore();
@@ -2328,7 +2439,7 @@ setInterval(() => { if (S.me && !$('#sheet.open')) scheduleRender(); }, 5 * 60e3
     if (user === S.me && (user || app.innerHTML)) return;
     S.me = user;
     closeSheet();
-    if (user) { startWatching(); pushSetup(false).then(() => scheduleRender());
+    if (user) { startWatching(); pushSetup(false).then(() => scheduleRender()); if (ls.get('dhq-loc-auto-' + user)) setTimeout(() => shareHere(true), 3000);
       const g = decodeURIComponent((location.hash.match(/go=([^&]+)/) || [])[1] || ''); if (g) { history.replaceState(null, '', location.pathname); setTimeout(() => ACT.waitGo(g), 600); } if (S.store.migrate && !ls.get('dhq-mig1')) S.store.migrate().then(() => ls.set('dhq-mig1', true)); } else { stopWatching(); S.login = null; S.chatId = null; }
     render();
   });
