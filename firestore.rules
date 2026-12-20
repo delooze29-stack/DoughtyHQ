@@ -1,0 +1,17 @@
+rules_version = '2';
+// Only the four Doughty family accounts can read or write anything.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isFamily() {
+      return request.auth != null && request.auth.token.email in [
+        'mathew@doughty-hq.app',
+        'natalie@doughty-hq.app',
+        'jessica@doughty-hq.app',
+        'daniel@doughty-hq.app'
+      ];
+    }
+    match /{document=**} {
+      allow read, write: if isFamily();
+    }
+  }
+}
