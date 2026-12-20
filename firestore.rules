@@ -23,11 +23,16 @@ service cloud.firestore {
 
     // Everything except chats
     match /{col}/{doc} {
-      allow read, write: if isFamily() && !(col in ['messages', 'chats']);
+      allow read, update, delete: if isFamily() && !(col in ['messages', 'chats']);
+      allow create: if isFamily() && !(col in ['messages', 'chats', 'requests']);
       allow read: if isAlexa() && !(col in ['messages', 'chats', 'info']);
     }
     match /shopping/{item} {
       allow create: if isAlexa();
+    }
+    // only Mum and Dad can set jobs
+    match /requests/{job} {
+      allow create: if isFamily() && me() in ['mathew', 'natalie'];
     }
     match /homework/{item} {
       allow create: if isAlexa();
