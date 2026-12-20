@@ -1,5 +1,5 @@
 // Doughty HQ service worker: makes the app open fast and work offline.
-const CACHE = 'dhq-v12';
+const CACHE = 'dhq-v13';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {

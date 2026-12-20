@@ -268,8 +268,9 @@ const PEOPLE = [
 ];
 const EMAIL_DOMAIN = 'doughty-hq.app';   // must match firestore.rules
 // Google Gemini models used to read photos, best first. If one isn't available on the free plan, the next is tried.
-// (tested 20 Dec 2026 on this project's free plan: these three answer; gemini-3.6/3.8-flash hang)
-const AI_MODELS = ['gemini-4-hydrogen', 'gemini-helium', 'gemini-3.5-flash-lite'];
+// Tested 20 Dec 2026 on this project's free plan: 3.5 Flash-Lite reads a calendar photo in ~2s;
+// 4 Hydrogen is often 'overloaded' on the free plan; 3.6/3.8 Flash hang.
+const AI_MODELS = ['gemini-3.5-flash-lite', 'gemini-helium', 'gemini-4-hydrogen'];
 
 /* ---------- small helpers ---------- */
 const $  = (s, r=document) => r.querySelector(s);
@@ -1231,7 +1232,7 @@ async function aiRead(img, prompt){
       const model = await S.store.aiModel(name);
       const r = await Promise.race([
         model.generateContent([{ text: prompt }, { inlineData: { mimeType: img.mime, data: img.data } }]),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 60000)),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 40000)),
       ]);
       const t = r.response.text().trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
       const data = JSON.parse(t);
@@ -1242,7 +1243,7 @@ async function aiRead(img, prompt){
       const m = String(e && (e.message || e.code) || e);
       console.warn('AI model', name, 'failed:', m);
       // try the next model only for "this model isn't available / over its limit" style problems
-      if (!/timeout|\[4(03|04|29|00)\]|not found|no longer available|not supported|quota|RESOURCE_EXHAUSTED|free tier|limit|unavailable|\[50[03]\]|overloaded|thinking/i.test(m)) throw e;
+      if (!/timeout|failed to fetch|network|\[4(03|04|29|00)\]|not found|no longer available|not supported|quota|RESOURCE_EXHAUSTED|free tier|limit|unavailable|\[50[03]\]|overloaded|thinking/i.test(m)) throw e;
     }
   }
   throw lastErr;
@@ -1335,7 +1336,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v1.5</p>`);
+    <p class="muted small">Doughty HQ v1.6</p>`);
 }
 
 function sheetChangePin(){
