@@ -258,7 +258,7 @@ async function handle(body, env) {
   const inChat = body.session && body.session.new === false; // they opened the skill first
   const reply = text => inChat ? speak(text + ' Anything else?', false, 'Anything else? Or say stop.') : speak(text);
 
-  if (req.type === 'LaunchRequest') return speak("Doughty H.Q. here. What would you like? " + HELP, false, "Try saying, what's on today.");
+  if (req.type === 'LaunchRequest') return speak("Family H.Q. What would you like?", false, "You can say what's on today, or say help to hear everything I can do.");
   if (req.type === 'SessionEndedRequest') return { version: '1.0', response: {} };
   if (req.type !== 'IntentRequest') return speak('Okay.');
 
@@ -285,7 +285,7 @@ async function handle(body, env) {
     }
     case 'AMAZON.HelpIntent': return speak(HELP + ' What would you like?', false, "Try saying, what's on today.");
     case 'AMAZON.StopIntent': case 'AMAZON.CancelIntent': case 'AMAZON.NoIntent': return speak('Bye!');
-    case 'AMAZON.FallbackIntent': return speak("Sorry, I didn't catch that. " + HELP, false, "Try saying, what's on today.");
+    case 'AMAZON.FallbackIntent': return speak("Sorry, I didn't catch that. Say help to hear what I can do.", false, "Try saying, what's on today.");
     default: return speak("Sorry, I can't do that yet.");
   }
 }
