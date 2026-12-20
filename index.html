@@ -58,7 +58,7 @@ main.chatpad{padding-bottom:calc(150px + var(--safe-b))}
 .pbar{position:absolute;left:0;top:0;bottom:0;background:var(--accent);opacity:.18;transition:width .3s}
 .ptxt{position:relative;flex:1;font-weight:600}.pwho{position:relative;display:flex;align-items:center;gap:6px}
 .poll.closed{opacity:.8}
-.act-row{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line, #eee)}.act-row:last-child{border-bottom:0}
+.act-row{width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit;display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line, #eee)}.act-row:last-child{border-bottom:0}
 .wkday{padding:6px 0;border-bottom:1px solid var(--line, #eee)}.wkday:last-child{border-bottom:0}
 .wkday.today>.wkd{color:var(--accent)}
 .wkd{font-weight:700;font-size:14px;margin:4px 0;display:flex;justify-content:space-between;align-items:center}
@@ -585,7 +585,7 @@ function activity(){
   D.cars.forEach(r => add('cars', r, '🚗', `added a car: <b>${esc(r.name)}</b>`));
   return out.sort((a, b) => b.ts - a.ts);
 }
-const actRow = a => `<div class="act-row">${av(a.r.by,'sm')}<div><div>${esc(P(a.r.by).name)} ${a.text}</div><div class="small muted">${a.icon} ${stamp(a.ts)}</div></div></div>`;
+const actRow = a => `<button class="act-row" data-act="actGo" data-id="${a.col}|${a.r.id}">${av(a.r.by,'sm')}<div style="flex:1"><div>${esc(P(a.r.by).name)} ${a.text}</div><div class="small muted">${a.icon} ${stamp(a.ts)}</div></div><span class="muted">›</span></button>`;
 function sheetActivity(){
   const list = activity().slice(0, 60);
   openSheet("🕒 What's new", list.length ? list.map(actRow).join('') : empty('Nothing added yet.'));
@@ -1602,7 +1602,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v2.2</p>`);
+    <p class="muted small">Doughty HQ v2.3</p>`);
 }
 
 function sheetChangePin(){
@@ -1809,6 +1809,16 @@ const ACT = {
 
   hwAdd: () => sheetHomework(),
   whatsNew(){ closeSheet(); sheetActivity(); },
+  actGo(id){
+    const [col, rid] = id.split('|'), r = (S.data[col] || []).find(x => x.id === rid);
+    closeSheet();
+    if (col === 'events' && r) { S.calDay = r.date; S.calMonth = r.date.slice(0, 7) + '-01'; ACT.tab('calendar'); return; }
+    if (col === 'notices') return ACT.tab('board');
+    if (col === 'homework') return ACT.tab('school');
+    if (col === 'shifts' && r) { S.workWeek = mondayOf(r.date); S.workWho = 'all'; }
+    if (col === 'requests') S.reqFilter = r && r.status === 'done' ? 'done' : 'open';
+    ACT.goList({ shifts: 'work', polls: 'votes' }[col] || col);
+  },
   notifyPrefs(){ closeSheet(); sheetNotify(); },
   workWho(id){ S.workWho = id; render(); },
   workMove(id){ const n = Number(id); S.workWeek = n ? addDays(S.workWeek || mondayOf(today()), n) : mondayOf(today()); render(); },
