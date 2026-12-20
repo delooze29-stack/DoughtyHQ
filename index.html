@@ -211,6 +211,16 @@ main.chatpad{padding-bottom:calc(150px + var(--safe-b))}
 .ask>div{background:var(--card);border-radius:18px;padding:20px;max-width:340px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 .ask p{margin:0 0 16px;font-weight:600;font-size:17px}
 .ask .sheet-acts{margin-top:0}
+.lessons{display:flex;flex-wrap:wrap;gap:6px}
+.lesson{padding:5px 10px;border-radius:999px;background:var(--soft);font-size:13px;font-weight:600;border-left:4px solid}
+.spin{width:38px;height:38px;border-radius:50%;border:4px solid var(--soft);border-top-color:var(--brand);margin:0 auto 14px;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.imp-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.imp-row input[type=checkbox]{width:22px;height:22px;flex:none;margin-top:10px;padding:0}
+.imp-f{flex:1;display:grid;gap:6px;min-width:0}
+.imp-f input{padding:8px 10px}
+.tt-day{font-size:14px;padding:3px 0}
+.photo-btn{width:100%;margin-bottom:12px;padding:13px}
 .toast{position:fixed;left:50%;bottom:calc(150px + var(--safe-b));transform:translateX(-50%);background:#18202c;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 </style>
 </head>
@@ -240,6 +250,7 @@ const PEOPLE = [
   { id:'daniel',  name:'Daniel',  role:'',    color:'#1f9a6a' },
 ];
 const EMAIL_DOMAIN = 'doughty-hq.app';   // must match firestore.rules
+const AI_MODEL = 'gemini-3.8-flash';      // Google Gemini model used to read photos
 
 /* ---------- small helpers ---------- */
 const $  = (s, r=document) => r.querySelector(s);
@@ -304,7 +315,7 @@ const SHOP_CATS = [
 ];
 const guessCat = t => { const s = t.toLowerCase(); for (const c of SHOP_CATS) if (c[2] && c[2].test(s)) return c[0]; return 'other'; };
 const NOTICE_COLOURS = ['#fff3b0','#ffd6e0','#cfe8ff','#d4f5dd','#eadcff','#ffe1c2'];
-const COLS = ['events','notices','requests','shopping','chores','meals','messages','status'];
+const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable'];
 
 /* =====================================================================
    DATA LAYER — same API for Firebase (live) and localStorage (demo)
@@ -325,6 +336,8 @@ function makeLocalStore(){
     async set(col, id, data){ db[col] ??= {}; db[col][id] = { ...(db[col][id] || {}), ...data }; save(); emit(col); },
     async update(col, id, patch){ if (!db[col]?.[id]) return; Object.assign(db[col][id], patch); save(); emit(col); },
     async remove(col, id){ if (db[col]) delete db[col][id]; save(); emit(col); },
+    async put(col, id, data){ db[col] ??= {}; db[col][id] = data; save(); emit(col); },
+    async aiModel(){ throw new Error('Photo reading works once Firebase is connected'); },
     async signIn(user, pin){ const p = pins(); if (!p[user] || p[user] !== pin) { const e = new Error('bad'); e.code = 'auth/invalid-credential'; throw e; } ls.set('dhq-demo-user', user); authCb(user); },
     async createPin(user, pin){ const p = pins(); if (p[user]) { const e = new Error('exists'); e.code = 'auth/email-already-in-use'; throw e; } p[user] = pin; ls.set('dhq-demo-pins', p); ls.set('dhq-demo-user', user); authCb(user); },
     async changePin(pin){ const u = ls.get('dhq-demo-user'); const p = pins(); p[u] = pin; ls.set('dhq-demo-pins', p); },
@@ -334,7 +347,7 @@ function makeLocalStore(){
 }
 
 async function makeFirebaseStore(cfg){
-  const V = '10.12.2', base = `https://www.gstatic.com/firebasejs/${V}`;
+  const V = '13.5.1', base = `https://www.gstatic.com/firebasejs/${V}`;
   const [appMod, authMod, fs] = await Promise.all([
     import(`${base}/firebase-app.js`), import(`${base}/firebase-auth.js`), import(`${base}/firebase-firestore.js`)
   ]);
@@ -359,6 +372,15 @@ async function makeFirebaseStore(cfg){
     signIn: (u, p) => authMod.signInWithEmailAndPassword(auth, email(u), pw(p)),
     createPin: (u, p) => authMod.createUserWithEmailAndPassword(auth, email(u), pw(p)),
     changePin: p => authMod.updatePassword(auth.currentUser, pw(p)),
+    put: (col, id, data) => fs.setDoc(fs.doc(db, col, id), data),
+    async aiModel(){
+      if (!this._ai) {
+        const aiMod = await import(`${base}/firebase-ai.js`);
+        const ai = aiMod.getAI(app, { backend: new aiMod.GoogleAIBackend() });
+        this._ai = aiMod.getGenerativeModel(ai, { model: AI_MODEL, generationConfig: { responseMimeType: 'application/json', temperature: 0.1 } });
+      }
+      return this._ai;
+    },
     signOut: () => authMod.signOut(auth),
     onAuth(cb){ authMod.onAuthStateChanged(auth, u => cb(u ? u.email.split('@')[0] : null)); },
   };
@@ -371,6 +393,7 @@ const S = {
   store: null, me: null,
   tab: ls.get('dhq-tab', 'home'), listTab: ls.get('dhq-listtab', 'requests'), reqFilter: 'open',
   calMonth: today().slice(0,7) + '-01', calDay: today(),
+  ttPerson: ls.get('dhq-ttperson', 'jessica'), ttKey: null, photoMode: null, pendingTT: null, pendingCal: null,
   data: Object.fromEntries(COLS.map(c => [c, []])), loaded: {},
   login: null,
 };
@@ -493,8 +516,10 @@ function buildShell(){
       <button data-act="send" aria-label="Send">➤</button>
     </div>
     <button id="fab" data-act="fab" aria-label="Add">＋</button>
+    <input type="file" id="photoIn" accept="image/*" hidden>
     <nav class="tabs">${TABS.map(([id,l]) => `<button class="tab" data-act="tab" data-id="${id}">${ICONS[id]}<span>${l}</span><span class="badge" hidden></span></button>`).join('')}</nav>
   </div>`;
+  $('#photoIn').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) handlePhoto(f); });
   const ta = $('#chatText');
   ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; });
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); ACT.send(); } });
@@ -590,6 +615,17 @@ const VIEWS = {
     html += section('Today', tEv.length ? tEv.map(e => evRow(e, t)).join('') : empty('Nothing in the calendar today'), `<button class="link" data-act="tab" data-id="calendar">Calendar</button>`);
     if (mEv.length) html += section('Tomorrow', mEv.map(e => evRow(e, addDays(t,1))).join(''));
 
+    // school lessons
+    for (const tt of S.data.timetable) {
+      const d = nextSchoolDay(), key = ttKey(tt, d), ls = (tt.days || {})[key] || [];
+      if (!ls.length) continue;
+      const when = d === t ? 'today' : d === addDays(t,1) ? 'tomorrow' : 'on ' + DAYS_LONG[parse(d).getDay()];
+      html += section(`🎒 ${esc(P(tt.id).name)}'s lessons ${when}`,
+        `<div class="lessons">${ls.map(l => `<span class="lesson" style="border-left-color:${subjColour(l.subject)}">${esc(l.subject)}</span>`).join('')}</div>` +
+        (tt.notes?.[key] ? `<div class="small" style="margin-top:10px">📝 ${esc(tt.notes[key])}</div>` : ''),
+        `<button class="link" data-act="goSchool" data-id="${tt.id}">Timetable</button>`);
+    }
+
     // jobs for me
     const mine = reqsForMe();
     const myDoing = S.data.requests.filter(r => r.status === 'doing' && r.claimedBy === me);
@@ -639,6 +675,7 @@ const VIEWS = {
       </section>
       ${section(niceDate(S.calDay) === 'Today' || niceDate(S.calDay) === 'Tomorrow' ? niceDate(S.calDay) + ' · ' + longDate(S.calDay) : longDate(S.calDay),
         dayEv.length ? dayEv.map(e => evRow(e, S.calDay)).join('') : empty('Nothing on. Tap ＋ to add something.'))}
+      <button class="btn photo-btn" data-act="calPhoto">📷 Add events from a photo of a calendar</button>
       ${upcoming ? section('Coming up (next 2 weeks)', upcoming) : ''}`;
   },
 
@@ -649,7 +686,7 @@ const VIEWS = {
   },
 
   lists(){
-    const segs = [['requests','Jobs'],['shopping','Shopping'],['chores','Chores'],['meals','Meals']];
+    const segs = [['requests','Jobs'],['shopping','Shopping'],['chores','Chores'],['meals','Meals'],['school','School']];
     return `<div class="seg">${segs.map(([id,l]) => `<button class="${S.listTab === id ? 'on' : ''}" data-act="goList" data-id="${id}">${l}</button>`).join('')}</div>` + LISTS[S.listTab]();
   },
 
@@ -698,6 +735,29 @@ function noticeCard(n){
 }
 
 const LISTS = {
+  school(){
+    const pid = S.ttPerson, tt = ttOf(pid);
+    let html = `<div class="chips" style="margin-bottom:12px">${PEOPLE.map(p => `<button class="chip ${p.id === pid ? 'on' : ''}" data-act="ttPerson" data-id="${p.id}"><span style="color:${p.color}">●</span> ${esc(p.name)}</button>`).join('')}</div>`;
+    if (!tt) return html + section(`${esc(P(pid).name)}'s timetable`,
+      `<p class="muted" style="margin-top:0">No timetable yet. Take a photo of it and Doughty HQ will read it in for you, or type it in yourself.</p>
+       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="ttPhoto">📷 Read from a photo</button><button class="btn" data-act="ttCreate">✏️ Type it in</button></div>`);
+    const two = (tt.weeks || 1) > 1;
+    if (!S.ttKey || (S.ttKey[0] === 'B' && !two)) S.ttKey = ttKey(tt, nextSchoolDay()) || 'A1';
+    const key = S.ttKey, wk = key[0], dn = Number(key[1]), lessons = (tt.days || {})[key] || [], note = (tt.notes || {})[key];
+    const todayKey = ttKey(tt, today());
+    if (two) html += `<div class="seg sm">${['A','B'].map(w => `<button class="${w === wk ? 'on' : ''}" data-act="ttWeek" data-id="${w}">Week ${w}${w === ttWeekLetter(tt, schoolMon()) ? ' (this week)' : ''}</button>`).join('')}</div>`;
+    html += `<div class="seg sm">${[1,2,3,4,5].map(n => `<button class="${n === dn ? 'on' : ''}" data-act="ttDay" data-id="${n}">${DAYS[n]}${wk + n === todayKey ? ' •' : ''}</button>`).join('')}</div>`;
+    const rows = lessons.map((l, i) => `<button class="row" data-act="ttEdit" data-id="${key}:${i}">
+        <span class="ev-time">${time12(l.start) || '–'}${l.end ? '<br><span style="font-weight:500">' + time12(l.end) + '</span>' : ''}</span>
+        <span class="ev-bar" style="background:${subjColour(l.subject)}"></span>
+        <span class="ev-main"><b>${esc(l.subject)}</b><span class="muted">${[l.room, l.teacher].filter(Boolean).map(esc).join(' · ')}</span></span></button>`).join('');
+    html += section(`${esc(P(pid).name)} · ${DAYS_LONG[dn]}${two ? ' · Week ' + wk : ''}${key === todayKey ? ' (today)' : ''}`,
+      `<button class="link" data-act="ttNote" style="display:block;margin-bottom:8px;text-align:left">📝 ${note ? esc(note) : 'Add a note for this day, e.g. PE kit'}</button>` +
+      (rows || empty('No lessons on this day yet.')) +
+      `<div style="margin-top:12px"><button class="btn" data-act="ttAdd">＋ Add lesson</button></div>`);
+    html += `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="ttPhoto">📷 Replace from a photo</button><button class="btn" data-act="ttSettings">⚙️ Timetable settings</button></div>`;
+    return html;
+  },
   requests(){
     const f = S.reqFilter;
     const rs = S.data.requests.filter(r => f === 'done' ? r.status === 'done' : r.status !== 'done')
@@ -884,6 +944,161 @@ function sheetShopEdit(id){
     <div class="sheet-acts"><button class="btn danger" data-act="shopDelete" data-id="${id}">Remove</button><button class="btn primary" data-act="shopSave" data-id="${id}">Save</button></div>`);
 }
 
+/* ---------- school timetables ---------- */
+const ttOf = pid => S.data.timetable.find(t => t.id === pid);
+const ttWeekLetter = (tt, ds) => {
+  if (!tt || (tt.weeks || 1) < 2 || !tt.weekAStart) return 'A';
+  const n = Math.round((parse(mondayOf(ds)) - parse(tt.weekAStart)) / (7 * 864e5));
+  return ((n % 2) + 2) % 2 ? 'B' : 'A';
+};
+const ttKey = (tt, ds) => { const wd = parse(ds).getDay(); return wd >= 1 && wd <= 5 ? ttWeekLetter(tt, ds) + wd : null; };
+// the school week we're in (at weekends, the coming one)
+const schoolMon = () => { const t = today(), d = parse(t).getDay(); return mondayOf(d === 6 ? addDays(t, 2) : d === 0 ? addDays(t, 1) : t); };
+const nextSchoolDay = () => { let d = today(); if (new Date().getHours() >= 16) d = addDays(d, 1); while ([0,6].includes(parse(d).getDay())) d = addDays(d, 1); return d; };
+const subjColour = s => { let h = 7; for (const c of String(s || '').toLowerCase()) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h} 62% 52%)`; };
+const byStart = (a, b) => (a.start || '99').localeCompare(b.start || '99');
+const fixTime = t => {
+  const m = String(t || '').toLowerCase().match(/(\d{1,2})[:.](\d{2})\s*(am|pm)?/); if (!m) return '';
+  let h = +m[1]; if (m[3] === 'pm' && h < 12) h += 12; if (m[3] === 'am' && h === 12) h = 0; if (!m[3] && h >= 1 && h <= 6) h += 12;
+  return h > 23 ? '' : pad(h) + ':' + m[2];
+};
+const ttDayLabel = (tt, key) => `${(tt.weeks || 1) > 1 ? 'Week ' + key[0] + ' · ' : ''}${DAYS_LONG[+key[1]]}`;
+
+function sheetLesson(key, idx){
+  const tt = ttOf(S.ttPerson); if (!tt || !key) return;
+  const l = idx >= 0 ? ((tt.days || {})[key] || [])[idx] : { subject:'', start:'', end:'', room:'', teacher:'' };
+  if (!l) return;
+  openSheet(idx >= 0 ? 'Edit lesson' : 'Add lesson', `
+    <p class="muted" style="margin-top:0">${esc(P(tt.id).name)} · ${ttDayLabel(tt, key)}</p>
+    <div class="field"><label>Subject</label><input name="subject" value="${esc(l.subject)}" placeholder="e.g. Maths"></div>
+    <div class="two"><div class="field"><label>Starts</label><input type="time" name="start" value="${l.start || ''}"></div>
+      <div class="field"><label>Ends</label><input type="time" name="end" value="${l.end || ''}"></div></div>
+    <div class="two"><div class="field"><label>Room</label><input name="room" value="${esc(l.room || '')}"></div>
+      <div class="field"><label>Teacher</label><input name="teacher" value="${esc(l.teacher || '')}"></div></div>
+    <div class="sheet-acts">${idx >= 0 ? `<button class="btn danger" data-act="delLesson" data-id="${key}:${idx}">Delete</button>` : ''}<button class="btn primary" data-act="saveLesson" data-id="${key}:${idx}">Save</button></div>`,
+  root => { if (idx < 0) $('[name="subject"]', root).focus(); });
+}
+function sheetTtNote(){
+  const tt = ttOf(S.ttPerson); if (!tt) return;
+  openSheet(`Note for ${ttDayLabel(tt, S.ttKey)}`, `
+    <div class="field"><label>Shows on Home on this day</label><input name="note" value="${esc((tt.notes || {})[S.ttKey] || '')}" placeholder="e.g. PE kit, swimming bag, cooking ingredients"></div>
+    <div class="sheet-acts"><button class="btn primary" data-act="saveTtNote">Save</button></div>`, root => $('[name="note"]', root).focus());
+}
+function sheetTtSettings(){
+  const tt = ttOf(S.ttPerson); if (!tt) return;
+  const two = (tt.weeks || 1) > 1, cur = ttWeekLetter(tt, schoolMon());
+  openSheet(`${esc(P(tt.id).name)}'s timetable`, `
+    <div class="field"><label>Timetable repeats every</label><select name="weeks"><option value="1" ${two ? '' : 'selected'}>1 week</option><option value="2" ${two ? 'selected' : ''}>2 weeks (Week A and Week B)</option></select></div>
+    <div class="field"><label>The week starting ${niceDate(schoolMon())} is</label><select name="thisweek"><option value="A">Week A</option><option value="B" ${cur === 'B' ? 'selected' : ''}>Week B</option></select>
+      <div class="small muted" style="margin-top:6px">Only matters for 2-week timetables. It swaps automatically every Monday.</div></div>
+    <div class="sheet-acts"><button class="btn danger" data-act="delTimetable">Delete timetable</button><button class="btn primary" data-act="saveTtSettings">Save</button></div>`);
+}
+
+/* ---------- reading photos with AI ---------- */
+const TT_PROMPT = `This is a photo of a UK school pupil's timetable. Read it and return JSON only, in this shape:
+{"weeks":1,"days":{"A1":[{"start":"HH:MM","end":"HH:MM","subject":"","room":"","teacher":""}]}}
+Rules:
+- Day keys: A1 to A5 are Monday to Friday. If the timetable has two weeks (Week A and Week B, or Week 1 and Week 2), use A1 to A5 for the first week and B1 to B5 for the second, and set "weeks" to 2.
+- One entry per lesson, in time order. Give each subject's normal full name (e.g. Maths, English, Science, PE, Geography), expanding short codes where obvious (e.g. "Ma" becomes "Maths", "Sci" becomes "Science").
+- Times in 24-hour HH:MM. If times are only shown once per period (e.g. in a header row or column), apply them to every day. If no times are shown at all, use "".
+- room and teacher only if shown, otherwise "".
+- Leave out break, lunch and registration or form time.
+- If part of a lesson is hard to read, make your best guess rather than leaving it out.`;
+const calPrompt = () => `This is a photo of our family's paper calendar, planner or diary page. Today's date is ${longDate(today())} ${today().slice(0,4)}.
+Read every handwritten or typed entry and return JSON only, in this shape:
+{"events":[{"date":"YYYY-MM-DD","endDate":"","title":"","start":"","end":"","type":"","who":[]}]}
+Rules:
+- Work out the month and year from the page. If no year is shown, use the year that puts the date nearest to today, preferring upcoming dates.
+- One event per written entry. Copy the wording as written, fixing obvious spelling. Keep titles short.
+- start and end in 24-hour HH:MM if a time is written, otherwise "".
+- endDate only if an entry clearly runs across several days (e.g. an arrow or a line across days), otherwise "".
+- type is one of: general, birthday, appointment, school, work, bins, holiday, sport, party.
+- who lists any of these family members clearly named or initialled on the entry: mathew (Dad, Mathew, Mat), natalie (Mum, Natalie, Nat), jessica (Jessica, Jess), daniel (Daniel, Dan). Leave it empty if nobody is named.
+- Ignore printed bank holidays, moon phases, week numbers and adverts.
+- If you can't fully read an entry, make your best guess at the wording rather than skipping it.`;
+
+function pickPhoto(mode){
+  if (S.store.mode !== 'live') { toast('Photo reading works once Firebase is connected'); return; }
+  S.photoMode = mode;
+  const inp = $('#photoIn'); inp.value = ''; inp.click();
+}
+async function shrinkImage(file, max = 1800){
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("That file isn't a photo the phone can open")); i.src = url; });
+    const sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return { mime: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.85).split(',')[1] };
+  } finally { URL.revokeObjectURL(url); }
+}
+async function aiRead(img, prompt){
+  const model = await S.store.aiModel();
+  const r = await model.generateContent([{ text: prompt }, { inlineData: { mimeType: img.mime, data: img.data } }]);
+  const t = r.response.text().trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+  return JSON.parse(t);
+}
+function aiErrorText(e){
+  const m = String((e && (e.message || e.code)) || e);
+  if (/app.?check/i.test(m)) return 'Photo reading is being blocked by App Check. In Firebase, go to AI Logic and turn App Check enforcement off.';
+  if (/not been used|disabled|not enabled|PERMISSION_DENIED|403|api-not-enabled/i.test(m)) return "Photo reading isn't switched on yet. In Firebase, open AI Logic, tap Get started and choose the Gemini Developer API.";
+  if (/quota|429|RESOURCE_EXHAUSTED|rate/i.test(m)) return 'Too many photos read in a short time. Wait a minute and try again.';
+  if (e instanceof SyntaxError) return "Couldn't make sense of that photo. Try a clearer photo taken straight on, in good light.";
+  return 'Something went wrong: ' + m.slice(0, 160);
+}
+async function handlePhoto(file){
+  const mode = S.photoMode;
+  openSheet('Reading the photo…', `<div id="aiwait" style="text-align:center;padding:16px 0"><div class="spin"></div>
+    <p class="muted">Reading the ${mode === 'calendar' ? 'calendar' : 'timetable'}. This usually takes 10 to 30 seconds.</p></div>`);
+  try {
+    const img = await shrinkImage(file);
+    const data = await aiRead(img, mode === 'calendar' ? calPrompt() : TT_PROMPT);
+    if (!$('#aiwait')) return;   // closed while waiting
+    if (mode === 'calendar') reviewCalendar(data); else reviewTimetable(data);
+  } catch (e) {
+    console.error(e);
+    if (!$('#aiwait')) return;
+    openSheet("Couldn't read that photo", `<p>${esc(aiErrorText(e))}</p><div class="sheet-acts"><button class="btn primary" data-act="closeSheet">OK</button></div>`);
+  }
+}
+function reviewTimetable(data){
+  const days = {}; let count = 0;
+  for (const [k, v] of Object.entries((data && data.days) || {})) {
+    if (!/^[AB][1-5]$/.test(k) || !Array.isArray(v)) continue;
+    const ls = v.filter(l => l && l.subject).map(l => ({ subject: String(l.subject).trim(), start: fixTime(l.start), end: fixTime(l.end), room: String(l.room || '').trim(), teacher: String(l.teacher || '').trim() })).sort(byStart);
+    if (ls.length) { days[k] = ls; count += ls.length; }
+  }
+  if (!count) { openSheet('No lessons found', `<p>I couldn't find any lessons in that photo. Try again with the whole timetable in the picture, taken straight on.</p><div class="sheet-acts"><button class="btn primary" data-act="closeSheet">OK</button></div>`); return; }
+  const weeks = Object.keys(days).some(k => k[0] === 'B') ? 2 : 1;
+  S.pendingTT = { weeks, days };
+  const keys = ['A1','A2','A3','A4','A5','B1','B2','B3','B4','B5'].filter(k => days[k]);
+  const preview = keys.map(k => `<div class="shop-cat">${weeks > 1 ? 'Week ' + k[0] + ' · ' : ''}${DAYS_LONG[+k[1]]}</div>` +
+    days[k].map(l => `<div class="tt-day"><b>${time12(l.start) || '–'}</b> ${esc(l.subject)}${l.room ? ' <span class="muted">· ' + esc(l.room) + '</span>' : ''}</div>`).join('')).join('');
+  openSheet(`Found ${count} lessons`, `<p class="muted" style="margin-top:0">Check it looks right. You can fix anything afterwards by tapping a lesson.</p>${preview}
+    ${weeks > 1 ? `<div class="field" style="margin-top:14px"><label>Which week is the week starting ${niceDate(schoolMon())}?</label><select name="thisweek"><option value="A">Week A (Week 1)</option><option value="B">Week B (Week 2)</option></select></div>` : ''}
+    <div class="sheet-acts"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn primary" data-act="saveImportTT">Save timetable</button></div>`);
+}
+function reviewCalendar(data){
+  const types = EVENT_TYPES.map(t => t[0]), ids = PEOPLE.map(p => p.id), okDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
+  const evs = ((data && data.events) || []).filter(e => e && e.title && okDate(e.date)).map(e => {
+    const start = fixTime(e.start);
+    return { title: String(e.title).trim(), date: e.date, endDate: okDate(e.endDate) && e.endDate > e.date ? e.endDate : '',
+      start, end: start ? fixTime(e.end) : '', allDay: !start, type: types.includes(e.type) ? e.type : 'general',
+      who: (Array.isArray(e.who) ? e.who : []).map(w => String(w).toLowerCase()).filter(w => ids.includes(w)) };
+  }).sort((a, b) => (a.date + (a.start || '')).localeCompare(b.date + (b.start || '')));
+  if (!evs.length) { openSheet('Nothing found', `<p>I couldn't find any entries in that photo. Try again with the page flat, in good light, taken straight on.</p><div class="sheet-acts"><button class="btn primary" data-act="closeSheet">OK</button></div>`); return; }
+  S.pendingCal = evs;
+  const rows = evs.map((e, i) => {
+    const dup = S.data.events.some(x => x.date === e.date && String(x.title || '').toLowerCase() === e.title.toLowerCase());
+    return `<div class="imp-row" data-i="${i}"><input type="checkbox" class="imp-on" ${dup ? '' : 'checked'} aria-label="Add this">
+      <div class="imp-f"><input class="imp-title" value="${esc(e.title)}" aria-label="What">
+        <div class="two"><input type="date" class="imp-date" value="${e.date}" aria-label="Date"><input type="time" class="imp-time" value="${e.start}" aria-label="Time"></div>
+        <span class="small muted">${evIcon(e.type)} ${e.who.length ? e.who.map(w => esc(P(w).name)).join(', ') : 'Everyone'}${e.endDate ? ' · until ' + niceDate(e.endDate) : ''}${dup ? ' · already in the calendar' : ''}</span></div></div>`;
+  }).join('');
+  openSheet(`Found ${evs.length} entr${evs.length === 1 ? 'y' : 'ies'}`, `<p class="muted" style="margin-top:0">Untick anything you don't want, and fix any words or dates it got wrong.</p>${rows}
+    <div class="sheet-acts"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn primary" data-act="saveImportCal">Add to calendar</button></div>`);
+}
+
 function sheetSettings(){
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
   openSheet('Settings', `
@@ -915,6 +1130,7 @@ function sheetQuickAdd(){
     <button data-act="qa" data-id="notice"><span class="ic">📌</span>Notice</button>
     <button data-act="qa" data-id="shopping"><span class="ic">🛒</span>Shopping item</button>
     <button data-act="qa" data-id="meal"><span class="ic">🍽️</span>Plan tonight's tea</button>
+    <button data-act="qa" data-id="calphoto"><span class="ic">📷</span>Calendar entries from a photo</button>
     <button data-act="qa" data-id="status"><span class="ic">📍</span>Update where I am</button></div>`);
 }
 
@@ -941,6 +1157,7 @@ const ACT = {
       if (S.listTab === 'requests') return sheetRequest();
       if (S.listTab === 'chores') return sheetChore();
       if (S.listTab === 'meals') return sheetMeal(today());
+      if (S.listTab === 'school') return ttOf(S.ttPerson) ? ACT.ttAdd() : ACT.ttPhoto();
       if (S.listTab === 'shopping') { $('#shopInput')?.focus(); return; }
     }
     sheetQuickAdd();
@@ -953,6 +1170,7 @@ const ACT = {
     else if (id === 'shopping') { ACT.goList('shopping'); setTimeout(() => $('#shopInput')?.focus(), 50); }
     else if (id === 'meal') sheetMeal(today());
     else if (id === 'status') sheetStatus(S.me);
+    else if (id === 'calphoto') ACT.calPhoto();
   },
   closeSheet,
   hideInstall(){ ls.set('dhq-hide-install', true); render(); },
@@ -1067,6 +1285,82 @@ const ACT = {
     if (!state) { toast('Pick where you are'); return; }
     closeSheet();
     await S.store.set('status', S.me, { state, back: val(r, 'back'), note: val(r, 'note'), updated: now() });
+  }),
+
+  /* school timetables */
+  goSchool(id){ S.ttPerson = id; S.ttKey = null; ls.set('dhq-ttperson', id); ACT.goList('school'); },
+  ttPerson(id){ S.ttPerson = id; S.ttKey = null; ls.set('dhq-ttperson', id); render(); },
+  ttWeek(w){ S.ttKey = w + S.ttKey[1]; render(); },
+  ttDay(n){ S.ttKey = S.ttKey[0] + n; render(); },
+  ttPhoto(){ pickPhoto('timetable'); },
+  calPhoto(){ pickPhoto('calendar'); },
+  ttCreate: guard(async () => { await S.store.put('timetable', S.ttPerson, { weeks: 1, weekAStart: mondayOf(today()), days: {}, notes: {}, updated: now() }); S.ttKey = null; }),
+  ttAdd(){ sheetLesson(S.ttKey, -1); },
+  ttEdit(id){ const [k, i] = id.split(':'); sheetLesson(k, +i); },
+  ttNote: sheetTtNote,
+  ttSettings: sheetTtSettings,
+  saveLesson: guard(async id => {
+    const [key, i] = id.split(':'), idx = +i, tt = ttOf(S.ttPerson), r = sheetRoot();
+    if (!tt) return;
+    const subject = val(r, 'subject'); if (!subject) { toast('What subject is it?'); return; }
+    const arr = [...((tt.days || {})[key] || [])], lesson = { subject, start: val(r, 'start'), end: val(r, 'end'), room: val(r, 'room'), teacher: val(r, 'teacher') };
+    if (idx >= 0) arr[idx] = lesson; else arr.push(lesson);
+    arr.sort(byStart);
+    closeSheet();
+    await S.store.update('timetable', tt.id, { days: { ...(tt.days || {}), [key]: arr }, updated: now() });
+  }),
+  delLesson: guard(async id => {
+    const [key, i] = id.split(':'), tt = ttOf(S.ttPerson); if (!tt) return;
+    if (!await ask('Delete this lesson?')) return;
+    const arr = [...((tt.days || {})[key] || [])]; arr.splice(+i, 1);
+    closeSheet();
+    await S.store.update('timetable', tt.id, { days: { ...(tt.days || {}), [key]: arr }, updated: now() });
+  }),
+  saveTtNote: guard(async () => {
+    const tt = ttOf(S.ttPerson); if (!tt) return;
+    const note = val(sheetRoot(), 'note'), notes = { ...(tt.notes || {}) };
+    if (note) notes[S.ttKey] = note; else delete notes[S.ttKey];
+    closeSheet();
+    await S.store.update('timetable', tt.id, { notes, updated: now() });
+  }),
+  saveTtSettings: guard(async () => {
+    const tt = ttOf(S.ttPerson), r = sheetRoot(); if (!tt) return;
+    const weeks = +val(r, 'weeks') || 1, mon = schoolMon();
+    closeSheet();
+    await S.store.update('timetable', tt.id, { weeks, weekAStart: val(r, 'thisweek') === 'B' ? addDays(mon, -7) : mon, updated: now() });
+    S.ttKey = null; render();
+  }),
+  delTimetable: guard(async () => {
+    if (!await ask(`Delete ${P(S.ttPerson).name}'s whole timetable?`)) return;
+    closeSheet(); S.ttKey = null;
+    await S.store.remove('timetable', S.ttPerson);
+  }),
+  saveImportTT: guard(async () => {
+    const p = S.pendingTT; if (!p) return;
+    const old = ttOf(S.ttPerson), mon = schoolMon(), thisweek = $('[name="thisweek"]', sheetRoot())?.value || 'A';
+    if (old && Object.keys(old.days || {}).length && !await ask(`Replace ${P(S.ttPerson).name}'s current timetable with this one?`)) return;
+    closeSheet();
+    await S.store.put('timetable', S.ttPerson, { weeks: p.weeks, weekAStart: thisweek === 'B' ? addDays(mon, -7) : mon, days: p.days, notes: old?.notes || {}, updated: now() });
+    S.pendingTT = null; S.ttKey = null;
+    toast('Timetable saved');
+    if (S.tab !== 'lists' || S.listTab !== 'school') ACT.goList('school');
+  }),
+  saveImportCal: guard(async () => {
+    const list = S.pendingCal || [], picked = [];
+    $$('.imp-row', sheetRoot()).forEach(row => {
+      if (!$('.imp-on', row).checked) return;
+      const e = list[+row.dataset.i]; if (!e) return;
+      const title = $('.imp-title', row).value.trim(), date = $('.imp-date', row).value || e.date, start = $('.imp-time', row).value;
+      if (title) picked.push({ ...e, title, date, start, end: start ? e.end : '', allDay: !start, endDate: e.endDate && e.endDate > date ? e.endDate : '' });
+    });
+    if (!picked.length) { toast('Nothing ticked'); return; }
+    closeSheet();
+    for (const e of picked) await S.store.add('events', clean({ title: e.title, type: e.type, date: e.date, endDate: e.endDate, allDay: e.allDay, start: e.start, end: e.end,
+      who: e.who.length ? e.who : PEOPLE.map(p => p.id), repeat: 'none', notes: '', by: S.me, createdAt: now() }));
+    S.pendingCal = null;
+    S.calDay = picked[0].date; S.calMonth = picked[0].date.slice(0,7) + '-01';
+    toast(`Added ${picked.length} to the calendar`);
+    if (S.tab !== 'calendar') ACT.tab('calendar');
   }),
 
   /* chat */
