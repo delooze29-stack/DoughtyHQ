@@ -378,7 +378,9 @@ async function makeFirebaseStore(cfg){
   const app = appMod.initializeApp(cfg);
   const auth = authMod.getAuth(app);
   let db;
-  try { db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); }
+  // Keep data in memory only: an older copy of the app left open (e.g. in a Chrome tab)
+  // can lock the phone's saved database and make saving hang after an update.
+  try { db = fs.initializeFirestore(app, { localCache: fs.memoryLocalCache() }); }
   catch { db = fs.getFirestore(app); }
   const email = u => `${u}@${EMAIL_DOMAIN}`;
   const pw = p => `DHQ-${p}-home`;  // Firebase needs 6+ characters, so the 4-digit PIN is wrapped
@@ -1313,7 +1315,7 @@ function sheetQuickAdd(){
    ===================================================================== */
 const sheetRoot = () => $('#sheet .sheet');
 const now = () => Date.now();
-const guard = fn => async (...a) => { try { await fn(...a); } catch (e) { console.error(e); toast(e.code === 'permission-denied' ? 'Not allowed (permission denied)' : 'Could not save (' + (e.code || e.message || 'error') + ')'); } };
+const guard = fn => async (...a) => { const slow = setTimeout(() => toast('Still saving… check your internet'), 8000); try { await fn(...a); } catch (e) { console.error(e); toast(e.code === 'permission-denied' ? 'Not allowed (permission denied)' : 'Could not save (' + (e.code || e.message || 'error') + ')'); } finally { clearTimeout(slow); } };
 
 const ACT = {
   /* login */
@@ -1476,7 +1478,7 @@ const ACT = {
   ttDay(n){ S.ttKey = S.ttKey[0] + n; render(); },
   ttPhoto(){ pickPhoto('timetable'); },
   calPhoto(){ pickPhoto('calendar'); },
-  ttCreate: guard(async () => { await S.store.put('timetable', S.ttPerson, { weeks: 1, weekAStart: mondayOf(today()), days: {}, notes: {}, updated: now() }); S.ttKey = null; }),
+  ttCreate: guard(async () => { S.ttKey = null; await S.store.put('timetable', S.ttPerson, { weeks: 1, weekAStart: mondayOf(today()), days: {}, notes: {}, updated: now() }); render(); }),
   ttAdd(){ sheetLesson(S.ttKey, -1); },
   ttEdit(id){ const [k, i] = id.split(':'); sheetLesson(k, +i); },
   ttNote: sheetTtNote,
