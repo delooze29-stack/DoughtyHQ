@@ -893,6 +893,7 @@ const section = (title, inner, link) => `<section class="card"><div class="card-
 const empty = t => `<div class="empty">${t}</div>`;
 const miniAvs = ids => `<span class="avs">${(ids||[]).map(id => av(id,'sm')).join('')}</span>`;
 
+const inCountdown = e => e.countdown === true || (e.countdown !== false && ['holiday','party'].includes(e.type));
 const evTitle = e => e.bdayOf ? `${P(e.bdayOf).name}'s birthday` : e.title;
 function evRow(e, ds){
   const everyone = !e.who || !e.who.length || e.who.length === PEOPLE.length;
@@ -974,7 +975,7 @@ const VIEWS = {
     const cds = [], seen = new Set();
     for (let i = 1; i <= 120 && cds.length < 5; i++) {
       const ds = addDays(t, i);
-      for (const e of S.data.events) if (['holiday','party'].includes(e.type) && !seen.has(e.id) && occursOn(e, ds) && ((e.repeat && e.repeat !== 'none') || ds === e.date)) { seen.add(e.id); cds.push({ e, i }); }
+      for (const e of S.data.events) if (inCountdown(e) && !seen.has(e.id) && occursOn(e, ds) && ((e.repeat && e.repeat !== 'none') || ds === e.date)) { seen.add(e.id); cds.push({ e, i }); }
     }
     { const xd = t.slice(0, 4) + '-12-25', xi = Math.round((parse(xd) - parse(t)) / 864e5);
       if (xi >= 1 && xi <= 60 && !cds.some(c => /christmas|xmas/i.test(c.e.title) && occursOn(c.e, xd))) cds.unshift({ e: { title: 'Christmas Day', icon: '🎄', colour: '#d8343f' }, i: xi }); }
@@ -1317,12 +1318,14 @@ function sheetEvent(id, preset){
       <div class="field bday" ${v.type === 'birthday' ? '' : 'hidden'}><label>Year born (optional)</label><input name="year" inputmode="numeric" value="${v.year || ''}" placeholder="e.g. 1985"></div>
     </div>
     <div class="field"><label>Notes</label><input name="notes" value="${esc(v.notes || '')}" placeholder="Where, what to bring…"></div>
+    <label class="switch" style="color:var(--ink);margin-bottom:10px"><input type="checkbox" name="countdown" ${inCountdown(v) ? 'checked' : ''}> ⏳ Count down to this on Home</label>
     ${e && e.by ? `<div class="small muted" style="margin-bottom:8px">Added by ${esc(P(e.by).name)} · ${stamp(e.createdAt)}</div>` : ''}
     <div class="sheet-acts">${e ? `<button class="btn danger" data-act="delEvent" data-id="${e.id}">Delete</button>` : ''}<button class="btn primary" data-act="saveEvent" data-id="${e ? e.id : ''}">Save</button></div>`,
   root => {
     $('[name="allDay"]', root).addEventListener('change', ev => $('.times', root).hidden = ev.target.checked);
     $('[name="repeat"]', root).addEventListener('change', ev => $('.multi', root).hidden = ev.target.value !== 'none');
-    $('[name="type"]', root).addEventListener('change', ev => { $('.bday', root).hidden = ev.target.value !== 'birthday'; if (ev.target.value === 'birthday') { $('[name="allDay"]', root).checked = true; $('.times', root).hidden = true; $('[name="repeat"]', root).value = 'yearly'; $('.multi', root).hidden = true; } });
+    const cdBox = $('[name="countdown"]', root); cdBox.addEventListener('change', () => cdBox.dataset.touched = '1');
+    $('[name="type"]', root).addEventListener('change', ev => { if (!cdBox.dataset.touched) cdBox.checked = ['holiday','party'].includes(ev.target.value); $('.bday', root).hidden = ev.target.value !== 'birthday'; if (ev.target.value === 'birthday') { $('[name="allDay"]', root).checked = true; $('.times', root).hidden = true; $('[name="repeat"]', root).value = 'yearly'; $('.multi', root).hidden = true; } });
     if (!e) $('[name="title"]', root).focus();
   });
 }
@@ -1920,7 +1923,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v3.4</p>`);
+    <p class="muted small">Doughty HQ v3.5</p>`);
 }
 
 function sheetChangePin(){
@@ -2017,7 +2020,7 @@ const ACT = {
     const date = val(r, 'date') || today();
     let endDate = repeat === 'none' ? val(r, 'endDate') : ''; if (endDate && endDate < date) endDate = '';
     const data = clean({ title, type, date, allDay, start: allDay ? '' : val(r, 'start'), end: allDay ? '' : val(r, 'end'),
-      who, repeat, endDate, notes: val(r, 'notes'), year: type === 'birthday' ? val(r, 'year') : '' });
+      who, repeat, endDate, notes: val(r, 'notes'), year: type === 'birthday' ? val(r, 'year') : '', countdown: $('[name="countdown"]', r).checked });
     closeSheet();
     if (id) await S.store.update('events', id, { ...data, editedBy: S.me });
     else await S.store.add('events', { ...data, by: S.me, createdAt: now() });
