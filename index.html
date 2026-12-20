@@ -267,7 +267,8 @@ const PEOPLE = [
   { id:'daniel',  name:'Daniel',  role:'',    color:'#1f9a6a' },
 ];
 const EMAIL_DOMAIN = 'doughty-hq.app';   // must match firestore.rules
-const AI_MODEL = 'gemini-3.8-flash';      // Google Gemini model used to read photos
+// Google Gemini models used to read photos, best first. If one isn't available on the free plan, the next is tried.
+const AI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
 
 /* ---------- small helpers ---------- */
 const $  = (s, r=document) => r.querySelector(s);
@@ -416,13 +417,16 @@ async function makeFirebaseStore(cfg){
     createPin: (u, p) => authMod.createUserWithEmailAndPassword(auth, email(u), pw(p)),
     changePin: p => authMod.updatePassword(auth.currentUser, pw(p)),
     put: (col, id, data) => fs.setDoc(fs.doc(db, col, id), data),
-    async aiModel(){
-      if (!this._ai) {
-        const aiMod = await import(`${base}/firebase-ai.js`);
-        const ai = aiMod.getAI(app, { backend: new aiMod.GoogleAIBackend() });
-        this._ai = aiMod.getGenerativeModel(ai, { model: AI_MODEL, generationConfig: { responseMimeType: 'application/json', temperature: 0.1, thinkingConfig: { thinkingLevel: 'LOW' } } });
+    async aiModel(name){
+      this._models ??= {};
+      if (!this._models[name]) {
+        this._aiMod ??= await import(`${base}/firebase-ai.js`);
+        this._ai ??= this._aiMod.getAI(app, { backend: new this._aiMod.GoogleAIBackend() });
+        const gc = { responseMimeType: 'application/json', temperature: 0.1 };
+        if (name.startsWith('gemini-3')) gc.thinkingConfig = { thinkingLevel: 'LOW' };
+        this._models[name] = this._aiMod.getGenerativeModel(this._ai, { model: name, generationConfig: gc });
       }
-      return this._ai;
+      return this._models[name];
     },
     signOut: () => authMod.signOut(auth),
     onAuth(cb){ authMod.onAuthStateChanged(auth, u => cb(u ? u.email.split('@')[0] : null)); },
@@ -577,9 +581,10 @@ function buildShell(){
     </div>
     <button id="fab" data-act="fab" aria-label="Add">＋</button>
     <input type="file" id="photoIn" accept="image/*" hidden>
+    <input type="file" id="photoCam" accept="image/*" capture="environment" hidden>
     <nav class="tabs">${TABS.map(([id,l]) => `<button class="tab" data-act="tab" data-id="${id}">${ICONS[id]}<span>${l}</span><span class="badge" hidden></span></button>`).join('')}</nav>
   </div>`;
-  $('#photoIn').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) handlePhoto(f); });
+  for (const id of ['#photoIn', '#photoCam']) $(id).addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) handlePhoto(f); });
   const ta = $('#chatText');
   ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; });
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); ACT.send(); } });
@@ -1202,7 +1207,10 @@ Rules:
 function pickPhoto(mode){
   if (S.store.mode !== 'live') { toast('Photo reading works once Firebase is connected'); return; }
   S.photoMode = mode;
-  const inp = $('#photoIn'); inp.value = ''; inp.click();
+  openSheet(mode === 'calendar' ? 'Photo of a calendar' : 'Photo of a timetable', `<div class="menu-list">
+    <button data-act="photoSource" data-id="camera"><span class="ic">📷</span>Take a photo</button>
+    <button data-act="photoSource" data-id="gallery"><span class="ic">🖼️</span>Choose from gallery</button></div>
+    <p class="small muted">Tip: get the whole page in, straight on, in good light.</p>`);
 }
 async function shrinkImage(file, max = 1800){
   const url = URL.createObjectURL(file);
@@ -1215,19 +1223,35 @@ async function shrinkImage(file, max = 1800){
   } finally { URL.revokeObjectURL(url); }
 }
 async function aiRead(img, prompt){
-  const model = await S.store.aiModel();
-  const r = await Promise.race([
-    model.generateContent([{ text: prompt }, { inlineData: { mimeType: img.mime, data: img.data } }]),
-    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 90000)),
-  ]);
-  const t = r.response.text().trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
-  return JSON.parse(t);
+  const good = ls.get('dhq-ai-model');
+  const order = good && AI_MODELS.includes(good) ? [good, ...AI_MODELS.filter(m => m !== good)] : AI_MODELS;
+  let lastErr;
+  for (const name of order) {
+    try {
+      const model = await S.store.aiModel(name);
+      const r = await Promise.race([
+        model.generateContent([{ text: prompt }, { inlineData: { mimeType: img.mime, data: img.data } }]),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 75000)),
+      ]);
+      const t = r.response.text().trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+      const data = JSON.parse(t);
+      ls.set('dhq-ai-model', name);
+      return data;
+    } catch (e) {
+      lastErr = e;
+      const m = String(e && (e.message || e.code) || e);
+      console.warn('AI model', name, 'failed:', m);
+      // try the next model only for "this model isn't available / over its limit" style problems
+      if (!/\[4(04|29|00)\]|not found|not supported|quota|RESOURCE_EXHAUSTED|free tier|limit|unavailable|\[503\]|overloaded|thinking/i.test(m)) throw e;
+    }
+  }
+  throw lastErr;
 }
 function aiErrorText(e){
   const m = String((e && (e.message || e.code)) || e);
   if (/app.?check/i.test(m)) return 'Photo reading is being blocked by App Check. In Firebase, go to AI Logic and turn App Check enforcement off.';
   if (/not been used|disabled|not enabled|PERMISSION_DENIED|403|api-not-enabled/i.test(m)) return "Photo reading isn't switched on yet. In Firebase, open AI Logic, tap Get started and choose the Gemini Developer API.";
-  if (/quota|429|RESOURCE_EXHAUSTED|rate/i.test(m)) return 'Too many photos read in a short time. Wait a minute and try again.';
+  if (/quota|\[429\]|RESOURCE_EXHAUSTED|rate.?limit/i.test(m)) return 'The free photo-reading allowance is used up for now. Try again in a few minutes. (' + m.slice(0, 140) + ')';
   if (m === 'timeout') return 'That took too long. Try again. If it keeps happening, take the photo a little closer so the writing fills the picture.';
   if (e instanceof SyntaxError) return "Couldn't make sense of that photo. Try a clearer photo taken straight on, in good light.";
   return 'Something went wrong: ' + m.slice(0, 160);
@@ -1311,7 +1335,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v1.3</p>`);
+    <p class="muted small">Doughty HQ v1.4</p>`);
 }
 
 function sheetChangePin(){
@@ -1506,6 +1530,8 @@ const ACT = {
     toast('Birthday saved 🎂');
   }),
   delMyBirthday: guard(async () => { const b = myBday(); if (!b || !await ask('Remove your birthday?')) return; closeSheet(); await S.store.remove('events', b.id); }),
+
+  photoSource(src){ closeSheet(); const inp = $(src === 'camera' ? '#photoCam' : '#photoIn'); inp.value = ''; inp.click(); },
 
   /* school timetables */
   goSchool(id){ S.ttPerson = id; S.ttKey = null; ls.set('dhq-ttperson', id); ACT.goList('school'); },
