@@ -1194,7 +1194,8 @@ How our calendar works:
 - A column with no family name (often the last one, or one with printed holidays in it) is for everyone: leave "who" empty for entries written there.
 - Read the date for each entry from the row it is written on (the day number at the start of the row), not from where the handwriting drifts.
 - A bracket, line or arrow running down from an entry to a later row means it lasts until that row: set endDate to that row's date. If an arrow ends at a second entry (e.g. "Granny away" with an arrow down to "Granny back"), make one event for the first entry with endDate, and a separate event for the second entry on its own date.
-- Words squeezed in or crossed out: use the final wording (e.g. a crossed-out word with a new word written above it).
+- Words squeezed in or corrected: use the final wording (e.g. a crossed-out word with a new word written above it).
+- If a whole entry has been crossed out, scribbled over or rubbed out, it has been cancelled: leave it out completely.
 Rules:
 - Work out the month and year from the page. If no year is shown, use the year that puts the date nearest to today, preferring upcoming dates.
 - One event per written entry. Copy the wording as written, fixing obvious spelling. Keep titles short.
@@ -1289,6 +1290,13 @@ function reviewTimetable(data){
     ${weeks > 1 ? `<div class="field" style="margin-top:14px"><label>Which week is the week starting ${niceDate(schoolMon())}?</label><select name="thisweek"><option value="A">Week A (Week 1)</option><option value="B">Week B (Week 2)</option></select></div>` : ''}
     <div class="sheet-acts"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn primary" data-act="saveImportTT">Save timetable</button></div>`);
 }
+const normTitle = t => String(t || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const sameEntry = (a, b) => {
+  const x = normTitle(a), y = normTitle(b); if (!x || !y) return false;
+  if (x === y || x.includes(y) || y.includes(x)) return true;
+  const wx = x.split(' '), wy = new Set(y.split(' ')), common = wx.filter(w => wy.has(w)).length;
+  return common / Math.min(wx.length, wy.size) >= 0.6;
+};
 function reviewCalendar(data){
   const types = EVENT_TYPES.map(t => t[0]), ids = PEOPLE.map(p => p.id), okDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
   const evs = ((data && data.events) || []).filter(e => e && e.title && okDate(e.date)).map(e => {
@@ -1297,17 +1305,27 @@ function reviewCalendar(data){
       start, end: start ? fixTime(e.end) : '', allDay: !start, type: types.includes(e.type) ? e.type : 'general',
       who: (Array.isArray(e.who) ? e.who : []).map(w => String(w).toLowerCase()).filter(w => ids.includes(w)) };
   }).sort((a, b) => (a.date + (a.start || '')).localeCompare(b.date + (b.start || '')));
-  if (!evs.length) { openSheet('Nothing found', `<p>I couldn't find any entries in that photo. Try again with the page flat, in good light, taken straight on.</p><div class="sheet-acts"><button class="btn primary" data-act="closeSheet">OK</button></div>`); return; }
-  S.pendingCal = evs;
-  const rows = evs.map((e, i) => {
-    const dup = S.data.events.some(x => x.date === e.date && String(x.title || '').toLowerCase() === e.title.toLowerCase());
-    return `<div class="imp-row" data-i="${i}"><input type="checkbox" class="imp-on" ${dup ? '' : 'checked'} aria-label="Add this">
+  // months this photo covers
+  const months = [...new Set(evs.map(e => e.date.slice(0, 7)))];
+  // anything added from an earlier photo of the same month that isn't on this photo any more
+  const matched = new Set();
+  evs.forEach(e => {
+    const hit = S.data.events.find(x => x.date === e.date && sameEntry(x.title, e.title));
+    if (hit) { e.dup = true; matched.add(hit.id); }
+  });
+  const gone = S.data.events.filter(x => x.src === 'photo' && months.includes(String(x.date).slice(0, 7)) && !matched.has(x.id));
+  if (!evs.length && !gone.length) { openSheet('Nothing found', `<p>I couldn't find any entries in that photo. Try again with the page flat, in good light, taken straight on.</p><div class="sheet-acts"><button class="btn primary" data-act="closeSheet">OK</button></div>`); return; }
+  S.pendingCal = evs; S.pendingGone = gone.map(x => x.id);
+  const fresh = evs.filter(e => !e.dup).length;
+  const rows = evs.map((e, i) => `<div class="imp-row" data-i="${i}"><input type="checkbox" class="imp-on" ${e.dup ? '' : 'checked'} aria-label="Add this">
       <div class="imp-f"><input class="imp-title" value="${esc(e.title)}" aria-label="What">
         <div class="two"><input type="date" class="imp-date" value="${e.date}" aria-label="Date"><input type="time" class="imp-time" value="${e.start}" aria-label="Time"></div>
-        <span class="small muted">${evIcon(e.type)} ${e.who.length ? e.who.map(w => esc(P(w).name)).join(', ') : 'Everyone'}${e.endDate ? ' · until ' + niceDate(e.endDate) : ''}${dup ? ' · already in the calendar' : ''}</span></div></div>`;
-  }).join('');
-  openSheet(`Found ${evs.length} entr${evs.length === 1 ? 'y' : 'ies'}`, `<p class="muted" style="margin-top:0">Untick anything you don't want, and fix any words or dates it got wrong.</p>${rows}
-    <div class="sheet-acts"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn primary" data-act="saveImportCal">Add to calendar</button></div>`);
+        <span class="small muted">${evIcon(e.type)} ${e.who.length ? e.who.map(w => esc(P(w).name)).join(', ') : 'Everyone'}${e.endDate ? ' · until ' + niceDate(e.endDate) : ''}${e.dup ? ' · <b>already in the calendar</b>' : ''}</span></div></div>`).join('');
+  const goneRows = gone.map(x => `<div class="imp-row"><input type="checkbox" class="gone-on" data-id="${x.id}" checked aria-label="Remove this">
+      <div class="imp-f"><b style="text-decoration:line-through">${esc(x.title)}</b><span class="small muted">${niceDate(x.date)} · not on the calendar any more</span></div></div>`).join('');
+  openSheet(`${fresh} new${gone.length ? ', ' + gone.length + ' to remove' : ''}`, `<p class="muted" style="margin-top:0">New entries are ticked. Ones already in Doughty HQ are unticked. Fix any words or dates it got wrong.</p>${rows}
+    ${gone.length ? `<div class="shop-cat" style="margin-top:16px">🗑️ Crossed off or rubbed out since the last photo</div>${goneRows}` : ''}
+    <div class="sheet-acts"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn primary" data-act="saveImportCal">Update calendar</button></div>`);
 }
 
 const myBday = () => S.data.events.find(e => e.type === 'birthday' && e.bdayOf === S.me);
@@ -1336,7 +1354,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v1.6</p>`);
+    <p class="muted small">Doughty HQ v1.7</p>`);
 }
 
 function sheetChangePin(){
@@ -1599,19 +1617,21 @@ const ACT = {
   }),
   saveImportCal: guard(async () => {
     const list = S.pendingCal || [], picked = [];
-    $$('.imp-row', sheetRoot()).forEach(row => {
+    $$('.imp-row[data-i]', sheetRoot()).forEach(row => {
       if (!$('.imp-on', row).checked) return;
       const e = list[+row.dataset.i]; if (!e) return;
       const title = $('.imp-title', row).value.trim(), date = $('.imp-date', row).value || e.date, start = $('.imp-time', row).value;
       if (title) picked.push({ ...e, title, date, start, end: start ? e.end : '', allDay: !start, endDate: e.endDate && e.endDate > date ? e.endDate : '' });
     });
-    if (!picked.length) { toast('Nothing ticked'); return; }
+    const removeIds = $$('.gone-on', sheetRoot()).filter(c => c.checked).map(c => c.dataset.id);
+    if (!picked.length && !removeIds.length) { toast('Nothing ticked'); return; }
     closeSheet();
+    for (const id of removeIds) await S.store.remove('events', id);
     for (const e of picked) await S.store.add('events', clean({ title: e.title, type: e.type, date: e.date, endDate: e.endDate, allDay: e.allDay, start: e.start, end: e.end,
-      who: e.who.length ? e.who : PEOPLE.map(p => p.id), repeat: 'none', notes: '', by: S.me, createdAt: now() }));
-    S.pendingCal = null;
-    S.calDay = picked[0].date; S.calMonth = picked[0].date.slice(0,7) + '-01';
-    toast(`Added ${picked.length} to the calendar`);
+      who: e.who.length ? e.who : PEOPLE.map(p => p.id), repeat: 'none', notes: '', src: 'photo', by: S.me, createdAt: now() }));
+    S.pendingCal = null; S.pendingGone = null;
+    if (picked.length) { S.calDay = picked[0].date; S.calMonth = picked[0].date.slice(0,7) + '-01'; }
+    toast([picked.length ? `Added ${picked.length}` : '', removeIds.length ? `removed ${removeIds.length}` : ''].filter(Boolean).join(', '));
     if (S.tab !== 'calendar') ACT.tab('calendar');
   }),
 
