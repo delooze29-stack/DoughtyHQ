@@ -63,6 +63,7 @@ main.chatpad{padding-bottom:calc(150px + var(--safe-b))}
 .wkday.today>.wkd{color:var(--accent)}
 .wkd{font-weight:700;font-size:14px;margin:4px 0;display:flex;justify-content:space-between;align-items:center}
 .jobnote{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border-left:5px solid var(--accent)}
+.waitcard{border-left:5px solid var(--bad)}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -563,7 +564,7 @@ function pollCard(x){
     ${(x.options || []).map((o, i) => `<button class="popt ${mine === i ? 'on' : ''} ${x.closed && counts[i] === top && top ? 'win' : ''}" data-act="pollVote" data-id="${x.id}|${i}" ${x.closed ? 'disabled' : ''}>
       <span class="pbar" style="width:${total ? Math.round(counts[i] / PEOPLE.length * 100) : 0}%"></span>
       <span class="ptxt">${mine === i ? '✓ ' : ''}${esc(o)}</span><span class="pwho">${miniAvs(Object.keys(votes).filter(k => votes[k] === i))}<b>${counts[i] || ''}</b></span></button>`).join('')}
-    <div class="small muted" style="margin-top:8px">${x.closed ? `${total} voted` : waiting.length ? 'Still to vote: ' + waiting.map(p => esc(p.name)).join(', ') : 'Everyone has voted ✅'}</div>
+    <div class="small muted" style="margin-top:8px">${x.closed ? `${total} voted` : waiting.length ? 'Still to vote: ' + waiting.map(p => esc(P(p.id).name)).join(', ') : 'Everyone has voted ✅'}</div>
     ${x.by === S.me ? `<div style="display:flex;gap:14px;margin-top:8px">${x.closed ? `<button class="link" data-act="pollReopen" data-id="${x.id}">Reopen</button>` : `<button class="link" data-act="pollClose" data-id="${x.id}">Close the vote</button>`}<button class="link" style="color:var(--bad)" data-act="pollDelete" data-id="${x.id}">Delete</button></div>` : ''}
   </section>`;
 }
@@ -589,6 +590,24 @@ const actRow = a => `<button class="act-row" data-act="actGo" data-id="${a.col}|
 function sheetActivity(){
   const list = activity().slice(0, 60);
   openSheet("🕒 What's new", list.length ? list.map(actRow).join('') : empty('Nothing added yet.'));
+}
+
+/* ---------- waiting for me ---------- */
+function waitingForMe(){
+  const out = [], me = S.me, t = today();
+  for (const x of openPolls()) if (!(me in (x.votes || {}))) out.push({ icon: '🗳️', text: `You need to vote: <b>${esc(x.question)}</b>`, sub: `${esc(P(x.by).name)} asked · ${stamp(x.createdAt)}`, go: 'votes|' });
+  for (const r of S.data.requests.filter(r => r.status !== 'done' && r.by !== me && (r.to === me || (r.to === 'anyone' && r.status === 'open') || r.claimedBy === me)))
+    out.push({ icon: '🙋', text: r.to === me ? `${esc(P(r.by).name)} has given you a job: <b>${esc(r.text)}</b>` : r.claimedBy === me ? `Still to finish: <b>${esc(r.text)}</b>` : `Job for anyone: <b>${esc(r.text)}</b>`,
+      sub: (r.urgent ? '🔴 Urgent · ' : '') + (r.due ? 'by ' + niceDate(r.due) + ' · ' : '') + stamp(r.createdAt), go: 'requests|' });
+  for (const c of myChats()) { const n = unreadIn(c.id); if (n) out.push({ icon: '💬', text: `${n} unread message${n > 1 ? 's' : ''} in <b>${esc(c.id === 'family' ? 'Family' : chatName(c))}</b>`, sub: esc(String(msgsIn(c.id).slice(-1)[0]?.text || '').slice(0, 60)), go: 'chat|' + c.id }); }
+  for (const c of S.data.chores) if (choreDue(c, t) && choreWho(c, t) === me && !c.doneLog?.[t]) out.push({ icon: '🧹', text: `Chore today: <b>${esc(c.name || c.title || '')}</b>`, sub: 'Not ticked off yet', go: 'chores|' });
+  for (const h of S.data.homework) if (h.who === me && !h.done && h.due && h.due <= addDays(t, 2)) out.push({ icon: '📚', text: `Homework: <b>${esc(h.text)}</b>`, sub: h.due < t ? 'Overdue!' : 'Due ' + niceDate(h.due), go: 'school|' });
+  return out;
+}
+const waitRow = w => `<button class="act-row" data-act="waitGo" data-id="${w.go}"><span style="font-size:22px">${w.icon}</span><div style="flex:1"><div>${w.text}</div>${w.sub ? `<div class="small muted">${w.sub}</div>` : ''}</div><span class="muted">›</span></button>`;
+function sheetWaiting(){
+  const w = waitingForMe();
+  openSheet('🔔 Waiting for you', w.length ? w.map(waitRow).join('') : empty("You're all caught up 🎉"));
 }
 
 /* ---------- counts for badges ---------- */
@@ -647,14 +666,16 @@ function render(){
   $('#fab').hidden = S.tab === 'chat' || (S.tab === 'lists' && S.listTab === 'requests' && !canSetJobs());
   if (S.tab === 'chat') afterChat();
 }
-function setBadge(tab, n){ const b = $(`.tab[data-id="${tab}"] .badge`); if (!b) return; b.hidden = !n; b.textContent = n > 9 ? '9+' : n; }
+function setBadge(tab, n){ if (tab === 'chat') { const w = waitingForMe().length, bb = $('#bell .badge'); if (bb) { bb.hidden = !w; bb.textContent = w > 9 ? '9+' : w; } }
+  const b = $(`.tab[data-id="${tab}"] .badge`); if (!b) return; b.hidden = !n; b.textContent = n > 9 ? '9+' : n; }
 
 function buildShell(){
   app.innerHTML = `
   <div id="shell">
     <header class="top">
       <div class="brand"><img src="icon.svg" alt="">Doughty HQ</div>
-      <button data-act="settings" aria-label="My settings">${av(S.me)}</button>
+      <span style="display:flex;align-items:center;gap:10px"><button id="bell" data-act="waiting" aria-label="Waiting for you" style="position:relative;font-size:24px;line-height:1;padding:4px">🔔<span class="badge" hidden style="left:auto;right:-6px;top:-4px"></span></button>
+      <button data-act="settings" aria-label="My settings">${av(S.me)}</button></span>
     </header>
     ${S.store.mode === 'demo' ? `<div class="demo">Demo mode: everything is saved on this phone only until Firebase is connected.</div>` : ''}
     <main id="main"></main>
@@ -752,17 +773,17 @@ const VIEWS = {
         <p>${ios ? 'In Safari tap <b>Share</b> (the square with the arrow), then <b>Add to Home Screen</b>.' : 'In Chrome tap <b>⋮</b> (top right), then <b>Add to Home screen</b> or <b>Install app</b>.'}</p></section>`;
     }
 
+    // waiting for me
+    const waits = waitingForMe();
+    if (waits.length) html += `<section class="card waitcard"><div class="card-h"><h2>🔔 Waiting for you (${waits.length})</h2>${waits.length > 4 ? '<button class="link" data-act="waiting">See all</button>' : ''}</div>${waits.slice(0, 4).map(waitRow).join('')}</section>`;
+
     // where's everyone
     html += section("Where's everyone", `<div class="who-grid">${PEOPLE.map(p => {
       const st = S.data.status.find(s => s.id === p.id), so = st && statusOf(st.state);
       const stale = !st || Date.now() - (st.updated || 0) > 18 * 3600e3;
       const line = so ? statusLine(st) : (p.id === me ? 'Tap to set' : 'Not set');
-      return `<button class="who ${stale ? 'stale' : ''}" data-act="status" data-id="${p.id}">${av(p.id)}<div><b>${esc(p.name)}</b><span>${esc(line)}</span></div></button>`;
+      return `<button class="who ${stale ? 'stale' : ''}" data-act="status" data-id="${p.id}">${av(p.id)}<div><b>${esc(P(p.id).name)}</b><span>${esc(line)}</span></div></button>`;
     }).join('')}</div>`);
-
-    // votes waiting for me
-    const needVote = openPolls().filter(x => !(S.me in (x.votes || {})));
-    if (needVote.length) html += `<div class="card-h" style="margin:16px 4px 8px"><h2>🗳️ Your vote's needed</h2><button class="link" data-act="goList" data-id="votes">All votes</button></div>` + needVote.slice(0, 3).map(pollCard).join('');
 
     // today / tomorrow
     const tEv = eventsOn(t), mEv = eventsOn(addDays(t,1));
@@ -894,7 +915,7 @@ const VIEWS = {
             <span class="muted small">${last ? esc((last.by === S.me ? 'You' : P(last.by).name) + ': ' + last.text).slice(0, 60) : c.id === 'family' ? 'Everyone' : 'Only ' + esc(c.members.map(m => m === S.me ? 'you' : P(m).name).join(', '))}</span></span>
             <span class="cr-r">${last ? `<span class="small muted">${ymd(new Date(last.createdAt)) === today() ? clock(last.createdAt) : niceDate(ymd(new Date(last.createdAt)))}</span>` : ''}${n ? `<span class="badge" style="position:static">${n}</span>` : ''}</span></button>`;
         }).join('')}</section>` +
-        section('Start a private chat', `<div class="chips">${others.map(p => `<button class="chip" data-act="startDm" data-id="${p.id}"><span style="color:${p.color}">●</span> ${esc(p.name)}</button>`).join('')}
+        section('Start a private chat', `<div class="chips">${others.map(p => `<button class="chip" data-act="startDm" data-id="${p.id}"><span style="color:${p.color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}
           <button class="chip" data-act="newGroup">👥 New group</button></div>
           <p class="muted small" style="margin:10px 0 0">Private chats and groups can only be seen by the people in them.</p>`);
     }
@@ -948,7 +969,7 @@ const LISTS = {
   work(){
     const mon = S.workWeek || mondayOf(today()), t = today();
     const only = S.workWho || 'all';
-    let html = `<div class="chips" style="margin-bottom:10px"><button class="chip ${only === 'all' ? 'on' : ''}" data-act="workWho" data-id="all">Everyone</button>${PEOPLE.map(p => `<button class="chip ${only === p.id ? 'on' : ''}" data-act="workWho" data-id="${p.id}"><span style="color:${p.color}">●</span> ${esc(p.name)}</button>`).join('')}</div>`;
+    let html = `<div class="chips" style="margin-bottom:10px"><button class="chip ${only === 'all' ? 'on' : ''}" data-act="workWho" data-id="all">Everyone</button>${PEOPLE.map(p => `<button class="chip ${only === p.id ? 'on' : ''}" data-act="workWho" data-id="${p.id}"><span style="color:${p.color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}</div>`;
     let days = '';
     for (let i = 0; i < 7; i++) {
       const ds = addDays(mon, i), sh = shiftsOn(ds).filter(x => only === 'all' || x.who === only);
@@ -996,7 +1017,7 @@ const LISTS = {
   },
   school(){
     const pid = S.ttPerson, tt = ttOf(pid);
-    let html = SCHOOL_KIDS.length < 2 ? `<div class="card-h" style="margin:4px 4px 12px"><h2 style="font-size:20px">🎒 ${esc(P(pid).name)}'s school</h2></div>` : `<div class="chips" style="margin-bottom:12px">${PEOPLE.filter(p => SCHOOL_KIDS.includes(p.id)).map(p => `<button class="chip ${p.id === pid ? 'on' : ''}" data-act="ttPerson" data-id="${p.id}"><span style="color:${p.color}">●</span> ${esc(p.name)}</button>`).join('')}</div>`;
+    let html = SCHOOL_KIDS.length < 2 ? `<div class="card-h" style="margin:4px 4px 12px"><h2 style="font-size:20px">🎒 ${esc(P(pid).name)}'s school</h2></div>` : `<div class="chips" style="margin-bottom:12px">${PEOPLE.filter(p => SCHOOL_KIDS.includes(p.id)).map(p => `<button class="chip ${p.id === pid ? 'on' : ''}" data-act="ttPerson" data-id="${p.id}"><span style="color:${p.color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}</div>`;
     if (!tt) return html + section(`${esc(P(pid).name)}'s timetable`,
       `<p class="muted" style="margin-top:0">No timetable yet. Take a photo of it and Doughty HQ will read it in for you, or type it in yourself.</p>
        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="ttPhoto">📷 Read from a photo</button><button class="btn" data-act="ttCreate">✏️ Type it in</button></div>`);
@@ -1045,7 +1066,7 @@ const LISTS = {
     // this week's scores
     const mon = mondayOf(t), score = Object.fromEntries(PEOPLE.map(p => [p.id, 0]));
     for (const c of S.data.chores) for (const [d, who] of Object.entries(c.doneLog || {})) if (d >= mon && d <= addDays(mon,6) && score[who] !== undefined) score[who]++;
-    let html = section("This week's chore stars ⭐", `<div class="score">${PEOPLE.map(p => `<div>${av(p.id,'sm')}<b>${score[p.id]}</b><span class="small muted">${esc(p.name)}</span></div>`).join('')}</div>`);
+    let html = section("This week's chore stars ⭐", `<div class="score">${PEOPLE.map(p => `<div>${av(p.id,'sm')}<b>${score[p.id]}</b><span class="small muted">${esc(P(p.id).name)}</span></div>`).join('')}</div>`);
     html += section('Today', due.length ? due.map(c => choreRow(c, t)).join('') : empty('No chores today.'));
     const all = [...S.data.chores].sort((a,b) => a.text.localeCompare(b.text));
     html += section('All chores', all.length ? all.map(c => `<button class="row" data-act="editChore" data-id="${c.id}"><span class="ev-main"><b>${esc(c.text)}</b>
@@ -1086,10 +1107,10 @@ function openSheet(title, body, onMount){
 function closeSheet(){ const el = $('#sheet'); if (el) { el.classList.remove('open'); el.innerHTML = ''; } }
 const personChips = (sel, withEveryone = true) =>
   `<div class="chips">${withEveryone ? `<button type="button" class="chip ${sel.length === PEOPLE.length ? 'on' : ''}" data-act="chipAll">Everyone</button>` : ''}
-  ${PEOPLE.map(p => `<button type="button" class="chip person ${sel.includes(p.id) ? 'on' : ''}" data-act="chip" data-id="${p.id}"><span style="color:${p.color}">●</span> ${esc(p.name)}</button>`).join('')}</div>`;
+  ${PEOPLE.map(p => `<button type="button" class="chip person ${sel.includes(p.id) ? 'on' : ''}" data-act="chip" data-id="${p.id}"><span style="color:${p.color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}</div>`;
 const pickedPeople = root => $$('.chip.person.on', root).map(c => c.dataset.id);
 const personSelect = (name, val, anyLabel = 'Anyone') =>
-  `<select name="${name}"><option value="anyone">${anyLabel}</option>${PEOPLE.map(p => `<option value="${p.id}" ${val === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
+  `<select name="${name}"><option value="anyone">${anyLabel}</option>${PEOPLE.map(p => `<option value="${p.id}" ${val === p.id ? 'selected' : ''}>${esc(P(p.id).name)}</option>`).join('')}</select>`;
 const val = (root, name) => $(`[name="${name}"]`, root)?.value.trim() ?? '';
 
 function sheetEvent(id, preset){
@@ -1496,7 +1517,7 @@ function sheetHomework(id){
     <div class="field"><label>What</label><input name="text" value="${esc(h.text || '')}" placeholder="e.g. Maths worksheet, sign trip letter, £5 for non-uniform"></div>
     <div class="two"><div class="field"><label>Subject (optional)</label><input name="subject" value="${esc(h.subject || '')}" placeholder="e.g. Science"></div>
       <div class="field"><label>Due</label><input type="date" name="due" value="${h.due || ''}"></div></div>
-    ${SCHOOL_KIDS.length > 1 ? `<div class="field"><label>For</label><select name="who">${PEOPLE.filter(p => SCHOOL_KIDS.includes(p.id)).map(p => `<option value="${p.id}" ${h.who === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>` : ''}
+    ${SCHOOL_KIDS.length > 1 ? `<div class="field"><label>For</label><select name="who">${PEOPLE.filter(p => SCHOOL_KIDS.includes(p.id)).map(p => `<option value="${p.id}" ${h.who === p.id ? 'selected' : ''}>${esc(P(p.id).name)}</option>`).join('')}</select></div>` : ''}
     <div class="sheet-acts">${id ? `<button class="btn danger" data-act="hwDelete" data-id="${id}">Delete</button>` : ''}<button class="btn primary" data-act="hwSave" data-id="${id || ''}">Save</button></div>`,
   r => { if (!id) $('[name="text"]', r).focus(); });
 }
@@ -1507,7 +1528,7 @@ function sheetShift(id, date){
   const v = x || { who: S.me, date: date || today(), start: '09:00', end: '17:00', repeat: 'none', notes: '', off: false };
   const mon = mondayOf(v.date), dow = (parse(v.date).getDay() + 6) % 7;
   openSheet(x ? 'Edit work hours' : 'Add work hours', `
-    <div class="field"><label>Who</label><select name="who">${PEOPLE.map(p => `<option value="${p.id}" ${v.who === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+    <div class="field"><label>Who</label><select name="who">${PEOPLE.map(p => `<option value="${p.id}" ${v.who === p.id ? 'selected' : ''}>${esc(P(p.id).name)}</option>`).join('')}</select></div>
     <div class="field"><label class="switch" style="color:var(--ink)"><input type="checkbox" name="off" ${v.off ? 'checked' : ''}> Day off / holiday from work</label></div>
     <div class="two times" ${v.off ? 'hidden' : ''}>
       <div class="field"><label>Start</label><input type="time" name="start" value="${v.start || ''}"></div>
@@ -1556,7 +1577,7 @@ function parseRota(text){
 }
 function sheetShiftPaste(){
   openSheet('📋 Paste work hours', `
-    <div class="field"><label>Whose hours</label><select name="who">${PEOPLE.map(p => `<option value="${p.id}" ${p.id === S.me ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+    <div class="field"><label>Whose hours</label><select name="who">${PEOPLE.map(p => `<option value="${p.id}" ${p.id === S.me ? 'selected' : ''}>${esc(P(p.id).name)}</option>`).join('')}</select></div>
     <div class="field"><label>Paste the message (one day per line)</label><textarea name="rota" rows="7" placeholder="Wednesday 2nd 15:00\nFriday 4th 11:00-19:00\nSaturday 5th off"></textarea></div>
     <div class="two"><div class="field"><label>Finish time (if not in the message)</label><input type="time" name="dfend"></div><div></div></div>
     <div id="rotaPrev" class="small muted">Copy the message (press and hold it, then Copy), paste it above, and check the dates below.</div>
@@ -1602,7 +1623,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v2.3</p>`);
+    <p class="muted small">Doughty HQ v2.4</p>`);
 }
 
 function sheetChangePin(){
@@ -1809,6 +1830,14 @@ const ACT = {
 
   hwAdd: () => sheetHomework(),
   whatsNew(){ closeSheet(); sheetActivity(); },
+  waiting(){ closeSheet(); sheetWaiting(); },
+  waitGo(id){
+    const [where, x] = id.split('|'); closeSheet();
+    if (where === 'chat') { S.chatId = x; return ACT.tab('chat'); }
+    if (where === 'school') return ACT.tab('school');
+    if (where === 'requests') S.reqFilter = 'open';
+    ACT.goList(where);
+  },
   actGo(id){
     const [col, rid] = id.split('|'), r = (S.data[col] || []).find(x => x.id === rid);
     closeSheet();
