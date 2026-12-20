@@ -1,7 +1,7 @@
 {
   "interactionModel": {
     "languageModel": {
-      "invocationName": "doughty h. q.",
+      "invocationName": "our house",
       "intents": [
         {
           "name": "AMAZON.CancelIntent",
