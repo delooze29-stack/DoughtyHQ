@@ -387,7 +387,7 @@ async function makeFirebaseStore(cfg){
   return {
     mode: 'live',
     watch(col, cb){
-      const fail = e => { console.warn(col, e); toast('Could not load ' + col + ' (' + (e.code || 'error') + ')'); };
+      const fail = e => { console.warn(col, e); (window.DHQ_ERRORS ??= {})[col] = e.code || e.message || 'error'; toast('Could not load ' + col + ' (' + (e.code || 'error') + ')'); };
       if (col === 'messages' || col === 'chats') {
         // private chats: only ask for what this person is allowed to see
         const me = (auth.currentUser?.email || '').split('@')[0];
@@ -1288,7 +1288,8 @@ function sheetSettings(){
         : `<button data-act="enableAlerts"><span class="ic">🔔</span>Turn on alerts</button>`}
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
-    <p class="muted small">Doughty HQ v1.0</p>`);
+    ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
+    <p class="muted small">Doughty HQ v1.1</p>`);
 }
 
 function sheetChangePin(){
@@ -1478,7 +1479,12 @@ const ACT = {
   ttDay(n){ S.ttKey = S.ttKey[0] + n; render(); },
   ttPhoto(){ pickPhoto('timetable'); },
   calPhoto(){ pickPhoto('calendar'); },
-  ttCreate: guard(async () => { S.ttKey = null; await S.store.put('timetable', S.ttPerson, { weeks: 1, weekAStart: mondayOf(today()), days: {}, notes: {}, updated: now() }); render(); }),
+  ttCreate: guard(async () => {
+    S.ttKey = null; const pid = S.ttPerson;
+    await S.store.put('timetable', pid, { weeks: 1, weekAStart: mondayOf(today()), days: {}, notes: {}, updated: now() });
+    render();
+    setTimeout(() => { if (!ttOf(pid)) toast('Saved, but the timetable isn\'t loading' + (window.DHQ_ERRORS?.timetable ? ' (' + window.DHQ_ERRORS.timetable + ')' : '') + '. Send Claude a screenshot.'); }, 3000);
+  }),
   ttAdd(){ sheetLesson(S.ttKey, -1); },
   ttEdit(id){ const [k, i] = id.split(':'); sheetLesson(k, +i); },
   ttNote: sheetTtNote,
