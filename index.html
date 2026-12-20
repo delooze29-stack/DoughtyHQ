@@ -65,6 +65,9 @@ main.chatpad{padding-bottom:calc(150px + var(--safe-b))}
 .jobnote{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border-left:5px solid var(--accent)}
 .waitcard{border-left:5px solid var(--bad)}
 .thumbs{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}.thumb{padding:7px 14px;border-radius:20px;border:2px solid var(--line,#ddd);background:var(--card,#fff);font-size:16px;color:inherit}.thumb.on{border-color:#1f9a6a;background:#e7f6ef}.thumb.on.down{border-color:var(--bad);background:#fdecec}
+.av-emo{font-size:1.15em;line-height:1}
+.swatch{width:42px;height:42px;border-radius:50%;border:3px solid transparent;margin:4px}.swatch.on{border-color:var(--ink,#111);box-shadow:0 0 0 2px #fff inset}
+.emo{font-size:26px;width:46px;height:46px;border-radius:12px;border:2px solid transparent;background:var(--card,#fff)}.emo.on{border-color:var(--accent)}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -289,13 +292,14 @@ const AI_MODELS = ['gemini-3.5-flash-lite', 'gemini-helium', 'gemini-4-hydrogen'
 const $  = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const P0 = id => PEOPLE.find(p => p.id === id) || { id, name: id ? id[0].toUpperCase()+id.slice(1) : 'Anyone', color:'#8892a0' };
+const P00 = id => PEOPLE.find(p => p.id === id) || { id, name: id ? id[0].toUpperCase()+id.slice(1) : 'Anyone', color:'#8892a0' };
+const P0 = id => { const p = P00(id), pr = typeof S !== 'undefined' && S.data?.profiles?.find(x => x.id === id); return pr ? { ...p, color: pr.color || p.color, emoji: pr.emoji || '' } : p; };
 // what each person sees the others called (only changes how names show on their own phone)
 const NICKNAMES = { jessica: { mathew: 'Daddy', natalie: 'Mummy' } };
 const P = id => { const p = P0(id), n = typeof S !== 'undefined' && S.me && NICKNAMES[S.me]?.[id]; return n ? { ...p, name: n } : p; };
 const JOB_SETTERS = ['mathew', 'natalie'];
 const canSetJobs = () => JOB_SETTERS.includes(S.me);
-const av = (id, cls='') => `<span class="av ${cls}" style="background:${P(id).color}">${esc(P(id).name[0])}</span>`;
+const av = (id, cls='') => { const p = P(id); return `<span class="av ${cls}" style="background:${P(p.id).color}">${p.emoji ? `<span class="av-emo">${p.emoji}</span>` : esc(p.name[0])}</span>`; };
 const pad = n => String(n).padStart(2,'0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
@@ -360,7 +364,7 @@ const SHOP_CATS = [
 ];
 const guessCat = t => { const s = t.toLowerCase(); for (const c of SHOP_CATS) if (c[2] && c[2].test(s)) return c[0]; return 'other'; };
 const NOTICE_COLOURS = ['#fff3b0','#ffd6e0','#cfe8ff','#d4f5dd','#eadcff','#ffe1c2'];
-const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls'];
+const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls','profiles'];
 
 /* =====================================================================
    DATA LAYER — same API for Firebase (live) and localStorage (demo)
@@ -761,6 +765,7 @@ function render(){
 
   // chrome
   $$('.tab').forEach(t => t.classList.toggle('on', t.dataset.id === S.tab));
+  { const hb = $('header [data-act="settings"]'), h = av(S.me); if (hb && hb.innerHTML !== h) hb.innerHTML = h; }
   setBadge('lists', reqsForMe().length);
   setBadge('chat', unreadChat());
   $('#composer').hidden = S.tab !== 'chat' || !S.chatId;
@@ -1031,7 +1036,7 @@ const VIEWS = {
             <span class="muted small">${last ? esc((last.by === S.me ? 'You' : P(last.by).name) + ': ' + last.text).slice(0, 60) : c.id === 'family' ? 'Everyone' : 'Only ' + esc(c.members.map(m => m === S.me ? 'you' : P(m).name).join(', '))}</span></span>
             <span class="cr-r">${last ? `<span class="small muted">${ymd(new Date(last.createdAt)) === today() ? clock(last.createdAt) : niceDate(ymd(new Date(last.createdAt)))}</span>` : ''}${n ? `<span class="badge" style="position:static">${n}</span>` : ''}</span></button>`;
         }).join('')}</section>` +
-        section('Start a private chat', `<div class="chips">${others.map(p => `<button class="chip" data-act="startDm" data-id="${p.id}"><span style="color:${p.color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}
+        section('Start a private chat', `<div class="chips">${others.map(p => `<button class="chip" data-act="startDm" data-id="${p.id}"><span style="color:${P(p.id).color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}
           <button class="chip" data-act="newGroup">👥 New group</button></div>
           <p class="muted small" style="margin:10px 0 0">Private chats and groups can only be seen by the people in them.</p>`);
     }
@@ -1085,7 +1090,7 @@ const LISTS = {
   work(){
     const mon = S.workWeek || mondayOf(today()), t = today();
     const only = S.workWho || 'all';
-    let html = `<div class="chips" style="margin-bottom:10px"><button class="chip ${only === 'all' ? 'on' : ''}" data-act="workWho" data-id="all">Everyone</button>${PEOPLE.map(p => `<button class="chip ${only === p.id ? 'on' : ''}" data-act="workWho" data-id="${p.id}"><span style="color:${p.color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}</div>`;
+    let html = `<div class="chips" style="margin-bottom:10px"><button class="chip ${only === 'all' ? 'on' : ''}" data-act="workWho" data-id="all">Everyone</button>${PEOPLE.map(p => `<button class="chip ${only === p.id ? 'on' : ''}" data-act="workWho" data-id="${p.id}"><span style="color:${P(p.id).color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}</div>`;
     let days = '';
     for (let i = 0; i < 7; i++) {
       const ds = addDays(mon, i), sh = shiftsOn(ds).filter(x => only === 'all' || x.who === only);
@@ -1133,7 +1138,7 @@ const LISTS = {
   },
   school(){
     const pid = S.ttPerson, tt = ttOf(pid);
-    let html = SCHOOL_KIDS.length < 2 ? `<div class="card-h" style="margin:4px 4px 12px"><h2 style="font-size:20px">🎒 ${esc(P(pid).name)}'s school</h2></div>` : `<div class="chips" style="margin-bottom:12px">${PEOPLE.filter(p => SCHOOL_KIDS.includes(p.id)).map(p => `<button class="chip ${p.id === pid ? 'on' : ''}" data-act="ttPerson" data-id="${p.id}"><span style="color:${p.color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}</div>`;
+    let html = SCHOOL_KIDS.length < 2 ? `<div class="card-h" style="margin:4px 4px 12px"><h2 style="font-size:20px">🎒 ${esc(P(pid).name)}'s school</h2></div>` : `<div class="chips" style="margin-bottom:12px">${PEOPLE.filter(p => SCHOOL_KIDS.includes(p.id)).map(p => `<button class="chip ${p.id === pid ? 'on' : ''}" data-act="ttPerson" data-id="${p.id}"><span style="color:${P(p.id).color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}</div>`;
     if (!tt) return html + section(`${esc(P(pid).name)}'s timetable`,
       `<p class="muted" style="margin-top:0">No timetable yet. Take a photo of it and Doughty HQ will read it in for you, or type it in yourself.</p>
        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="ttPhoto">📷 Read from a photo</button><button class="btn" data-act="ttCreate">✏️ Type it in</button></div>`);
@@ -1164,7 +1169,8 @@ const LISTS = {
   shopping(){
     const items = S.data.shopping;
     let html = `<div class="addbar"><input id="shopInput" data-keep="shop" placeholder="Add to the list…" enterkeyhint="done" autocomplete="off">
-      <button class="btn primary" data-act="shopAdd">Add</button></div>`;
+      <button class="btn primary" data-act="shopAdd">Add</button></div>
+      <button class="btn" style="width:100%;margin:0 0 12px;padding:12px" data-act="shopPhoto">📷 Add from a photo of a written list</button>`;
     if (!items.length) return html + section('List is empty', empty('Type something above and tap Add.'));
     for (const [cid, label] of SHOP_CATS) {
       const inCat = items.filter(i => (i.cat || 'other') === cid).sort((a,b) => (a.done?1:0) - (b.done?1:0) || a.createdAt - b.createdAt);
@@ -1223,7 +1229,7 @@ function openSheet(title, body, onMount){
 function closeSheet(){ const el = $('#sheet'); if (el) { el.classList.remove('open'); el.innerHTML = ''; } }
 const personChips = (sel, withEveryone = true) =>
   `<div class="chips">${withEveryone ? `<button type="button" class="chip ${sel.length === PEOPLE.length ? 'on' : ''}" data-act="chipAll">Everyone</button>` : ''}
-  ${PEOPLE.map(p => `<button type="button" class="chip person ${sel.includes(p.id) ? 'on' : ''}" data-act="chip" data-id="${p.id}"><span style="color:${p.color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}</div>`;
+  ${PEOPLE.map(p => `<button type="button" class="chip person ${sel.includes(p.id) ? 'on' : ''}" data-act="chip" data-id="${p.id}"><span style="color:${P(p.id).color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}</div>`;
 const pickedPeople = root => $$('.chip.person.on', root).map(c => c.dataset.id);
 const personSelect = (name, val, anyLabel = 'Anyone') =>
   `<select name="${name}"><option value="anyone">${anyLabel}</option>${PEOPLE.map(p => `<option value="${p.id}" ${val === p.id ? 'selected' : ''}>${esc(P(p.id).name)}</option>`).join('')}</select>`;
@@ -1475,7 +1481,7 @@ Rules:
 function pickPhoto(mode){
   if (S.store.mode !== 'live') { toast('Photo reading works once Firebase is connected'); return; }
   S.photoMode = mode;
-  openSheet(mode === 'calendar' ? 'Photo of a calendar' : 'Photo of a timetable', `<div class="menu-list">
+  openSheet(mode === 'calendar' ? 'Photo of a calendar' : mode === 'shopping' ? 'Photo of a shopping list' : 'Photo of a timetable', `<div class="menu-list">
     <button data-act="photoSource" data-id="camera"><span class="ic">📷</span>Take a photo</button>
     <button data-act="photoSource" data-id="gallery"><span class="ic">🖼️</span>Choose from gallery</button></div>
     <p class="small muted">Tip: get the whole page in, straight on, in good light.</p>`);
@@ -1527,17 +1533,32 @@ function aiErrorText(e){
 async function handlePhoto(file){
   const mode = S.photoMode;
   openSheet('Reading the photo…', `<div id="aiwait" style="text-align:center;padding:16px 0"><div class="spin"></div>
-    <p class="muted">Reading the ${mode === 'calendar' ? 'calendar' : 'timetable'}. This usually takes 10 to 30 seconds.</p></div>`);
+    <p class="muted">Reading the ${mode === 'calendar' ? 'calendar' : mode === 'shopping' ? 'shopping list' : 'timetable'}. This usually takes 10 to 30 seconds.</p></div>`);
   try {
     const img = await shrinkImage(file);
-    const data = await aiRead(img, mode === 'calendar' ? calPrompt() : TT_PROMPT);
+    const data = await aiRead(img, mode === 'calendar' ? calPrompt() : mode === 'shopping' ? SHOP_PROMPT : TT_PROMPT);
     if (!$('#aiwait')) return;   // closed while waiting
-    if (mode === 'calendar') reviewCalendar(data); else reviewTimetable(data);
+    if (mode === 'calendar') reviewCalendar(data); else if (mode === 'shopping') reviewShopping(data); else reviewTimetable(data);
   } catch (e) {
     console.error(e);
     if (!$('#aiwait')) return;
     openSheet("Couldn't read that photo", `<p>${esc(aiErrorText(e))}</p><div class="sheet-acts"><button class="btn primary" data-act="closeSheet">OK</button></div>`);
   }
+}
+const SHOP_PROMPT = `This is a photo of a handwritten (or printed) shopping list. Read it and return JSON only, in this shape:
+{"items":["milk","2 x bread","cheese for cheese board"]}
+- One entry per item, written the way it is on the list (keep quantities and notes like "2 x" or "big bag").
+- Leave out anything crossed out or scribbled over, and any title like "Shopping" or "Tesco".
+- Fix obvious spelling mistakes. If you can't fully read a word, make your best guess.`;
+function reviewShopping(data){
+  const items = [...new Set(((data && data.items) || []).map(x => String(x || '').trim()).filter(Boolean))].slice(0, 60);
+  if (!items.length) { openSheet('Nothing found', `<p>I couldn't find any items in that photo. Try again with the list filling the picture, in good light.</p><div class="sheet-acts"><button class="btn primary" data-act="closeSheet">OK</button></div>`); return; }
+  const onList = S.data.shopping.filter(x => !x.done).map(x => normTitle(x.text));
+  S.pendingShop = items;
+  openSheet(`Found ${items.length} item${items.length > 1 ? 's' : ''}`, `<p class="muted" style="margin-top:0">Untick anything you don't want. Tap a word to fix it.</p>
+    ${items.map((t, i) => { const dup = onList.includes(normTitle(t)); return `<div class="imp-row" data-i="${i}" style="display:flex;align-items:center;gap:8px;padding:6px 0">
+      <input type="checkbox" class="shop-on" ${dup ? '' : 'checked'} style="width:22px;height:22px"><input class="shop-txt" value="${esc(t)}" style="flex:1">${dup ? '<span class="small muted">already on</span>' : ''}</div>`; }).join('')}
+    <div class="sheet-acts"><button class="btn" data-act="closeSheet">Cancel</button><button class="btn primary" data-act="saveImportShop">Add to shopping</button></div>`);
 }
 function reviewTimetable(data){
   const days = {}; let count = 0;
@@ -1723,6 +1744,18 @@ function sheetNotify(){
   r => $$('[data-np]', r).forEach(c => c.addEventListener('change', () => { const o = notifyPrefs(); o[c.dataset.np] = c.checked; ls.set('dhq-notify-' + S.me, o); const id = ls.get('dhq-push-id'); if (id && S.pushOn) S.store.update('pushsubs', id, { prefs: o }).catch(() => {}); })));
 }
 
+const LOOK_COLOURS = ['#2f6fd6','#d6457a','#8a4fd6','#1f9a6a','#e0662b','#d9a400','#0e9aa7','#c0392b','#5d6d7e','#6b8e23','#ff69b4','#1b2a4a'];
+const LOOK_EMOJI = ['', '😎','🦄','🐶','🐱','🦊','🐼','🐸','⚽','🎱','🎮','🎸','🎧','🌸','🌈','⭐','🔥','🍕','🚗','👑','💜','🏆','🤖','👻'];
+function sheetLook(){
+  const me = P(S.me);
+  openSheet('🎨 My colour & badge', `
+    <div style="text-align:center;margin-bottom:10px" id="lookPrev">${av(S.me,'xl')}</div>
+    <div class="field"><label>Colour</label><div style="display:flex;flex-wrap:wrap">${LOOK_COLOURS.map(c => `<button type="button" class="swatch ${me.color === c ? 'on' : ''}" style="background:${c}" data-act="lookColour" data-id="${c}" aria-label="Colour"></button>`).join('')}</div></div>
+    <div class="field"><label>Badge</label><div style="display:flex;flex-wrap:wrap;gap:6px">${LOOK_EMOJI.map(e => `<button type="button" class="emo ${(me.emoji || '') === e ? 'on' : ''}" data-act="lookEmoji" data-id="${e}">${e || `<b style="font-size:18px">${esc(P00(S.me).name[0])}</b>`}</button>`).join('')}</div></div>
+    <p class="small muted">Everyone in the family sees your new colour and badge.</p>
+    <div class="sheet-acts"><button class="btn primary" data-act="lookSave">Save</button></div>`);
+}
+
 function sheetSettings(){
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
   openSheet('Settings', `
@@ -1732,6 +1765,7 @@ function sheetSettings(){
       <button data-act="myStatus"><span class="ic">📍</span>Update where I am</button>
       <button data-act="myBirthday"><span class="ic">🎂</span>${myBday() ? 'My birthday: ' + parse(myBday().date).getDate() + ' ' + MONTHS[parse(myBday().date).getMonth()] : 'Add my birthday'}</button>
       <button data-act="changePin"><span class="ic">🔑</span>Change my PIN</button>
+      <button data-act="myLook"><span class="ic">🎨</span>My colour & badge</button>
       <button data-act="whatsNew"><span class="ic">🕒</span>What's new (who added what)</button>
       ${perm === 'granted' || perm === 'default' ? `<button data-act="notifyPrefs"><span class="ic">🔔</span>What to alert me about</button>` : ''}
       ${perm === 'granted' && S.pushOn ? `<button data-act="testAlert"><span class="ic">✅</span>Alerts are on · send me a test</button>`
@@ -1742,7 +1776,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v2.8</p>`);
+    <p class="muted small">Doughty HQ v2.9</p>`);
 }
 
 function sheetChangePin(){
@@ -1957,6 +1991,13 @@ const ACT = {
   photoSource(src){ closeSheet(); const inp = $(src === 'camera' ? '#photoCam' : '#photoIn'); inp.value = ''; inp.click(); },
 
   hwAdd: () => sheetHomework(),
+  myLook(){ closeSheet(); sheetLook(); },
+  lookColour(c, el){ $$('.swatch', sheetRoot()).forEach(b => b.classList.toggle('on', b === el)); const a = $('#lookPrev .av', sheetRoot()); if (a) a.style.background = c; },
+  lookEmoji(e, el){ $$('.emo', sheetRoot()).forEach(b => b.classList.toggle('on', b === el)); const a = $('#lookPrev .av', sheetRoot()); if (a) a.innerHTML = e ? `<span class="av-emo">${e}</span>` : esc(P(S.me).name[0]); },
+  lookSave: guard(async () => {
+    const r = sheetRoot(), color = $('.swatch.on', r)?.dataset.id || P00(S.me).color, emoji = $('.emo.on', r)?.dataset.id || '';
+    closeSheet(); await S.store.put('profiles', S.me, { color, emoji, updated: now() }); toast('Saved');
+  }),
   hideAlertHint(){ ls.set('dhq-hide-alerthint', today()); render(); },
   whatsNew(){ closeSheet(); sheetActivity(); },
   waiting(){ closeSheet(); sheetWaiting(); },
@@ -2064,6 +2105,13 @@ const ACT = {
   ttDay(n){ S.ttKey = S.ttKey[0] + n; render(); },
   ttPhoto(){ pickPhoto('timetable'); },
   calPhoto(){ pickPhoto('calendar'); },
+  shopPhoto(){ pickPhoto('shopping'); },
+  saveImportShop: guard(async () => {
+    const r = sheetRoot(), rows = $$('.imp-row', r).filter(x => $('.shop-on', x).checked).map(x => $('.shop-txt', x).value.trim()).filter(Boolean);
+    closeSheet(); if (!rows.length) return;
+    for (const text of rows) await S.store.add('shopping', { text, cat: guessCat(text), done: false, by: S.me, createdAt: now() });
+    toast(`Added ${rows.length} to shopping`); ACT.goList('shopping');
+  }),
   ttCreate: guard(async () => {
     S.ttKey = null; const pid = S.ttPerson;
     await S.store.put('timetable', pid, { weeks: 1, weekAStart: mondayOf(today()), days: {}, notes: {}, updated: now() });
