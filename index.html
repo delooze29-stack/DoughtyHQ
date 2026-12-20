@@ -266,6 +266,7 @@ const PEOPLE = [
   { id:'jessica', name:'Jessica', role:'',    color:'#8a4fd6' },
   { id:'daniel',  name:'Daniel',  role:'',    color:'#1f9a6a' },
 ];
+const SCHOOL_KIDS = ['jessica'];          // who the School tab is for
 const EMAIL_DOMAIN = 'doughty-hq.app';   // must match firestore.rules
 // Google Gemini models used to read photos, best first. If one isn't available on the free plan, the next is tried.
 // Tested 20 Dec 2026 on this project's free plan: 3.5 Flash-Lite reads a calendar photo in ~2s;
@@ -441,7 +442,7 @@ const S = {
   store: null, me: null,
   tab: ls.get('dhq-tab', 'home'), listTab: ls.get('dhq-listtab', 'requests'), reqFilter: 'open',
   calMonth: today().slice(0,7) + '-01', calDay: today(),
-  chatId: null, ttPerson: ls.get('dhq-ttperson', 'jessica'), ttKey: null, photoMode: null, pendingTT: null, pendingCal: null,
+  chatId: null, ttPerson: SCHOOL_KIDS.includes(ls.get('dhq-ttperson')) ? ls.get('dhq-ttperson') : SCHOOL_KIDS[0], ttKey: null, photoMode: null, pendingTT: null, pendingCal: null,
   data: Object.fromEntries(COLS.map(c => [c, []])), loaded: {},
   login: null,
 };
@@ -874,7 +875,7 @@ const LISTS = {
   },
   school(){
     const pid = S.ttPerson, tt = ttOf(pid);
-    let html = `<div class="chips" style="margin-bottom:12px">${PEOPLE.map(p => `<button class="chip ${p.id === pid ? 'on' : ''}" data-act="ttPerson" data-id="${p.id}"><span style="color:${p.color}">●</span> ${esc(p.name)}</button>`).join('')}</div>`;
+    let html = SCHOOL_KIDS.length < 2 ? `<div class="card-h" style="margin:4px 4px 12px"><h2 style="font-size:20px">🎒 ${esc(P(pid).name)}'s school</h2></div>` : `<div class="chips" style="margin-bottom:12px">${PEOPLE.filter(p => SCHOOL_KIDS.includes(p.id)).map(p => `<button class="chip ${p.id === pid ? 'on' : ''}" data-act="ttPerson" data-id="${p.id}"><span style="color:${p.color}">●</span> ${esc(p.name)}</button>`).join('')}</div>`;
     if (!tt) return html + section(`${esc(P(pid).name)}'s timetable`,
       `<p class="muted" style="margin-top:0">No timetable yet. Take a photo of it and Doughty HQ will read it in for you, or type it in yourself.</p>
        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="ttPhoto">📷 Read from a photo</button><button class="btn" data-act="ttCreate">✏️ Type it in</button></div>`);
@@ -1372,7 +1373,7 @@ function sheetHomework(id){
     <div class="field"><label>What</label><input name="text" value="${esc(h.text || '')}" placeholder="e.g. Maths worksheet, sign trip letter, £5 for non-uniform"></div>
     <div class="two"><div class="field"><label>Subject (optional)</label><input name="subject" value="${esc(h.subject || '')}" placeholder="e.g. Science"></div>
       <div class="field"><label>Due</label><input type="date" name="due" value="${h.due || ''}"></div></div>
-    <div class="field"><label>For</label><select name="who">${PEOPLE.map(p => `<option value="${p.id}" ${h.who === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+    ${SCHOOL_KIDS.length > 1 ? `<div class="field"><label>For</label><select name="who">${PEOPLE.filter(p => SCHOOL_KIDS.includes(p.id)).map(p => `<option value="${p.id}" ${h.who === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>` : ''}
     <div class="sheet-acts">${id ? `<button class="btn danger" data-act="hwDelete" data-id="${id}">Delete</button>` : ''}<button class="btn primary" data-act="hwSave" data-id="${id || ''}">Save</button></div>`,
   r => { if (!id) $('[name="text"]', r).focus(); });
 }
@@ -1393,7 +1394,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v1.8</p>`);
+    <p class="muted small">Doughty HQ v1.9</p>`);
 }
 
 function sheetChangePin(){
