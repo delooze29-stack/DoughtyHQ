@@ -342,7 +342,7 @@ const SHOP_CATS = [
 ];
 const guessCat = t => { const s = t.toLowerCase(); for (const c of SHOP_CATS) if (c[2] && c[2].test(s)) return c[0]; return 'other'; };
 const NOTICE_COLOURS = ['#fff3b0','#ffd6e0','#cfe8ff','#d4f5dd','#eadcff','#ffe1c2'];
-const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info'];
+const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework'];
 
 /* =====================================================================
    DATA LAYER — same API for Firebase (live) and localStorage (demo)
@@ -536,10 +536,11 @@ const ICONS = {
   home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
   calendar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   board:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.5L18 8l-3.5 3 1 4.8L12 13.5 8.5 15.8l1-4.8L6 8l4.2-.5z"/><path d="M12 14v7"/></svg>',
+  school:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/><path d="M22 9v6"/></svg>',
   lists:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg>',
   chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
 };
-const TABS = [['home','Home'],['calendar','Calendar'],['board','Notices'],['lists','Jobs & lists'],['chat','Chat']];
+const TABS = [['home','Home'],['calendar','Calendar'],['school','School'],['lists','Lists'],['board','Notices'],['chat','Chat']];
 
 function render(){
   if (!S.me) { $('#shell')?.remove(); renderLogin(); return; }
@@ -656,6 +657,7 @@ function evRow(e, ds){
 }
 
 const VIEWS = {
+  school(){ return LISTS.school() + schoolExtras(); },
   home(){
     const t = today(), me = S.me, h = new Date().getHours();
     const greet = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
@@ -714,7 +716,8 @@ const VIEWS = {
       const when = d === t ? 'today' : d === addDays(t,1) ? 'tomorrow' : 'on ' + DAYS_LONG[parse(d).getDay()];
       html += section(`🎒 ${esc(P(tt.id).name)}'s lessons ${when}`,
         `<div class="lessons">${ls.map(l => `<span class="lesson" style="border-left-color:${subjColour(l.subject)}">${esc(l.subject)}</span>`).join('')}</div>` +
-        (tt.notes?.[key] ? `<div class="small" style="margin-top:10px">📝 ${esc(tt.notes[key])}</div>` : ''),
+        (tt.notes?.[key] ? `<div class="small" style="margin-top:10px">📝 ${esc(tt.notes[key])}</div>` : '') +
+        S.data.homework.filter(h => h.who === tt.id && !h.done && h.due && h.due <= addDays(d, 0)).map(h => `<div class="small" style="margin-top:6px">📚 ${esc(h.text)} ${dueChip('', h.due)}</div>`).join(''),
         `<button class="link" data-act="goSchool" data-id="${tt.id}">Timetable</button>`);
     }
 
@@ -778,7 +781,7 @@ const VIEWS = {
   },
 
   lists(){
-    const segs = [['requests','Jobs'],['shopping','Shopping'],['chores','Chores'],['meals','Meals'],['school','School'],['cars','Cars'],['info','Info']];
+    const segs = [['requests','Jobs'],['shopping','Shopping'],['chores','Chores'],['meals','Meals'],['cars','Cars'],['info','Info']];
     return `<div class="seg scroll">${segs.map(([id,l]) => `<button class="${S.listTab === id ? 'on' : ''}" data-act="goList" data-id="${id}">${l}</button>`).join('')}</div>` + LISTS[S.listTab]();
   },
 
@@ -1338,6 +1341,42 @@ function sheetMyBirthday(){
     <div class="sheet-acts">${b ? '<button class="btn danger" data-act="delMyBirthday">Remove</button>' : ''}<button class="btn primary" data-act="saveMyBirthday">Save</button></div>`);
 }
 
+/* ---------- school tab extras ---------- */
+function hwRow(h){
+  return `<div class="chore"><button class="check ${h.done ? 'on' : ''}" data-act="hwTick" data-id="${h.id}" aria-label="Done">${h.done ? '✓' : ''}</button>
+    <button class="name" style="text-align:left" data-act="hwEdit" data-id="${h.id}"><b ${h.done ? 'style="text-decoration:line-through;color:var(--muted)"' : ''}>${esc(h.text)}</b>
+    <span class="small muted">${h.subject ? esc(h.subject) + ' ' : ''}${h.due && !h.done ? dueChip('Due', h.due) : ''}</span></button></div>`;
+}
+function schoolExtras(){
+  const pid = S.ttPerson, t = today(), name = esc(P(pid).name);
+  const hw = S.data.homework.filter(h => h.who === pid);
+  const open = hw.filter(h => !h.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+  const done = hw.filter(h => h.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).slice(0, 5);
+  let html = section(`📚 ${name}'s homework & to-dos`,
+    (open.length ? open.map(hwRow).join('') : empty('Nothing due. Add homework, a letter to sign, money for a trip…')) +
+    (done.length ? `<div class="small muted" style="margin-top:10px;font-weight:700">Done</div>` + done.map(hwRow).join('') : ''),
+    `<button class="link" data-act="hwAdd">＋ Add</button>`);
+  const evs = [];
+  for (let i = 0; i < 60 && evs.length < 10; i++) { const ds = addDays(t, i); for (const e of eventsOn(ds)) if (e.type === 'school' && (!e.who?.length || e.who.includes(pid))) evs.push([e, ds]); }
+  html += section('🏫 Coming up at school', evs.length ? evs.map(([e, ds]) => `<div class="small muted" style="font-weight:700;margin-top:8px">${niceDate(ds)}</div>` + evRow(e, ds)).join('')
+    : empty("Trips, parents' evenings, INSET days and term dates. They also show in the calendar."), `<button class="link" data-act="schoolEvent">＋ Add</button>`);
+  const contacts = S.data.info.filter(i => i.cat === 'school').sort((a, b) => a.title.localeCompare(b.title));
+  html += section('📞 School contacts', contacts.length ? contacts.map(i => `<button class="row" data-act="infoView" data-id="${i.id}"><span class="ev-main"><b>${esc(i.title)}</b><span class="muted">${esc(String(i.value || '').split('\n')[0]).slice(0, 60)}</span></span><span class="muted">›</span></button>`).join('')
+    : empty("The school office number, teachers' emails, the uniform shop…"), `<button class="link" data-act="schoolInfo">＋ Add</button>`);
+  return html;
+}
+function sheetHomework(id){
+  const h = id ? S.data.homework.find(x => x.id === id) : { who: S.ttPerson };
+  if (id && !h) return;
+  openSheet(id ? 'Edit' : 'Add homework or a to-do', `
+    <div class="field"><label>What</label><input name="text" value="${esc(h.text || '')}" placeholder="e.g. Maths worksheet, sign trip letter, £5 for non-uniform"></div>
+    <div class="two"><div class="field"><label>Subject (optional)</label><input name="subject" value="${esc(h.subject || '')}" placeholder="e.g. Science"></div>
+      <div class="field"><label>Due</label><input type="date" name="due" value="${h.due || ''}"></div></div>
+    <div class="field"><label>For</label><select name="who">${PEOPLE.map(p => `<option value="${p.id}" ${h.who === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+    <div class="sheet-acts">${id ? `<button class="btn danger" data-act="hwDelete" data-id="${id}">Delete</button>` : ''}<button class="btn primary" data-act="hwSave" data-id="${id || ''}">Save</button></div>`,
+  r => { if (!id) $('[name="text"]', r).focus(); });
+}
+
 function sheetSettings(){
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
   openSheet('Settings', `
@@ -1354,7 +1393,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v1.7</p>`);
+    <p class="muted small">Doughty HQ v1.8</p>`);
 }
 
 function sheetChangePin(){
@@ -1394,6 +1433,7 @@ const ACT = {
   goList(id){ S.listTab = id; ls.set('dhq-listtab', id); if (S.tab !== 'lists') { S.tab = 'lists'; ls.set('dhq-tab','lists'); scrollTo(0,0); } render(); },
   fab(){
     if (S.tab === 'calendar') return sheetEvent();
+    if (S.tab === 'school') return sheetHomework();
     if (S.tab === 'board') return sheetNotice();
     if (S.tab === 'lists') {
       if (S.listTab === 'requests') return sheetRequest();
@@ -1552,8 +1592,21 @@ const ACT = {
 
   photoSource(src){ closeSheet(); const inp = $(src === 'camera' ? '#photoCam' : '#photoIn'); inp.value = ''; inp.click(); },
 
+  hwAdd: () => sheetHomework(),
+  hwEdit: id => sheetHomework(id),
+  hwSave: guard(async id => {
+    const r = sheetRoot(), text = val(r, 'text'); if (!text) { toast('What is it?'); return; }
+    const data = { text, subject: val(r, 'subject'), due: val(r, 'due'), who: val(r, 'who') || S.ttPerson };
+    closeSheet();
+    if (id) await S.store.update('homework', id, data); else await S.store.add('homework', { ...data, done: false, by: S.me, createdAt: now() });
+  }),
+  hwTick: guard(async id => { const h = S.data.homework.find(x => x.id === id); if (h) await S.store.update('homework', id, { done: !h.done, doneAt: !h.done ? now() : 0, doneBy: S.me }); }),
+  hwDelete: guard(async id => { if (!await ask('Delete this?')) return; closeSheet(); await S.store.remove('homework', id); }),
+  schoolEvent(){ sheetEvent(null, { type: 'school', who: [S.ttPerson], date: today(), allDay: true }); },
+  schoolInfo(){ sheetInfo(); const s2 = $('[name="cat"]', sheetRoot()); if (s2) s2.value = 'school'; },
+
   /* school timetables */
-  goSchool(id){ S.ttPerson = id; S.ttKey = null; ls.set('dhq-ttperson', id); ACT.goList('school'); },
+  goSchool(id){ S.ttPerson = id; S.ttKey = null; ls.set('dhq-ttperson', id); ACT.tab('school'); },
   ttPerson(id){ S.ttPerson = id; S.ttKey = null; ls.set('dhq-ttperson', id); render(); },
   ttWeek(w){ S.ttKey = w + S.ttKey[1]; render(); },
   ttDay(n){ S.ttKey = S.ttKey[0] + n; render(); },
@@ -1613,7 +1666,7 @@ const ACT = {
     await S.store.put('timetable', S.ttPerson, { weeks: p.weeks, weekAStart: thisweek === 'B' ? addDays(mon, -7) : mon, days: p.days, notes: old?.notes || {}, updated: now() });
     S.pendingTT = null; S.ttKey = null;
     toast('Timetable saved');
-    if (S.tab !== 'lists' || S.listTab !== 'school') ACT.goList('school');
+    if (S.tab !== 'school') ACT.tab('school');
   }),
   saveImportCal: guard(async () => {
     const list = S.pendingCal || [], picked = [];
