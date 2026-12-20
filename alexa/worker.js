@@ -5,6 +5,8 @@
 //    FIREBASE_API_KEY  (Text)    the apiKey from the app's Firebase config
 //    ALEXA_PASSWORD    (Secret)  password you gave alexa@doughty-hq.app in Firebase
 //    SKILL_ID          (Text)    your skill's ID, starts amzn1.ask.skill.
+//    VAPID_PRIVATE     (Secret)  key for sending phone alerts
+//  Settings → Triggers → Cron: 0 8 * * *   (morning cook reminder)
 // =====================================================================
 
 const PROJECT = 'doughty-hq';
@@ -292,8 +294,101 @@ async function handle(body, env) {
   }
 }
 
+
+// =====================================================================
+//  Push alerts (work even when Doughty HQ is closed)
+//  Needs one more Secret on the Worker:  VAPID_PRIVATE
+// =====================================================================
+const VAPID_PUBLIC = 'BH_LkQv5BuWhMdJIczN7QqgsCpdJUifo6lOM9xsQF6QZHBSVb2HrlIqsvsywzdpVROE0pSxyb8nF5cfEwCgxUmM';
+const VAPID_SUB = 'mailto:doughtyhq@example.com';
+const APP_ORIGIN = 'https://delooze29-stack.github.io';
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+const cat = (...a) => { const o = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+const enc = s => new TextEncoder().encode(s);
+
+let vapidKey = null;
+async function vapidJwt(env, aud) {
+  if (!vapidKey) {
+    const p = unb64u(VAPID_PUBLIC);
+    vapidKey = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: b64u(p.slice(1, 33)), y: b64u(p.slice(33, 65)), d: env.VAPID_PRIVATE.trim(), ext: true },
+      { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  }
+  const h = b64u(enc(JSON.stringify({ typ: 'JWT', alg: 'ES256' })));
+  const c = b64u(enc(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: VAPID_SUB })));
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, vapidKey, enc(h + '.' + c));
+  return h + '.' + c + '.' + b64u(sig);
+}
+async function hkdf(salt, ikm, info, bytes) {
+  const k = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, k, bytes * 8));
+}
+// RFC 8291 (aes128gcm) encryption of one message
+async function encryptPush(sub, text) {
+  const ua = unb64u(sub.keys.p256dh), auth = unb64u(sub.keys.auth);
+  const eph = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey('raw', eph.publicKey));
+  const uaKey = await crypto.subtle.importKey('raw', ua, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, eph.privateKey, 256));
+  const ikm = await hkdf(auth, shared, cat(enc('WebPush: info\0'), ua, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, enc('Content-Encoding: aes128gcm\0'), 16);
+  const nonce = await hkdf(salt, ikm, enc('Content-Encoding: nonce\0'), 12);
+  const key = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['encrypt']);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, key, cat(enc(text), new Uint8Array([2]))));
+  return cat(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([asPub.length]), asPub, ct);
+}
+async function sendPush(env, sub, payload) {
+  const url = new URL(sub.endpoint);
+  const body = await encryptPush(sub, JSON.stringify(payload));
+  const r = await fetch(sub.endpoint, { method: 'POST', body, headers: {
+    authorization: `vapid t=${await vapidJwt(env, url.origin)}, k=${VAPID_PUBLIC}`,
+    'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '86400', urgency: 'high' } });
+  return r.status;
+}
+async function listWith(tok, col) {
+  const r = await fetch(`${BASE}/${col}?pageSize=300`, { headers: { authorization: 'Bearer ' + tok } });
+  const j = await r.json(); if (!r.ok) throw new Error(col + ': ' + (j.error?.message || r.status));
+  return (j.documents || []).map(d => ({ id: d.name.split('/').pop(), ...fromFields(d.fields || {}) }));
+}
+// send a list of {to, kind, title, body, go} to everyone's phones
+async function deliver(env, tok, items) {
+  const subs = await listWith(tok, 'pushsubs');
+  let sent = 0; const dead = new Set();
+  await Promise.all(items.slice(0, 60).flatMap(it => subs.filter(s => s.who === it.to && s.sub?.endpoint && (s.prefs || {})[it.kind] !== false).map(async s => {
+    try { const st = await sendPush(env, s.sub, { title: it.title, body: it.body || '', go: it.go || '', tag: it.kind });
+      if (st === 404 || st === 410) dead.add(s.id); else if (st < 300) sent++; else console.log('push', st, s.sub.endpoint.slice(0, 40)); }
+    catch (e) { console.log('push error', e.message); }
+  })));
+  for (const id of dead) await fetch(`${BASE}/pushsubs/${id}`, { method: 'DELETE', headers: { authorization: 'Bearer ' + tok } }).catch(() => {});
+  return sent;
+}
+const CORS = { 'access-control-allow-origin': APP_ORIGIN, 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type, authorization' };
+async function handleNotify(request, env) {
+  if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
+  const tok = (request.headers.get('authorization') || '').replace(/^Bearer /, '');
+  const lr = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_API_KEY}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken: tok }) });
+  const lj = await lr.json().catch(() => ({}));
+  const me = String(lj.users?.[0]?.email || '').split('@')[0];
+  if (!lr.ok || !FAMILY.includes(me)) return new Response('Forbidden', { status: 403, headers: CORS });
+  const { items } = await request.json().catch(() => ({}));
+  const ok = (Array.isArray(items) ? items : []).filter(i => FAMILY.includes(i.to) && (i.to !== me || i.kind === 'test') && i.title).map(i => ({ to: i.to, kind: String(i.kind || ''), title: String(i.title).slice(0, 120), body: String(i.body || '').slice(0, 300), go: String(i.go || '').slice(0, 80) }));
+  const sent = ok.length ? await deliver(env, tok, ok) : 0;
+  return new Response(JSON.stringify({ sent }), { headers: { ...CORS, 'content-type': 'application/json' } });
+}
+// every morning: remind whoever is cooking tonight
+async function morning(env) {
+  const tok = await getToken(env), t = ukDate();
+  const meals = await listWith(tok, 'meals'), m = meals.find(x => x.id === t);
+  const cooks = m ? (m.cooks && m.cooks.length ? m.cooks : (m.cook && m.cook !== 'anyone' ? [m.cook] : [])) : [];
+  if (!cooks.length) return 0;
+  return deliver(env, tok, cooks.map(c => ({ to: c, kind: 'meals', title: "🍳 You're cooking tonight", body: m.dinner ? m.dinner + (cooks.length > 1 ? ' (with ' + cooks.filter(x => x !== c).map(name).join(' and ') + ')' : '') : "Tell everyone what's for tea", go: 'meal|' + t })));
+}
+
 export default {
+  async scheduled(event, env, ctx) { ctx.waitUntil(morning(env).catch(e => console.log('morning', e.message))); },
   async fetch(request, env) {
+    if (new URL(request.url).pathname === '/notify') return handleNotify(request, env).catch(e => new Response('Error: ' + e.message, { status: 500, headers: CORS }));
     if (request.method !== 'POST') return new Response('Doughty HQ Alexa skill is running.');
     let body;
     try { body = await request.json(); } catch { return new Response('Bad request', { status: 400 }); }

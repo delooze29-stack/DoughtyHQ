@@ -437,6 +437,7 @@ async function makeFirebaseStore(cfg){
     createPin: (u, p) => authMod.createUserWithEmailAndPassword(auth, email(u), pw(p)),
     changePin: p => authMod.updatePassword(auth.currentUser, pw(p)),
     put: (col, id, data) => fs.setDoc(fs.doc(db, col, id), data),
+    idToken: () => auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve(''),
     async aiModel(name){
       this._models ??= {};
       if (!this._models[name]) {
@@ -495,7 +496,7 @@ function alertNew(col, prev, rows){
   if (fresh.length > 3 && col !== 'messages') {
     const who = P(fresh[0].by).name, what = { events: 'the calendar', shopping: 'the shopping list', shifts: 'their work hours', homework: 'homework' }[col] || 'Doughty HQ';
     const t = `${who} added ${fresh.length} things to ${what}`;
-    if (document.hidden) notify(t, '', col); else toast(t);
+    if (document.hidden) { if (!S.pushOn) notify(t, '', col); } else toast(t);
     return;
   }
   for (const r of fresh) {
@@ -508,7 +509,7 @@ function alertNew(col, prev, rows){
     else if (col === 'homework') { title = `📚 New for ${P(r.who).name}`; body = r.text + (r.due ? ' · due ' + niceDate(r.due) : ''); }
     else if (col === 'shopping') { title = `🛒 ${P(r.by).name} added to shopping`; body = r.text; }
     else { title = `New notice from ${P(r.by).name}`; body = r.title || r.text; }
-    if (document.hidden) notify(title, body, col);
+    if (document.hidden) { if (!S.pushOn) notify(title, body, col); }
     else toast(`${title}: ${body}`.slice(0, 80));
   }
 }
@@ -519,7 +520,7 @@ function alertTea(prev, rows){
     const o = prev.find(x => x.id === m.id);
     if (o && o.dinner === m.dinner && JSON.stringify(cooksOf(o)) === JSON.stringify(cooksOf(m))) continue;
     const title = `🍽️ ${m.id === today() ? "Tonight's tea" : "Tomorrow's tea"}: ${m.dinner}`, body = `${cookLine(m) || P(m.by).name + ' planned it'}. Tap to 👍 or 👎`;
-    if (document.hidden) notify(title, body, 'meals'); else toast(title);
+    if (document.hidden) { if (!S.pushOn) notify(title, body, 'meals'); } else toast(title);
   }
 }
 // morning nudge for whoever is cooking (once a day, when the app is opened)
@@ -530,6 +531,72 @@ function cookNudge(){
   ls.set(k, t);
   const title = "🍳 You're cooking tonight", body = m.dinner ? m.dinner : "Tell everyone what's for tea";
   if (document.hidden) notify(title, body, 'cook'); else toast(`${title}${m.dinner ? ': ' + m.dinner : ". Tell everyone what's for tea"}`);
+}
+/* ---------- push alerts (arrive even when the app is closed) ---------- */
+const PUSH_KEY = 'BH_LkQv5BuWhMdJIczN7QqgsCpdJUifo6lOM9xsQF6QZHBSVb2HrlIqsvsywzdpVROE0pSxyb8nF5cfEwCgxUmM';
+const PUSH_URL = 'https://doughty-hq-alexa.delooze29.workers.dev/notify';
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const subId = async ep => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ep)))].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
+async function pushSetup(fromTap){
+  if (S.store.mode !== 'live' || !pushSupported() || Notification.permission !== 'granted') return false;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) { const k = Uint8Array.from(atob(PUSH_KEY.replace(/-/g, '+').replace(/_/g, '/') + '='), c => c.charCodeAt(0)); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k }); }
+    const j = sub.toJSON(), id = await subId(j.endpoint);
+    await S.store.put('pushsubs', id, { who: S.me, sub: { endpoint: j.endpoint, keys: j.keys }, prefs: notifyPrefs(), device: /iphone|ipad/i.test(navigator.userAgent) ? 'iPhone' : /android/i.test(navigator.userAgent) ? 'Android' : 'Computer', updated: now() });
+    ls.set('dhq-push-id', id); S.pushOn = true; return true;
+  } catch (e) { console.warn('push', e); if (fromTap) toast('Could not set up alerts (' + (e.name || e.message) + ')'); return false; }
+}
+async function pushOff(){ const id = ls.get('dhq-push-id'); if (id) { try { await S.store.remove('pushsubs', id); } catch {} localStorage.removeItem('dhq-push-id'); } S.pushOn = false; }
+// work out each person's alert, using the names they see (Daddy, Mummy...)
+function describe(col, r, viewer){
+  const saved = S.me; S.me = viewer;
+  try {
+    const n = id => P(id).name;
+    if (col === 'messages') { const c = !r.chat || r.chat === 'family' ? { id: 'family' } : (S.data.chats.find(x => x.id === r.chat) || dmChat(r.chat) || { id: r.chat });
+      return { title: `${n(r.by)} 💬${c.id === 'family' ? '' : c.dm || String(c.id).startsWith('dm_') ? ' (private)' : ' in ' + (c.name || 'group')}`, body: r.text, go: 'chat|' + (r.chat || 'family') }; }
+    if (col === 'requests') return { title: r.to === viewer ? `🙋 ${n(r.by)} has given you a job to do` : `🙋 ${n(r.by)} has a job for anyone`, body: r.text, go: 'requests|' };
+    if (col === 'notices') return { title: `📌 New notice from ${n(r.by)}`, body: r.title || r.text, go: 'board|' };
+    if (col === 'events') return { title: `📅 ${n(r.by)} added to the calendar`, body: `${r.title} · ${niceDate(r.date)}${r.allDay || !r.start ? '' : ' ' + time12(r.start)}`, go: 'cal|' + r.date };
+    if (col === 'polls') return { title: `🗳️ ${n(r.by)} wants a vote`, body: r.question, go: 'votes|' };
+    if (col === 'shifts') return { title: `💼 ${n(r.by)} added work`, body: `${r.who && r.who !== r.by ? n(r.who) + ': ' : ''}${shiftTxt(r)}`, go: 'work|' };
+    if (col === 'homework') return { title: `📚 New for ${n(r.who)}`, body: r.text + (r.due ? ' · due ' + niceDate(r.due) : ''), go: 'school|' };
+    if (col === 'shopping') return { title: `🛒 ${n(r.by)} added to shopping`, body: r.text, go: 'shopping|' };
+    if (col === 'meals') return { title: `🍽️ ${r.id === today() ? "Tonight's tea" : 'Tea ' + niceDate(r.id)}: ${r.dinner}`, body: `${cookLine(r) || n(r.by) + ' planned it'}. Tap to 👍 or 👎`, go: 'meal|' + r.id };
+  } finally { S.me = saved; }
+  return null;
+}
+function recipients(col, r){
+  const others = PEOPLE.map(p => p.id).filter(id => id !== S.me);
+  if (col === 'messages') return (r.members || ['all']).includes('all') ? others : others.filter(id => r.members.includes(id));
+  if (col === 'requests') return r.to === 'anyone' ? others : others.filter(id => id === r.to);
+  return others;
+}
+let pushQ = [], pushT = 0;
+function queuePush(col, r){
+  if (S.store.mode !== 'live' || !NOTIFY_KINDS.some(k => k[0] === col)) return;
+  pushQ.push({ col, r }); clearTimeout(pushT); pushT = setTimeout(flushPush, 1500);
+}
+async function flushPush(){
+  const q = pushQ; pushQ = []; if (!q.length) return;
+  const items = [], byCol = {};
+  for (const x of q) (byCol[x.col] ??= []).push(x.r);
+  for (const col in byCol) {
+    const rs = byCol[col];
+    for (const to of [...new Set(rs.flatMap(r => recipients(col, r)))]) {
+      const mine = rs.filter(r => recipients(col, r).includes(to));
+      if (mine.length > 3 && col !== 'messages') {
+        const me = S.me; S.me = to; const who = P(me).name; S.me = me;
+        items.push({ to, kind: col, title: `${who} added ${mine.length} things`, body: { events: 'to the calendar', shopping: 'to the shopping list', shifts: 'to work hours', homework: 'to homework' }[col] || '', go: col === 'events' ? 'cal|' + mine[0].date : col === 'shifts' ? 'work|' : '' });
+      } else for (const r of mine) { const d = describe(col, r, to); if (d) items.push({ to, kind: col, ...d }); }
+    }
+  }
+  if (!items.length) return;
+  try {
+    const tok = await S.store.idToken();
+    await fetch(PUSH_URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: JSON.stringify({ items }) });
+  } catch (e) { console.warn('push send', e); }
 }
 function notify(title, body, tag){
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
@@ -1637,8 +1704,8 @@ function sheetNotify(){
   openSheet('🔔 What to alert me about', `
     ${perm !== 'granted' ? `<p class="small" style="color:var(--bad)">Alerts aren't switched on for this phone yet.${perm === 'default' ? ` <button class="link" data-act="enableAlerts">Turn them on</button>` : ''}</p>` : ''}
     ${NOTIFY_KINDS.map(([k, l]) => `<label class="switch" style="color:var(--ink);display:flex;padding:9px 0;border-bottom:1px solid var(--line,#eee)"><input type="checkbox" data-np="${k}" ${pr[k] ? 'checked' : ''}> ${l}</label>`).join('')}
-    <p class="small muted" style="margin-top:10px">You only get alerts for things other people add, not your own. For now alerts come through while Doughty HQ is open or was used recently. Alerts with the app fully closed are coming in a later update.</p>`,
-  r => $$('[data-np]', r).forEach(c => c.addEventListener('change', () => { const o = notifyPrefs(); o[c.dataset.np] = c.checked; ls.set('dhq-notify-' + S.me, o); })));
+    <p class="small muted" style="margin-top:10px">You only get alerts for things other people add, not your own. ${S.pushOn ? '✅ This phone gets alerts even when Doughty HQ is closed.' : 'Tap <b>Turn on alerts</b> in Settings so they come through even when the app is closed.'}</p>`,
+  r => $$('[data-np]', r).forEach(c => c.addEventListener('change', () => { const o = notifyPrefs(); o[c.dataset.np] = c.checked; ls.set('dhq-notify-' + S.me, o); const id = ls.get('dhq-push-id'); if (id && S.pushOn) S.store.update('pushsubs', id, { prefs: o }).catch(() => {}); })));
 }
 
 function sheetSettings(){
@@ -1652,14 +1719,15 @@ function sheetSettings(){
       <button data-act="changePin"><span class="ic">🔑</span>Change my PIN</button>
       <button data-act="whatsNew"><span class="ic">🕒</span>What's new (who added what)</button>
       ${perm === 'granted' || perm === 'default' ? `<button data-act="notifyPrefs"><span class="ic">🔔</span>What to alert me about</button>` : ''}
-      ${perm === 'granted' ? `<button disabled><span class="ic">🔔</span>Alerts are on</button>`
+      ${perm === 'granted' && S.pushOn ? `<button data-act="testAlert"><span class="ic">✅</span>Alerts are on · send me a test</button>`
+        : perm === 'granted' ? `<button data-act="enableAlerts"><span class="ic">🔔</span>Turn on alerts when the app is closed</button>`
         : perm === 'unsupported' ? `<button disabled><span class="ic">🔕</span>${/iphone|ipad/i.test(navigator.userAgent) ? 'Add to Home Screen first to get alerts' : 'Alerts not supported in this browser'}</button>`
         : perm === 'denied' ? `<button disabled><span class="ic">🔕</span>Alerts blocked in phone settings</button>`
         : `<button data-act="enableAlerts"><span class="ic">🔔</span>Turn on alerts</button>`}
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v2.5</p>`);
+    <p class="muted small">Doughty HQ v2.6</p>`);
 }
 
 function sheetChangePin(){
@@ -1836,6 +1904,7 @@ const ACT = {
     const old = S.data.meals.find(x => x.id === ds), cooks = pickedPeople(r);
     await S.store.set('meals', ds, clean({ dinner, cooks, cook: cooks[0] || '', by: S.me, updated: now(), announce: $('[name="announce"]', r).checked,
       rate: old && old.dinner === dinner ? (old.rate || {}) : {} }));
+    if (dinner && $('[name="announce"]', r).checked && (!old || old.dinner !== dinner || JSON.stringify(cooksOf(old)) !== JSON.stringify(cooks))) queuePush('meals', { id: ds, dinner, cooks, by: S.me });
     if (ing) { const parts = ing.split(/\s*,\s*/).filter(Boolean); for (const text of parts) await S.store.add('shopping', { text, cat: guessCat(text), done: false, by: S.me, createdAt: now() }); toast(`Added ${parts.length} to the shopping list`); }
   }),
   teaAsk(ds){ closeSheet(); sheetPoll(ds === today() ? 'What shall we have for tea tonight?' : `What shall we have for tea on ${longDate(ds)}?`, ''); },
@@ -1880,6 +1949,10 @@ const ACT = {
     if (where === 'chat') { S.chatId = x; return ACT.tab('chat'); }
     if (where === 'school') return ACT.tab('school');
     if (where === 'meal') return sheetMeal(x);
+    if (where === 'board') return ACT.tab('board');
+    if (where === 'home') return ACT.tab('home');
+    if (where === 'shopping' || where === 'work') return ACT.goList(where);
+    if (where === 'cal') { if (x) { S.calDay = x; S.calMonth = x.slice(0, 7) + '-01'; } return ACT.tab('calendar'); }
     if (where === 'requests') S.reqFilter = 'open';
     ACT.goList(where);
   },
@@ -2140,8 +2213,20 @@ const ACT = {
     try { await S.store.changePin(a); closeSheet(); toast('PIN changed'); }
     catch (e) { if (e.code === 'auth/requires-recent-login') toast('For safety, sign out and back in, then change it'); else throw e; }
   }),
-  async enableAlerts(){ try { const p = await Notification.requestPermission(); toast(p === 'granted' ? 'Alerts on 🔔' : 'Alerts not allowed'); } catch {} closeSheet(); },
-  signOut: guard(async () => { if (!await ask('Sign out of Doughty HQ?')) return; closeSheet(); await S.store.signOut(); }),
+  enableAlerts: async () => {
+    if (!pushSupported()) { toast(/iphone|ipad/i.test(navigator.userAgent) ? 'Add Doughty HQ to your Home Screen first, then open it from there' : 'Alerts not supported here'); return; }
+    let p = Notification.permission;
+    try { if (p === 'default') p = await Notification.requestPermission(); } catch {}
+    if (p !== 'granted') { toast('Alerts not allowed. Check the phone settings for Doughty HQ'); return; }
+    if (await pushSetup(true)) { toast('Alerts on 🔔'); closeSheet(); }
+  },
+  testAlert: guard(async () => {
+    const tok = await S.store.idToken();
+    const r = await fetch(PUSH_URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: JSON.stringify({ items: [{ to: S.me, kind: 'test', title: '🔔 Test from Doughty HQ', body: 'Alerts are working on this phone', go: 'home|' }] }) });
+    const j = await r.json().catch(() => ({}));
+    toast(r.ok ? (j.sent ? 'Sent! Close the app and it should pop up' : 'Sent, but no phone of yours is signed up yet') : 'Alert server said ' + r.status);
+  }),
+  signOut: guard(async () => { if (!await ask('Sign out of Doughty HQ?')) return; closeSheet(); await pushOff(); await S.store.signOut(); }),
 };
 
 /* ---------- one listener for every button ---------- */
@@ -2173,15 +2258,20 @@ setInterval(() => { if (S.me && !$('#sheet.open')) scheduleRender(); }, 5 * 60e3
     app.innerHTML = `<div class="login"><img src="icon.svg" class="login-logo" alt=""><h1>Doughty HQ</h1><p>Couldn't connect. Check your internet and try again.</p><button class="btn primary" onclick="location.reload()">Try again</button></div>`;
     return;
   }
+  { const add0 = S.store.add.bind(S.store); S.store.add = async (col, data) => { const id = await add0(col, data); try { queuePush(col, { ...data, id }); } catch {} return id; }; }
   S.store.onAuth(user => {
     if (user && !PEOPLE.some(p => p.id === user)) { S.store.signOut(); user = null; }
     if (user === S.me && (user || app.innerHTML)) return;
     S.me = user;
     closeSheet();
-    if (user) { startWatching(); if (S.store.migrate && !ls.get('dhq-mig1')) S.store.migrate().then(() => ls.set('dhq-mig1', true)); } else { stopWatching(); S.login = null; S.chatId = null; }
+    if (user) { startWatching(); pushSetup(false);
+      const g = decodeURIComponent((location.hash.match(/go=([^&]+)/) || [])[1] || ''); if (g) { history.replaceState(null, '', location.pathname); setTimeout(() => ACT.waitGo(g), 600); } if (S.store.migrate && !ls.get('dhq-mig1')) S.store.migrate().then(() => ls.set('dhq-mig1', true)); } else { stopWatching(); S.login = null; S.chatId = null; }
     render();
   });
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.addEventListener('message', e => { if (e.data?.go && S.me) ACT.waitGo(e.data.go); });
+  }
 })();
 </script>
 </body>

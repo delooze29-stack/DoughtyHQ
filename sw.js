@@ -1,5 +1,5 @@
 // Doughty HQ service worker: makes the app open fast and work offline.
-const CACHE = 'dhq-v22';
+const CACHE = 'dhq-v23';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
@@ -29,10 +29,19 @@ self.addEventListener('fetch', e => {
   e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
 });
 
+// alerts sent from the Doughty HQ server (arrive even when the app is closed)
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch { d = { title: 'Doughty HQ', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Doughty HQ', { body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: (d.tag || 'dhq') + '-' + Date.now(), data: { go: d.go || '' } }));
+});
+
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  const go = e.notification.data?.go || '';
   e.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-      .then(cs => cs.length ? cs[0].focus() : self.clients.openWindow('./'))
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+      if (cs.length) { cs[0].postMessage({ go }); return cs[0].focus(); }
+      return self.clients.openWindow('./' + (go ? '#go=' + encodeURIComponent(go) : ''));
+    })
   );
 });
