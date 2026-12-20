@@ -62,6 +62,7 @@ main.chatpad{padding-bottom:calc(150px + var(--safe-b))}
 .wkday{padding:6px 0;border-bottom:1px solid var(--line, #eee)}.wkday:last-child{border-bottom:0}
 .wkday.today>.wkd{color:var(--accent)}
 .wkd{font-weight:700;font-size:14px;margin:4px 0;display:flex;justify-content:space-between;align-items:center}
+.jobnote{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border-left:5px solid var(--accent)}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -286,7 +287,12 @@ const AI_MODELS = ['gemini-3.5-flash-lite', 'gemini-helium', 'gemini-4-hydrogen'
 const $  = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const P = id => PEOPLE.find(p => p.id === id) || { id, name: id ? id[0].toUpperCase()+id.slice(1) : 'Anyone', color:'#8892a0' };
+const P0 = id => PEOPLE.find(p => p.id === id) || { id, name: id ? id[0].toUpperCase()+id.slice(1) : 'Anyone', color:'#8892a0' };
+// what each person sees the others called (only changes how names show on their own phone)
+const NICKNAMES = { jessica: { mathew: 'Daddy', natalie: 'Mummy' } };
+const P = id => { const p = P0(id), n = typeof S !== 'undefined' && S.me && NICKNAMES[S.me]?.[id]; return n ? { ...p, name: n } : p; };
+const JOB_SETTERS = ['mathew', 'natalie'];
+const canSetJobs = () => JOB_SETTERS.includes(S.me);
 const av = (id, cls='') => `<span class="av ${cls}" style="background:${P(id).color}">${esc(P(id).name[0])}</span>`;
 const pad = n => String(n).padStart(2,'0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -492,7 +498,7 @@ function alertNew(col, prev, rows){
   for (const r of fresh) {
     let title, body;
     if (col === 'messages') { const c = getChat(chatOf(r)); if (!c) continue; title = `${P(r.by).name} 💬${c.id === 'family' ? '' : c.dm ? ' (private)' : ' in ' + chatName(c)}`; body = r.text; if (S.tab === 'chat' && S.chatId === c.id && !document.hidden) continue; }
-    else if (col === 'requests') { if (r.to !== 'anyone' && r.to !== S.me) continue; title = `${P(r.by).name} asked`; body = r.text; }
+    else if (col === 'requests') { if (r.to !== 'anyone' && r.to !== S.me) continue; title = r.to === S.me ? `🙋 ${P(r.by).name} has given you a job to do` : `🙋 ${P(r.by).name} has a job for anyone`; body = r.text; }
     else if (col === 'events') { title = `${P(r.by).name} added to the calendar`; body = `${r.title} · ${niceDate(r.date)}${r.allDay || !r.start ? '' : ' ' + time12(r.start)}`; }
     else if (col === 'polls') { title = `🗳️ ${P(r.by).name} wants a vote`; body = r.question; }
     else if (col === 'shifts') { title = `💼 ${P(r.by).name} added work`; body = `${r.who && r.who !== r.by ? P(r.who).name + ': ' : ''}${shiftTxt(r)}`; }
@@ -638,7 +644,7 @@ function render(){
   setBadge('lists', reqsForMe().length);
   setBadge('chat', unreadChat());
   $('#composer').hidden = S.tab !== 'chat' || !S.chatId;
-  $('#fab').hidden = S.tab === 'chat';
+  $('#fab').hidden = S.tab === 'chat' || (S.tab === 'lists' && S.listTab === 'requests' && !canSetJobs());
   if (S.tab === 'chat') afterChat();
 }
 function setBadge(tab, n){ const b = $(`.tab[data-id="${tab}"] .badge`); if (!b) return; b.hidden = !n; b.textContent = n > 9 ? '9+' : n; }
@@ -719,6 +725,7 @@ const section = (title, inner, link) => `<section class="card"><div class="card-
 const empty = t => `<div class="empty">${t}</div>`;
 const miniAvs = ids => `<span class="avs">${(ids||[]).map(id => av(id,'sm')).join('')}</span>`;
 
+const evTitle = e => e.bdayOf ? `${P(e.bdayOf).name}'s birthday` : e.title;
 function evRow(e, ds){
   const everyone = !e.who || !e.who.length || e.who.length === PEOPLE.length;
   const timeTxt = e.allDay ? 'All day' : `${time12(e.start)}${e.end ? '<br><span style="font-weight:500">' + time12(e.end) + '</span>' : ''}`;
@@ -726,7 +733,7 @@ function evRow(e, ds){
   if (e.type === 'birthday' && e.repeat === 'yearly' && e.year) { const age = parse(ds).getFullYear() - Number(e.year); if (age > 0 && age < 120) extra = ` (${age})`; }
   return `<button class="row" data-act="editEvent" data-id="${e.id}">
     <span class="ev-time">${timeTxt}</span><span class="ev-bar" style="background:${evColour(e)}"></span>
-    <span class="ev-main"><b>${evIcon(e.type)} ${esc(e.title)}${extra}</b>
+    <span class="ev-main"><b>${evIcon(e.type)} ${esc(evTitle(e))}${extra}</b>
       <span class="muted">${everyone ? 'Everyone' : miniAvs(e.who)}${e.notes ? ' · ' + esc(e.notes) : ''}${e.repeat && e.repeat !== 'none' ? ' · 🔁' : ''}</span></span>
   </button>`;
 }
@@ -773,7 +780,7 @@ const VIEWS = {
     if (bdays.length) html += section('🎂 Birthdays coming up', bdays.map(({ e, i, ds }) => {
       const age = e.year ? parse(ds).getFullYear() - Number(e.year) : 0;
       return `<button class="row" data-act="editEvent" data-id="${e.id}"><span style="font-size:24px">${i === 0 ? '🎉' : '🎂'}</span>
-        <span class="ev-main"><b>${esc(e.title)}</b><span class="muted">${i === 0 ? "It's today!" : niceDate(ds)}${age > 0 && age < 120 ? ' · turning ' + age : ''}</span></span>
+        <span class="ev-main"><b>${esc(evTitle(e))}</b><span class="muted">${i === 0 ? "It's today!" : niceDate(ds)}${age > 0 && age < 120 ? ' · turning ' + age : ''}</span></span>
         <span class="due ${i === 0 ? 'bad' : i <= 7 ? 'warn' : 'soon'}">${i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : i + ' days'}</span></button>`;
     }).join(''), `<button class="link" data-act="addBirthday">＋ Add</button>`);
 
@@ -805,7 +812,7 @@ const VIEWS = {
     // jobs for me
     const mine = reqsForMe();
     const myDoing = S.data.requests.filter(r => r.status === 'doing' && r.claimedBy === me);
-    if (mine.length || myDoing.length) html += section('Jobs for you', [...myDoing, ...mine].slice(0,5).map(reqCard).join(''), `<button class="link" data-act="goList" data-id="requests">All jobs</button>`);
+    if (mine.length || myDoing.length) html += section(mine.some(r => r.to === me) ? '🙋 Jobs you\'ve been given' : 'Jobs for you', [...myDoing, ...mine].slice(0,5).map(reqCard).join(''), `<button class="link" data-act="goList" data-id="requests">All jobs</button>`);
 
     // chores today
     const ch = S.data.chores.filter(c => choreDue(c, t) && (choreWho(c, t) === me || choreWho(c, t) === 'anyone'));
@@ -862,7 +869,10 @@ const VIEWS = {
 
   board(){
     const ns = activeNotices();
+    const jobs = S.data.requests.filter(r => r.status !== 'done' && r.to === S.me && r.by !== S.me).sort((a, b) => b.createdAt - a.createdAt);
     return `<div class="card-h" style="margin:4px 4px 12px"><h2 style="font-size:20px">Notice board</h2></div>` +
+      jobs.map(r => `<button class="card jobnote" data-act="goList" data-id="requests">${av(r.by)}<span style="flex:1"><b>🙋 ${esc(P(r.by).name)} has given you a job to do</b>
+        <div>${esc(r.text)}</div><div class="small muted">${stamp(r.createdAt)}${r.due ? ' · by ' + niceDate(r.due) : ''}${r.status === 'doing' ? " · you're on it" : ''}</div></span></button>`).join('') +
       (ns.length ? ns.map(noticeCard).join('') : section('No notices', empty('Pin up reminders like "Bins out Tuesday" or "Plumber Thursday 10am". Tap ＋.')));
   },
 
@@ -1011,7 +1021,7 @@ const LISTS = {
     const rs = S.data.requests.filter(r => f === 'done' ? r.status === 'done' : r.status !== 'done')
       .sort((a,b) => f === 'done' ? (b.doneAt||0) - (a.doneAt||0) : (b.urgent?1:0) - (a.urgent?1:0) || (a.due || '9').localeCompare(b.due || '9') || b.createdAt - a.createdAt);
     return `<div class="seg sm"><button class="${f === 'open' ? 'on' : ''}" data-act="reqFilter" data-id="open">To do</button><button class="${f === 'done' ? 'on' : ''}" data-act="reqFilter" data-id="done">Done</button></div>` +
-      (rs.length ? rs.map(reqCard).join('') : section(f === 'done' ? 'Nothing done yet' : 'No jobs', empty(f === 'done' ? '' : 'Need something doing? Tap ＋ to ask the family.')));
+      (rs.length ? rs.map(reqCard).join('') : section(f === 'done' ? 'Nothing done yet' : 'No jobs', empty(f === 'done' ? '' : canSetJobs() ? 'Need something doing? Tap ＋ to give someone a job.' : 'No jobs for now 🎉')));
   },
   shopping(){
     const items = S.data.shopping;
@@ -1130,6 +1140,7 @@ function sheetNotice(id){
 }
 
 function sheetRequest(){
+  if (!canSetJobs()) { toast('Only Mum and Dad can set jobs'); return; }
   openSheet('Ask the family', `
     <div class="field"><label>What do you need?</label><textarea name="text" rows="3" placeholder="e.g. Can someone pick up milk on the way home?"></textarea></div>
     <div class="two">
@@ -1172,7 +1183,7 @@ function sheetStatus(id){
       <b style="font-size:18px">${so ? esc(statusLine({ ...st, back: '' })) : 'No status set'}</b>
       ${st?.back ? `<div>Back about ${time12(st.back)}</div>` : ''}
       ${st?.updated ? `<div class="muted small">Updated ${ago(st.updated)}</div>` : ''}</div></div>
-      <div class="sheet-acts"><button class="btn" data-act="askPerson" data-id="${id}">Ask ${esc(P(id).name)} to do something</button></div>`);
+      ${canSetJobs() && id !== S.me ? `<div class="sheet-acts"><button class="btn" data-act="askPerson" data-id="${id}">Give ${esc(P(id).name)} a job</button></div>` : ''}`);
     return;
   }
   openSheet("Where are you?", `
@@ -1545,7 +1556,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v2.0</p>`);
+    <p class="muted small">Doughty HQ v2.1</p>`);
 }
 
 function sheetChangePin(){
@@ -1559,7 +1570,7 @@ function sheetChangePin(){
 function sheetQuickAdd(){
   openSheet('Add…', `<div class="menu-list">
     <button data-act="qa" data-id="event"><span class="ic">📅</span>Calendar event</button>
-    <button data-act="qa" data-id="request"><span class="ic">🙋</span>Ask someone to do something</button>
+    ${canSetJobs() ? `<button data-act="qa" data-id="request"><span class="ic">🙋</span>Give someone a job</button>` : ''}
     <button data-act="qa" data-id="notice"><span class="ic">📌</span>Notice</button>
     <button data-act="qa" data-id="shopping"><span class="ic">🛒</span>Shopping item</button>
     <button data-act="qa" data-id="meal"><span class="ic">🍽️</span>Plan tonight's tea</button>
@@ -1590,7 +1601,7 @@ const ACT = {
     if (S.tab === 'school') return sheetHomework();
     if (S.tab === 'board') return sheetNotice();
     if (S.tab === 'lists') {
-      if (S.listTab === 'requests') return sheetRequest();
+      if (S.listTab === 'requests') return canSetJobs() ? sheetRequest() : toast('Only Mum and Dad can set jobs');
       if (S.listTab === 'chores') return sheetChore();
       if (S.listTab === 'meals') return sheetMeal(today());
       if (S.listTab === 'school') return ttOf(S.ttPerson) ? ACT.ttAdd() : ACT.ttPhoto();
