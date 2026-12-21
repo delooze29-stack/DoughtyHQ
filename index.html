@@ -529,8 +529,8 @@ function scheduleRender(){ if (rq) return; rq = requestAnimationFrame(() => { rq
 
 /* ---------- alerts for new things while the app is open in the background ---------- */
 const NOTIFY_KINDS = [['messages','💬 Chat messages'],['requests','🙋 Jobs asked of me'],['notices','📌 New notices'],['events','📅 New things in the calendar'],
-  ['polls','🗳️ New family votes'],['delreqs','🗑️ Requests to delete things'],['comments','💬 Comments on jobs & chores'],['meals',"🍽️ What's for tea"],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
-const notifyPrefs = () => ({ delreqs: true, comments: true, meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
+  ['polls','🗳️ New family votes'],['delreqs','🗑️ Requests to delete things'],['comments','💬 Comments on jobs, chores & calendar'],['rsvp',"✅ Replies to things I've arranged"],['meals',"🍽️ What's for tea"],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
+const notifyPrefs = () => ({ rsvp: true, delreqs: true, comments: true, meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
 const shiftTxt = r => `${niceDate(r.date)}${r.off ? ' · day off' : ' · ' + time12(r.start) + (r.end ? '–' + time12(r.end) : '')}`;
 function alertNew(col, prev, rows){
   if (!NOTIFY_KINDS.some(k => k[0] === col) || !notifyPrefs()[col] || (col === 'delreqs' && !canSetJobs())) return;
@@ -609,7 +609,8 @@ function describe(col, r, viewer){
     if (col === 'homework') return { title: `📚 New for ${n(r.who)}`, body: r.text + (r.due ? ' · due ' + niceDate(r.due) : ''), go: 'school|' };
     if (col === 'shopping') return { title: `🛒 ${n(r.by)} added to shopping`, body: r.text, go: 'shopping|' };
     if (col === 'delreqs') return { title: `🗑️ ${n(r.by)} asks to delete ${COL_NAME[r.col] || 'something'}`, body: r.label || '', go: 'delreq|' + r.id };
-    if (col === 'comments') return { title: `💬 ${n(r.by)} commented on "${String(r.on).slice(0, 40)}"`, body: r.text, go: r.where + '|' };
+    if (col === 'comments') return { title: `💬 ${n(r.by)} commented on "${String(r.on).slice(0, 40)}"`, body: r.text, go: r.go || r.where + '|' };
+    if (col === 'rsvp') { const w = RSVP.find(x => x[0] === r.v); return { title: `${w[1]} ${n(r.by)}: ${w[2].replace("I'm", 'is')}`, body: `${r.on} · ${niceDate(r.date)}`, go: 'cal|' + r.date }; }
     if (col === 'meals') return { title: `🍽️ ${r.id === today() ? "Tonight's tea" : 'Tea ' + niceDate(r.id)}: ${r.dinner}`, body: `${cookLine(r) || n(r.by) + ' planned it'}. Tap to 👍 or 👎`, go: 'meal|' + r.id };
   } finally { S.me = saved; }
   return null;
@@ -619,6 +620,7 @@ function recipients(col, r){
   if (col === 'messages') return (r.members || ['all']).includes('all') ? others : others.filter(id => r.members.includes(id));
   if (col === 'requests') return r.to === 'anyone' ? others : others.filter(id => id === r.to);
   if (col === 'delreqs') return others.filter(id => JOB_SETTERS.includes(id));
+  if (col === 'rsvp') return others.filter(id => id === r.owner);
   return others;
 }
 let pushQ = [], pushT = 0;
@@ -926,6 +928,18 @@ document.addEventListener('visibilitychange', () => { if (S.me) heartbeat(docume
 addEventListener('pagehide', () => { if (S.me) heartbeat(true); });
 const inCountdown = e => e.countdown === true || (e.countdown !== false && ['holiday','party'].includes(e.type));
 const evTitle = e => e.bdayOf ? `${P(e.bdayOf).name}'s birthday` : e.title;
+const RSVP = [['yes', '✅', "I'm coming"], ['maybe', '🤔', 'Maybe'], ['no', '❌', "Can't make it"]];
+function rsvpLine(e){
+  const r = e.rsvp || {}, c = k => Object.values(r).filter(v => v === k).length, n = (e.comments || []).length;
+  const bits = [c('yes') && `✅ ${c('yes')}`, c('maybe') && `🤔 ${c('maybe')}`, c('no') && `❌ ${c('no')}`, n && `💬 ${n}`].filter(Boolean);
+  return bits.length ? ' · ' + bits.join(' ') : '';
+}
+function rsvpBlock(e){
+  const r = e.rsvp || {};
+  return `<div class="field"><label>Can you come?</label><div class="chips">${RSVP.map(([k, i, t]) => `<button type="button" class="chip ${r[S.me] === k ? 'on' : ''}" data-act="rsvp" data-id="${e.id}|${k}">${i} ${t}</button>`).join('')}</div>
+    ${Object.keys(r).length ? `<div class="small" style="margin-top:8px">${RSVP.map(([k, i]) => { const w = Object.keys(r).filter(x => r[x] === k); return w.length ? `${i} ${esc(w.map(x => x === S.me ? 'You' : P(x).name).join(', '))}` : ''; }).filter(Boolean).join(' &nbsp; ')}</div>` : ''}</div>
+    ${commentStrip('events', e).replace('class="cmt"', 'class="cmt" style="margin:0 0 14px;max-width:100%"')}`;
+}
 function evRow(e, ds){
   const everyone = !e.who || !e.who.length || e.who.length === PEOPLE.length;
   const timeTxt = e.allDay ? 'All day' : `${time12(e.start)}${e.end ? '<br><span style="font-weight:500">' + time12(e.end) + '</span>' : ''}`;
@@ -934,7 +948,7 @@ function evRow(e, ds){
   return `<button class="row" data-act="editEvent" data-id="${e.id}">
     <span class="ev-time">${timeTxt}</span><span class="ev-bar" style="background:${evColour(e)}"></span>
     <span class="ev-main"><b>${evIcon(e.type)} ${esc(evTitle(e))}${extra}</b>
-      <span class="muted">${everyone ? 'Everyone' : miniAvs(e.who)}${e.notes ? ' · ' + esc(e.notes) : ''}${e.repeat && e.repeat !== 'none' ? ' · 🔁' : ''}</span></span>
+      <span class="muted">${everyone ? 'Everyone' : miniAvs(e.who)}${e.notes ? ' · ' + esc(e.notes) : ''}${e.repeat && e.repeat !== 'none' ? ' · 🔁' : ''}${rsvpLine(e)}</span></span>
   </button>`;
 }
 
@@ -1160,7 +1174,7 @@ function commentStrip(col, x){
 function sheetComments(col, id){
   const x = (S.data[col] || []).find(z => z.id === id); if (!x) return;
   const cs = x.comments || [];
-  openSheet('💬 ' + (x.text || 'Comments'), `
+  openSheet('💬 ' + (x.text || x.title || 'Comments'), `
     ${cs.length ? cs.map(c => `<div class="act-row" style="cursor:default">${av(c.by,'sm')}<div style="flex:1"><div><b>${esc(P(c.by).name)}</b> ${esc(c.text)}</div><div class="small muted">${stamp(c.at)}</div></div>${c.by === S.me ? `<button class="muted" data-act="cmtDel" data-id="${col}|${id}|${c.at}" aria-label="Delete">✕</button>` : ''}</div>`).join('') : empty('No comments yet. Be the first!')}
     <div class="addbar" style="margin-top:12px"><input id="cmtText" placeholder="Add a comment…" enterkeyhint="send" autocomplete="off"><button class="btn primary" data-act="cmtAdd" data-id="${col}|${id}">Send</button></div>`,
   r => $('#cmtText', r).focus());
@@ -1348,6 +1362,7 @@ function sheetEvent(id, preset){
   if (id && !e) return;
   const v = e || { title:'', type:'general', date:S.calDay, allDay:false, start:'', end:'', who:[S.me], repeat:'none', notes:'', ...(preset || {}) };
   openSheet(e ? 'Edit event' : 'New event', `
+    ${e && !String(e.id).startsWith('car:') ? rsvpBlock(e) : ''}
     <div class="field"><label>What</label><input name="title" value="${esc(v.title)}" placeholder="e.g. Dentist, Jess's parents' evening"></div>
     <div class="two">
       <div class="field"><label>Type</label><select name="type">${EVENT_TYPES.map(t => `<option value="${t[0]}" ${v.type === t[0] ? 'selected' : ''}>${t[1]} ${t[2]}</option>`).join('')}</select></div>
@@ -1983,7 +1998,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v4.2</p>`);
+    <p class="muted small">Doughty HQ v4.3</p>`);
 }
 
 function sheetChangePin(){
@@ -2215,13 +2230,21 @@ const ACT = {
     toast('Deleted');
   }),
   delReqNo: guard(async id => { closeSheet(); await S.store.update('delreqs', id, { status: 'kept', doneBy: S.me, doneAt: now() }); }),
+  rsvp: guard(async (id, el) => {
+    const [eid, v] = id.split('|'), e = S.data.events.find(x => x.id === eid); if (!e) return;
+    const r = { ...(e.rsvp || {}) }; const off = r[S.me] === v; if (off) delete r[S.me]; else r[S.me] = v;
+    await S.store.update('events', eid, { rsvp: r });
+    if (!off && e.by && e.by !== S.me) queuePush('rsvp', { by: S.me, v, owner: e.by, on: e.title, date: e.date });
+    toast(off ? 'Reply removed' : RSVP.find(x => x[0] === v)[1] + ' Saved');
+    setTimeout(() => sheetEvent(eid), 150);
+  }),
   comments(id){ const [col, x] = id.split('|'); sheetComments(col, x); },
   cmtAdd: guard(async id => {
     const [col, x] = id.split('|'), t = $('#cmtText')?.value.trim(); if (!t) return;
     const doc = (S.data[col] || []).find(z => z.id === x); if (!doc) return;
     const c = { by: S.me, text: t.slice(0, 500), at: now() };
     await S.store.update(col, x, { comments: [...(doc.comments || []), c] });
-    queuePush('comments', { ...c, on: doc.text || '', where: col === 'chores' ? 'chores' : 'requests' });
+    queuePush('comments', { ...c, on: doc.text || doc.title || '', where: col === 'chores' ? 'chores' : col === 'events' ? 'cal' : 'requests', go: col === 'events' ? 'cal|' + doc.date : '' });
     setTimeout(() => sheetComments(col, x), 150);
   }),
   cmtDel: guard(async id => {
