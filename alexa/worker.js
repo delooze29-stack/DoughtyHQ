@@ -389,6 +389,11 @@ function reminderOn(r, ds) {
   if (r.repeat === 'weekly') return (r.days || []).map(Number).includes(parse(ds).getUTCDay()) && (!r.date || ds >= r.date);
   return r.date === ds;
 }
+function remTurn(r, ds) {
+  const c = r.cycle || []; if (c.length < 2 || !r.cycleFrom) return '';
+  const days = Math.round((parse(ds) - parse(r.cycleFrom)) / 864e5), steps = r.repeat === 'daily' ? days : Math.floor(days / 7);
+  return c[(((Number(r.cycleIdx) || 0) + steps) % c.length + c.length) % c.length];
+}
 async function reminderTick(env) {
   const tok = await getToken(env), t = ukDate(), { mins } = ukClock();
   const rs = (await listWith(tok, 'reminders')).filter(r => {
@@ -399,7 +404,7 @@ async function reminderTick(env) {
   if (!rs.length) return 0;
   const items = [];
   for (const r of rs) for (const to of (r.who && r.who.length ? r.who : FAMILY))
-    items.push({ to, kind: 'reminders', title: '⏰ ' + r.text, body: 'Tap Done in Doughty HQ when it\'s sorted', go: 'reminders|' });
+    items.push({ to, kind: 'reminders', title: '⏰ ' + r.text + (remTurn(r, t) ? ' · ' + remTurn(r, t) : ''), body: 'Tap Done in Doughty HQ when it\'s sorted', go: 'reminders|' });
   return deliver(env, tok, items);
 }
 async function morning(env) {

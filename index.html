@@ -139,6 +139,7 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .s10{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:6px}
 .s10 button{padding:8px 0;border-radius:8px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-weight:700;font-size:14px}
 .s10 button.lit{background:#ffe9a8;border-color:#e8c15a;color:#5a4500}.s10 button.on{background:#f0a92e;border-color:#f0a92e;color:#fff}
+.turn{display:inline-block;padding:1px 8px;border-radius:12px;background:rgba(0,0,0,.08);font-size:.92em}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -643,7 +644,7 @@ function describe(col, r, viewer){
     if (col === 'delreqs') return { title: `🗑️ ${n(r.by)} asks to delete ${COL_NAME[r.col] || 'something'}`, body: r.label || '', go: 'delreq|' + r.id };
     if (col === 'comments') return { title: `💬 ${n(r.by)} commented on "${String(r.on).slice(0, 40)}"`, body: r.text, go: r.go || r.where + '|' };
     if (col === 'teascore') return { title: `⭐ ${n(r.by)} gave your ${r.dinner} ${r.v}/10`, body: r.v >= 8 ? 'Top marks! 👨‍🍳' : r.v >= 5 ? 'Not bad at all' : 'Tough crowd…', go: 'meals|' };
-    if (col === 'reminders') return { title: `✅ ${n(r.by)} did it: ${r.text}`, body: 'Reminder ticked off', go: 'reminders|' };
+    if (col === 'reminders') return { title: `✅ ${n(r.by)} did it: ${r.text}${remTurn(r, today()) ? ' (' + remTurn(r, today()) + ')' : ''}`, body: 'Reminder ticked off', go: 'reminders|' };
     if (col === 'chorechk') return r.kind2 === 'ask' ? { title: `🧹 ${n(r.by)} says done: ${r.on}`, body: 'Tap to check it', go: 'chorechk|' + r.id + '~' + r.d }
       : r.kind2 === 'ok' ? { title: `⭐ ${n(r.by)} checked it: ${r.on}`, body: 'Well done, that counts towards your stars', go: 'chores|' }
       : { title: `🧹 ${n(r.by)} says not done yet: ${r.on}`, body: 'Have another go', go: 'chores|' };
@@ -1269,13 +1270,23 @@ const activeNotices = () => S.data.notices.filter(n => !n.expires || n.expires >
 /* ---------- reminders ---------- */
 const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const remOn = (r, ds) => !r.paused && (r.repeat === 'daily' ? (!r.date || ds >= r.date) : r.repeat === 'weekly' ? (r.days || []).map(Number).includes(parse(ds).getDay()) && (!r.date || ds >= r.date) : r.date === ds);
+const BIN_EMOJI = [[/brown/i,'🟤'],[/black/i,'⚫'],[/blue/i,'🔵'],[/green/i,'🟢'],[/gr[ae]y|silver/i,'⚪'],[/purple/i,'🟣'],[/red/i,'🔴'],[/yellow/i,'🟡']];
+const turnLabel = t => { const e = BIN_EMOJI.find(([re]) => re.test(t)); return (e ? e[1] + ' ' : '') + t; };
+// which turn it is on a given day: counted in weeks (or days for daily ones) from the day you set it
+function remTurn(r, ds){
+  const c = r.cycle || []; if (c.length < 2 || !r.cycleFrom) return '';
+  const days = Math.round((parse(ds) - parse(r.cycleFrom)) / 864e5), steps = r.repeat === 'daily' ? days : Math.floor(days / 7);
+  return c[(((Number(r.cycleIdx) || 0) + steps) % c.length + c.length) % c.length];
+}
+function nextOn(r, from){ for (let i = 1; i <= 21; i++) { const d = addDays(from, i); if (remOn(r, d)) return d; } return ''; }
 const remWhen = r => (r.repeat === 'daily' ? 'Every day' : r.repeat === 'weekly' ? 'Every ' + (r.days || []).map(d => WD[d]).join(', ') : niceDate(r.date)) + ' at ' + time12(r.time);
 const remFor = r => !r.who?.length || r.who.length === PEOPLE.length ? 'Everyone' : r.who.map(x => P(x).name).join(', ');
 const remsFor = (col, id) => S.data.reminders.filter(r => r.link?.col === col && r.link?.id === id);
 const remDue = (r, ds = today()) => remOn(r, ds) && ds === today() && new Date().toTimeString().slice(0, 5) >= r.time;
 function remRow(r, ds = today()){
   const on = remOn(r, ds), done = r.doneLog?.[ds];
-  return `<div class="rem ${done ? 'done' : ''}"><button class="row" data-act="remEdit" data-id="${r.id}"><span class="ev-main"><b>⏰ ${esc(r.text)}</b><span class="muted">${esc(remWhen(r))} · ${esc(remFor(r))}${r.paused ? ' · paused' : ''}</span></span></button>
+  const turn = remTurn(r, on ? ds : (nextOn(r, ds) || ds)), nx = nextOn(r, ds), turnNext = nx && remTurn(r, nx);
+  return `<div class="rem ${done ? 'done' : ''}"><button class="row" data-act="remEdit" data-id="${r.id}"><span class="ev-main"><b>⏰ ${esc(r.text)}${turn ? ` · <span class="turn">${esc(turnLabel(turn))}${on ? '' : ' next'}</span>` : ''}</b><span class="muted">${esc(remWhen(r))} · ${esc(remFor(r))}${r.paused ? ' · paused' : ''}${on && turnNext ? ` · then ${esc(turnLabel(turnNext))}` : ''}</span></span></button>
     ${on ? (done ? `<button class="remdone on" data-act="remDone" data-id="${r.id}">✓ ${esc(P(done.by).name)} did it · ${clock(done.at)}</button>` : `<button class="remdone" data-act="remDone" data-id="${r.id}">✓ Done${remDue(r, ds) ? '' : ' (due ' + time12(r.time) + ')'}</button>`) : ''}</div>`;
 }
 function sheetReminder(id, preset = {}){
@@ -1288,10 +1299,17 @@ function sheetReminder(id, preset = {}){
     <div class="field rem-once" ${v.repeat === 'once' ? '' : 'hidden'}><label>Day</label><input type="date" name="date" value="${v.date || today()}"></div>
     <div class="field rem-week" ${v.repeat === 'weekly' ? '' : 'hidden'}><label>Which days</label><div class="chips">${[1,2,3,4,5,6,0].map(d => `<button type="button" class="chip wday ${(v.days || []).map(Number).includes(d) ? 'on' : ''}" data-act="wday" data-id="${d}">${WD[d]}</button>`).join('')}</div></div>
     <div class="field"><label>Time</label><input type="time" name="time" value="${v.time || '19:00'}"></div>
+    <details class="field" ${(v.cycle || []).length ? 'open' : ''}><summary style="font-weight:700;cursor:pointer">🔁 Take turns (e.g. which bin)</summary>
+      <label style="margin-top:8px">One per line, in order</label><textarea name="cycle" rows="3" placeholder="Brown bin&#10;Black bin">${esc((v.cycle || []).join('\n'))}</textarea>
+      <label style="margin-top:8px">${remOn(v, today()) ? 'Today' : 'Next time'} it's</label><select name="cycleNow">${(v.cycle || []).map(c => `<option ${remTurn(v, remOn(v, today()) ? today() : (nextOn(v, today()) || today())) === c ? 'selected' : ''}>${esc(c)}</option>`).join('') || '<option value="">(type the list first)</option>'}</select>
+      <p class="small muted">It then goes round in that order each ${v.repeat === 'daily' ? 'day' : 'week'}.</p></details>
     <p class="small muted">Everyone picked gets an alert at that time (within 15 minutes), and it stays on Home until someone taps <b>Done</b>.</p>
     ${x ? `<label class="switch" style="color:var(--ink)"><input type="checkbox" name="paused" ${x.paused ? 'checked' : ''}> Pause this reminder</label>` : ''}
     <div class="sheet-acts">${x ? `<button class="btn danger" data-act="remDelete" data-id="${x.id}">Delete</button>` : ''}<button class="btn primary" data-act="remSave" data-id="${x ? x.id : ''}" ${v.link ? `data-link="${v.link.col}|${v.link.id}"` : ''}>Save</button></div>`,
-  r => { r.dataset.rep = v.repeat; if (!x) $('[name="text"]', r).focus(); });
+  r => { r.dataset.rep = v.repeat; if (!x) $('[name="text"]', r).focus();
+    const ta = $('[name="cycle"]', r), sel = $('[name="cycleNow"]', r);
+    ta.addEventListener('input', () => { const keep = sel.value, items = ta.value.split('\n').map(z => z.trim()).filter(Boolean);
+      sel.innerHTML = items.length ? items.map(z => `<option ${z === keep ? 'selected' : ''}>${esc(z)}</option>`).join('') : '<option value="">(type the list first)</option>'; }); });
 }
 function noticeCard(n){
   return `<div class="notice" style="background:${n.colour || NOTICE_COLOURS[0]}">
@@ -2140,7 +2158,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v5.0</p>`);
+    <p class="muted small">Doughty HQ v5.1</p>`);
 }
 
 function sheetChangePin(){
@@ -2403,6 +2421,10 @@ const ACT = {
     if (repeat === 'weekly' && !days.length) { toast('Tick at least one day'); return; }
     const data = clean({ text, who: pickedPeople(r), repeat, time, days: repeat === 'weekly' ? days : [], date: repeat === 'once' ? (val(r, 'date') || today()) : today(), paused: $('[name="paused"]', r)?.checked || false });
     const ln = el?.dataset.link; if (ln) { const [col, lid] = ln.split('|'); data.link = { col, id: lid }; }
+    const cyc = val(r, 'cycle').split('\n').map(z => z.trim()).filter(Boolean).slice(0, 8);
+    if (cyc.length >= 2) { const probe = { ...data }, from = remOn(probe, today()) ? today() : (nextOn(probe, today()) || today());
+      data.cycle = cyc; data.cycleFrom = from; data.cycleIdx = Math.max(0, cyc.indexOf(val(r, 'cycleNow'))); }
+    else { data.cycle = []; data.cycleFrom = ''; data.cycleIdx = 0; }
     closeSheet();
     if (id) await S.store.update('reminders', id, data); else await S.store.add('reminders', { ...data, doneLog: {}, by: S.me, createdAt: now() });
     toast('⏰ Reminder saved');
