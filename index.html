@@ -108,6 +108,7 @@ html[data-theme="xmas"] #snow{display:block}
 .item .cmt{margin-left:0;max-width:100%;margin-top:8px}
 html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[data-act="delInfo"],[data-act="delMeal"],[data-act="delMyBirthday"],[data-act="delNotice"],[data-act="delTimetable"],[data-act="hwDelete"],[data-act="reqDelete"]){display:none!important}
 .av-wrap{position:relative;display:inline-flex;flex:none}.on-dot{position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;background:#2ecc71;border:2px solid var(--card)}
+.rsvp-line{display:block;margin-top:3px;color:var(--ink);font-size:13px}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -603,6 +604,7 @@ function describe(col, r, viewer){
       return { title: `${n(r.by)} 💬${c.id === 'family' ? '' : c.dm || String(c.id).startsWith('dm_') ? ' (private)' : ' in ' + (c.name || 'group')}`, body: r.text, go: 'chat|' + (r.chat || 'family') }; }
     if (col === 'requests') return { title: r.to === viewer ? `🙋 ${n(r.by)} has given you a job to do` : `🙋 ${n(r.by)} has a job for anyone`, body: r.text, go: 'requests|' };
     if (col === 'notices') return { title: `📌 New notice from ${n(r.by)}`, body: r.title || r.text, go: 'board|' };
+    if (col === 'events' && r.askRsvp) return { title: `📩 ${n(r.by)} invited you: ${r.title}`, body: `${niceDate(r.date)}${r.allDay || !r.start ? '' : ' ' + time12(r.start)} · Can you come? Tap to reply`, go: 'ev|' + r.id };
     if (col === 'events') return { title: `📅 ${n(r.by)} added to the calendar`, body: `${r.title} · ${niceDate(r.date)}${r.allDay || !r.start ? '' : ' ' + time12(r.start)}`, go: 'cal|' + r.date };
     if (col === 'polls') return { title: `🗳️ ${n(r.by)} wants a vote`, body: r.question, go: 'votes|' };
     if (col === 'shifts') return { title: `💼 ${n(r.by)} added work`, body: `${r.who && r.who !== r.by ? n(r.who) + ': ' : ''}${shiftTxt(r)}`, go: 'work|' };
@@ -752,6 +754,8 @@ function waitingForMe(){
   for (const c of myChats()) { const n = unreadIn(c.id); if (n) out.push({ icon: '💬', text: `${n} unread message${n > 1 ? 's' : ''} in <b>${esc(c.id === 'family' ? 'Family' : chatName(c))}</b>`, sub: esc(String(msgsIn(c.id).slice(-1)[0]?.text || '').slice(0, 60)), go: 'chat|' + c.id }); }
   for (const c of S.data.chores) if (choreDue(c, t) && choreWho(c, t) === me && !c.doneLog?.[t]) out.push({ icon: '🧹', text: `Chore today: <b>${esc(c.text || c.name || '')}</b>`, sub: 'Not ticked off yet', go: 'chores|' });
   { const m = S.data.meals.find(x => x.id === t); if (cooksOf(m).includes(me)) out.push({ icon: '🍳', text: m.dinner ? `You're cooking tonight: <b>${esc(m.dinner)}</b>` : `You're cooking tonight. <b>Tell everyone what's for tea</b>`, sub: cooksOf(m).length > 1 ? 'With ' + esc(namesList(cooksOf(m).filter(x => x !== me))) : '', go: 'meal|' + t }); }
+  for (const e of S.data.events) if (e.askRsvp && e.by !== me && e.date >= t && (!e.who?.length || e.who.includes(me)) && !(me in (e.rsvp || {})))
+    out.push({ icon: '📩', text: `${esc(P(e.by).name)} invited you: <b>${esc(e.title)}</b>`, sub: niceDate(e.date) + (e.allDay || !e.start ? '' : ' ' + time12(e.start)) + ' · can you come?', go: 'ev|' + e.id });
   if (canSetJobs()) for (const r of S.data.delreqs.filter(x => x.status === 'open'))
     out.push({ icon: '🗑️', text: `${esc(P(r.by).name)} asks to delete ${esc(COL_NAME[r.col] || 'something')}: <b>${esc(r.label || '')}</b>`, sub: stamp(r.createdAt) + ' · tap to decide', go: 'delreq|' + r.id });
   for (const h of S.data.homework) if (h.who === me && !h.done && h.due && h.due <= addDays(t, 2)) out.push({ icon: '📚', text: `Homework: <b>${esc(h.text)}</b>`, sub: h.due < t ? 'Overdue!' : 'Due ' + niceDate(h.due), go: 'school|' });
@@ -929,10 +933,14 @@ addEventListener('pagehide', () => { if (S.me) heartbeat(true); });
 const inCountdown = e => e.countdown === true || (e.countdown !== false && ['holiday','party'].includes(e.type));
 const evTitle = e => e.bdayOf ? `${P(e.bdayOf).name}'s birthday` : e.title;
 const RSVP = [['yes', '✅', "I'm coming"], ['maybe', '🤔', 'Maybe'], ['no', '❌', "Can't make it"]];
+const wantsRsvp = e => !!e && (e.askRsvp || Object.keys(e.rsvp || {}).length > 0);
 function rsvpLine(e){
-  const r = e.rsvp || {}, c = k => Object.values(r).filter(v => v === k).length, n = (e.comments || []).length;
-  const bits = [c('yes') && `✅ ${c('yes')}`, c('maybe') && `🤔 ${c('maybe')}`, c('no') && `❌ ${c('no')}`, n && `💬 ${n}`].filter(Boolean);
-  return bits.length ? ' · ' + bits.join(' ') : '';
+  const r = e.rsvp || {}, n = (e.comments || []).length;
+  const who = k => Object.keys(r).filter(x => r[x] === k).map(x => x === S.me ? 'You' : P(x).name);
+  const bits = RSVP.map(([k, i, t]) => { const w = who(k); return w.length ? `${i} ${esc(w.join(', '))} ${k === 'yes' ? (w.length === 1 && w[0] !== 'You' ? 'is coming' : 'coming') : k === 'maybe' ? 'maybe' : "can't"}` : ''; }).filter(Boolean);
+  const waiting = e.askRsvp ? (e.who?.length ? e.who : PEOPLE.map(p => p.id)).filter(x => x !== e.by && !(x in r)) : [];
+  if (waiting.length) bits.push(`⏳ waiting on ${esc(waiting.map(x => x === S.me ? 'you' : P(x).name).join(', '))}`);
+  return (bits.length ? `<span class="rsvp-line">${bits.join(' · ')}</span>` : '') + (n ? ` · 💬 ${n}` : '');
 }
 function rsvpBlock(e){
   const r = e.rsvp || {};
@@ -1362,7 +1370,7 @@ function sheetEvent(id, preset){
   if (id && !e) return;
   const v = e || { title:'', type:'general', date:S.calDay, allDay:false, start:'', end:'', who:[S.me], repeat:'none', notes:'', ...(preset || {}) };
   openSheet(e ? 'Edit event' : 'New event', `
-    ${e && !String(e.id).startsWith('car:') ? rsvpBlock(e) : ''}
+    ${e && !String(e.id).startsWith('car:') ? (wantsRsvp(e) ? rsvpBlock(e) : commentStrip('events', e).replace('class="cmt"', 'class="cmt" style="margin:0 0 14px;max-width:100%"')) : ''}
     <div class="field"><label>What</label><input name="title" value="${esc(v.title)}" placeholder="e.g. Dentist, Jess's parents' evening"></div>
     <div class="two">
       <div class="field"><label>Type</label><select name="type">${EVENT_TYPES.map(t => `<option value="${t[0]}" ${v.type === t[0] ? 'selected' : ''}>${t[1]} ${t[2]}</option>`).join('')}</select></div>
@@ -1381,6 +1389,7 @@ function sheetEvent(id, preset){
     </div>
     <div class="field"><label>Notes</label><input name="notes" value="${esc(v.notes || '')}" placeholder="Where, what to bring…"></div>
     <label class="switch" style="color:var(--ink);margin-bottom:10px"><input type="checkbox" name="countdown" ${inCountdown(v) ? 'checked' : ''}> ⏳ Count down to this on Home</label>
+    <label class="switch" style="color:var(--ink);margin-bottom:10px"><input type="checkbox" name="askRsvp" ${v.askRsvp ? 'checked' : ''}> 📩 Invite them, and ask if they can come</label>
     ${e && e.by ? `<div class="small muted" style="margin-bottom:8px">Added by ${esc(P(e.by).name)} · ${stamp(e.createdAt)}</div>` : ''}
     <div class="sheet-acts">${e ? `<button class="btn danger" data-act="delEvent" data-id="${e.id}">Delete</button>` : ''}<button class="btn primary" data-act="saveEvent" data-id="${e ? e.id : ''}">Save</button></div>`,
   root => {
@@ -1998,7 +2007,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v4.3</p>`);
+    <p class="muted small">Doughty HQ v4.4</p>`);
 }
 
 function sheetChangePin(){
@@ -2095,7 +2104,7 @@ const ACT = {
     const date = val(r, 'date') || today();
     let endDate = repeat === 'none' ? val(r, 'endDate') : ''; if (endDate && endDate < date) endDate = '';
     const data = clean({ title, type, date, allDay, start: allDay ? '' : val(r, 'start'), end: allDay ? '' : val(r, 'end'),
-      who, repeat, endDate, notes: val(r, 'notes'), year: type === 'birthday' ? val(r, 'year') : '', countdown: $('[name="countdown"]', r).checked });
+      who, repeat, endDate, notes: val(r, 'notes'), year: type === 'birthday' ? val(r, 'year') : '', countdown: $('[name="countdown"]', r).checked, askRsvp: $('[name="askRsvp"]', r).checked });
     closeSheet();
     if (id) await S.store.update('events', id, { ...data, editedBy: S.me });
     else await S.store.add('events', { ...data, by: S.me, createdAt: now() });
@@ -2271,6 +2280,7 @@ const ACT = {
     if (where === 'chat') { S.chatId = x; return ACT.tab('chat'); }
     if (where === 'school') return ACT.tab('school');
     if (where === 'meal') return sheetMeal(x);
+    if (where === 'ev') { const e = S.data.events.find(z => z.id === x); if (e) { S.calDay = e.date; S.calMonth = e.date.slice(0, 7) + '-01'; ACT.tab('calendar'); return sheetEvent(x); } return ACT.tab('calendar'); }
     if (where === 'delreq') return sheetDelReq(x);
     if (where === 'board') return ACT.tab('board');
     if (where === 'home') return ACT.tab('home');
