@@ -122,7 +122,7 @@ const cooksSay = m => { const c = (m.cooks && m.cooks.length ? m.cooks : (m.cook
 const join = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 const plural = (n, one, many) => n === 1 ? one : many.replace('#', n);
 const whoFor = who => (!who || !who.length || who.length >= FAMILY.length) ? 'for everyone' : 'for ' + join(who.map(name));
-const evLine = e => `${e.allDay ? '' : 'at ' + time12(e.start) + ', '}${e.title} ${whoFor(e.who)}`;
+const evLine = e => `${e.allDay || !e.start || !time12(e.start) ? '' : 'at ' + time12(e.start) + ', '}${e.title} ${whoFor(e.who)}`;
 const activeNotices = (ns, today) => ns.filter(n => !n.expires || n.expires >= today);
 
 const SHOP_CATS = [
