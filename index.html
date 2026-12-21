@@ -700,7 +700,7 @@ async function flushPush(){
 }
 function notify(title, body, tag){
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  const opts = { body, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'dhq-' + tag + Date.now() };
+  const opts = { body, icon: 'icon-192.png', badge: 'badge-96.png', tag: 'dhq-' + tag + Date.now() };
   if (navigator.serviceWorker?.controller) navigator.serviceWorker.ready.then(r => r.showNotification(title, opts)).catch(() => {});
   else try { new Notification(title, opts); } catch {}
 }

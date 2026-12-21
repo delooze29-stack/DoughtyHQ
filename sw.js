@@ -1,6 +1,6 @@
 // Doughty HQ service worker: makes the app open fast and work offline.
-const CACHE = 'dhq-v53';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-180.png'];
+const CACHE = 'dhq-v54';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-180.png', './badge-96.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -32,7 +32,7 @@ self.addEventListener('fetch', e => {
 // alerts sent from the Doughty HQ server (arrive even when the app is closed)
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch { d = { title: 'Doughty HQ', body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Doughty HQ', { body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: (d.tag || 'dhq') + '-' + Date.now(), data: { go: d.go || '' } }));
+  e.waitUntil(self.registration.showNotification(d.title || 'Doughty HQ', { body: d.body || '', icon: 'icon-192.png', badge: 'badge-96.png', tag: (d.tag || 'dhq') + '-' + Date.now(), data: { go: d.go || '' } }));
 });
 
 self.addEventListener('notificationclick', e => {
