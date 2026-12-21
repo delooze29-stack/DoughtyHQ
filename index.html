@@ -106,7 +106,7 @@ html[data-theme="xmas"] #snow{display:block}
 .map-pin .av{border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .cmt{display:flex;gap:6px;align-items:flex-start;width:100%;text-align:left;margin:2px 0 8px 44px;padding:6px 10px;border-radius:10px;background:var(--soft);color:inherit;font-size:13px;border:0;max-width:calc(100% - 44px)}
 .item .cmt{margin-left:0;max-width:100%;margin-top:8px}
-html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[data-act="delInfo"],[data-act="delLesson"],[data-act="delMeal"],[data-act="delMyBirthday"],[data-act="delNotice"],[data-act="delTimetable"],[data-act="hwDelete"],[data-act="reqDelete"]){display:none!important}
+html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[data-act="delInfo"],[data-act="delMeal"],[data-act="delMyBirthday"],[data-act="delNotice"],[data-act="delTimetable"],[data-act="hwDelete"],[data-act="reqDelete"]){display:none!important}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -403,7 +403,7 @@ const SHOP_CATS = [
 ];
 const guessCat = t => { const s = t.toLowerCase(); for (const c of SHOP_CATS) if (c[2] && c[2].test(s)) return c[0]; return 'other'; };
 const NOTICE_COLOURS = ['#fff3b0','#ffd6e0','#cfe8ff','#d4f5dd','#eadcff','#ffe1c2'];
-const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls','profiles'];
+const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls','profiles','delreqs'];
 
 /* =====================================================================
    DATA LAYER — same API for Firebase (live) and localStorage (demo)
@@ -528,11 +528,11 @@ function scheduleRender(){ if (rq) return; rq = requestAnimationFrame(() => { rq
 
 /* ---------- alerts for new things while the app is open in the background ---------- */
 const NOTIFY_KINDS = [['messages','💬 Chat messages'],['requests','🙋 Jobs asked of me'],['notices','📌 New notices'],['events','📅 New things in the calendar'],
-  ['polls','🗳️ New family votes'],['comments','💬 Comments on jobs & chores'],['meals',"🍽️ What's for tea"],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
-const notifyPrefs = () => ({ comments: true, meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
+  ['polls','🗳️ New family votes'],['delreqs','🗑️ Requests to delete things'],['comments','💬 Comments on jobs & chores'],['meals',"🍽️ What's for tea"],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
+const notifyPrefs = () => ({ delreqs: true, comments: true, meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
 const shiftTxt = r => `${niceDate(r.date)}${r.off ? ' · day off' : ' · ' + time12(r.start) + (r.end ? '–' + time12(r.end) : '')}`;
 function alertNew(col, prev, rows){
-  if (!NOTIFY_KINDS.some(k => k[0] === col) || !notifyPrefs()[col]) return;
+  if (!NOTIFY_KINDS.some(k => k[0] === col) || !notifyPrefs()[col] || (col === 'delreqs' && !canSetJobs())) return;
   const old = new Set(prev.map(r => r.id));
   const fresh = rows.filter(r => !old.has(r.id) && r.by && r.by !== S.me && (r.createdAt || 0) > Date.now() - 120000);
   // lots at once (e.g. a calendar photo) = one alert
@@ -548,6 +548,7 @@ function alertNew(col, prev, rows){
     else if (col === 'requests') { if (r.to !== 'anyone' && r.to !== S.me) continue; title = r.to === S.me ? `🙋 ${P(r.by).name} has given you a job to do` : `🙋 ${P(r.by).name} has a job for anyone`; body = r.text; }
     else if (col === 'events') { title = `${P(r.by).name} added to the calendar`; body = `${r.title} · ${niceDate(r.date)}${r.allDay || !r.start ? '' : ' ' + time12(r.start)}`; }
     else if (col === 'polls') { title = `🗳️ ${P(r.by).name} wants a vote`; body = r.question; }
+    else if (col === 'delreqs') { title = `🗑️ ${P(r.by).name} asks to delete ${COL_NAME[r.col] || 'something'}`; body = r.label || ''; }
     else if (col === 'shifts') { title = `💼 ${P(r.by).name} added work`; body = `${r.who && r.who !== r.by ? P(r.who).name + ': ' : ''}${shiftTxt(r)}`; }
     else if (col === 'homework') { title = `📚 New for ${P(r.who).name}`; body = r.text + (r.due ? ' · due ' + niceDate(r.due) : ''); }
     else if (col === 'shopping') { title = `🛒 ${P(r.by).name} added to shopping`; body = r.text; }
@@ -606,6 +607,7 @@ function describe(col, r, viewer){
     if (col === 'shifts') return { title: `💼 ${n(r.by)} added work`, body: `${r.who && r.who !== r.by ? n(r.who) + ': ' : ''}${shiftTxt(r)}`, go: 'work|' };
     if (col === 'homework') return { title: `📚 New for ${n(r.who)}`, body: r.text + (r.due ? ' · due ' + niceDate(r.due) : ''), go: 'school|' };
     if (col === 'shopping') return { title: `🛒 ${n(r.by)} added to shopping`, body: r.text, go: 'shopping|' };
+    if (col === 'delreqs') return { title: `🗑️ ${n(r.by)} asks to delete ${COL_NAME[r.col] || 'something'}`, body: r.label || '', go: 'delreq|' + r.id };
     if (col === 'comments') return { title: `💬 ${n(r.by)} commented on "${String(r.on).slice(0, 40)}"`, body: r.text, go: r.where + '|' };
     if (col === 'meals') return { title: `🍽️ ${r.id === today() ? "Tonight's tea" : 'Tea ' + niceDate(r.id)}: ${r.dinner}`, body: `${cookLine(r) || n(r.by) + ' planned it'}. Tap to 👍 or 👎`, go: 'meal|' + r.id };
   } finally { S.me = saved; }
@@ -615,6 +617,7 @@ function recipients(col, r){
   const others = PEOPLE.map(p => p.id).filter(id => id !== S.me);
   if (col === 'messages') return (r.members || ['all']).includes('all') ? others : others.filter(id => r.members.includes(id));
   if (col === 'requests') return r.to === 'anyone' ? others : others.filter(id => id === r.to);
+  if (col === 'delreqs') return others.filter(id => JOB_SETTERS.includes(id));
   return others;
 }
 let pushQ = [], pushT = 0;
@@ -746,6 +749,8 @@ function waitingForMe(){
   for (const c of myChats()) { const n = unreadIn(c.id); if (n) out.push({ icon: '💬', text: `${n} unread message${n > 1 ? 's' : ''} in <b>${esc(c.id === 'family' ? 'Family' : chatName(c))}</b>`, sub: esc(String(msgsIn(c.id).slice(-1)[0]?.text || '').slice(0, 60)), go: 'chat|' + c.id }); }
   for (const c of S.data.chores) if (choreDue(c, t) && choreWho(c, t) === me && !c.doneLog?.[t]) out.push({ icon: '🧹', text: `Chore today: <b>${esc(c.text || c.name || '')}</b>`, sub: 'Not ticked off yet', go: 'chores|' });
   { const m = S.data.meals.find(x => x.id === t); if (cooksOf(m).includes(me)) out.push({ icon: '🍳', text: m.dinner ? `You're cooking tonight: <b>${esc(m.dinner)}</b>` : `You're cooking tonight. <b>Tell everyone what's for tea</b>`, sub: cooksOf(m).length > 1 ? 'With ' + esc(namesList(cooksOf(m).filter(x => x !== me))) : '', go: 'meal|' + t }); }
+  if (canSetJobs()) for (const r of S.data.delreqs.filter(x => x.status === 'open'))
+    out.push({ icon: '🗑️', text: `${esc(P(r.by).name)} asks to delete ${esc(COL_NAME[r.col] || 'something')}: <b>${esc(r.label || '')}</b>`, sub: stamp(r.createdAt) + ' · tap to decide', go: 'delreq|' + r.id });
   for (const h of S.data.homework) if (h.who === me && !h.done && h.due && h.due <= addDays(t, 2)) out.push({ icon: '📚', text: `Homework: <b>${esc(h.text)}</b>`, sub: h.due < t ? 'Overdue!' : 'Due ' + niceDate(h.due), go: 'school|' });
   return out;
 }
@@ -1129,7 +1134,7 @@ function reqCard(r){
   return `<div class="item ${r.status === 'done' ? 'done' : ''}">
     <div class="top-line">${av(r.by,'sm')} <span>${esc(P(r.by).name)} → <b>${esc(who)}</b> · ${ago(r.createdAt)}</span>
       ${r.urgent && r.status !== 'done' ? '<span class="tag red">Urgent</span>' : ''}${r.due && r.status !== 'done' ? `<span class="tag">by ${niceDate(r.due)}</span>` : ''}
-      <span style="flex:1"></span>${r.by === S.me || r.status === 'done' ? `<button class="muted" data-act="reqDelete" data-id="${r.id}" aria-label="Delete">✕</button>` : ''}</div>
+      <span style="flex:1"></span>${canSetJobs() ? (r.by === S.me || r.status === 'done' ? `<button class="muted" data-act="reqDelete" data-id="${r.id}" aria-label="Delete">✕</button>` : '') : r.status === 'done' ? `<button class="muted small" data-act="askDelete" data-id="requests|${r.id}" aria-label="Ask to delete">🗑️?</button>` : ''}</div>
     <div class="txt">${esc(r.text)}</div><div class="acts">${acts}</div>${commentStrip('requests', r)}</div>`;
 }
 function commentStrip(col, x){
@@ -1298,6 +1303,20 @@ function openSheet(title, body, onMount){
     <div class="sheet-head"><h3>${title}</h3><button class="x" data-act="closeSheet" aria-label="Close">✕</button></div><div class="sheet-body">${body}</div></div>`;
   el.classList.add('open');
   onMount && onMount($('.sheet', el));
+  addAskButtons($('.sheet', el));
+}
+const DEL_COL = { delCar: 'cars', delChore: 'chores', delEvent: 'events', delInfo: 'info', delMeal: 'meals', delMyBirthday: 'events', delNotice: 'notices', delTimetable: 'timetable', hwDelete: 'homework', reqDelete: 'requests' };
+const COL_NAME = { cars: 'car', chores: 'chore', events: 'calendar entry', info: 'info', meals: 'tea plan', notices: 'notice', timetable: 'timetable', homework: 'homework', requests: 'job' };
+const docLabel = (col, d) => !d ? '' : col === 'meals' ? `${d.dinner} (${niceDate(d.id)})` : col === 'timetable' ? `${P(d.id).name}'s timetable` : col === 'events' && d.bdayOf ? evTitle(d) : (d.title || d.text || d.name || d.question || '');
+function addAskButtons(root){
+  if (!root || canSetJobs()) return;
+  for (const b of $$('[data-act]', root)) {
+    const col = DEL_COL[b.dataset.act]; if (!col || b.nextElementSibling?.dataset?.act === 'askDelete') continue;
+    const id = b.dataset.act === 'delMyBirthday' ? myBday()?.id : b.dataset.act === 'delTimetable' ? S.ttPerson : b.dataset.id;
+    if (!id) continue;
+    const done = S.data.delreqs.some(r => r.col === col && r.docId === id && r.status === 'open');
+    b.insertAdjacentHTML('afterend', `<button class="btn" data-act="askDelete" data-id="${col}|${id}" ${done ? 'disabled' : ''}>${done ? '⏳ Asked to delete' : '🗑️ Ask Mum or Dad to delete'}</button>`);
+  }
 }
 function closeSheet(){ const el = $('#sheet'); if (el) { el.classList.remove('open'); el.innerHTML = ''; } }
 const personChips = (sel, withEveryone = true) =>
@@ -1917,6 +1936,15 @@ async function sheetMap(){
   });
 }
 
+function sheetDelReq(id){
+  const r = S.data.delreqs.find(x => x.id === id); if (!r) return;
+  const still = (S.data[r.col] || []).some(d => d.id === r.docId);
+  openSheet('🗑️ Delete request', `<p><b>${esc(P(r.by).name)}</b> would like to delete this ${esc(COL_NAME[r.col] || 'item')}:</p>
+    <div class="card" style="background:var(--soft)"><b>${esc(r.label || '')}</b></div>
+    <p class="small muted">${stamp(r.createdAt)}${still ? '' : ' · it has already gone'}</p>
+    <div class="sheet-acts"><button class="btn" data-act="delReqNo" data-id="${id}">Keep it</button>${still ? `<button class="btn danger" data-act="delReqYes" data-id="${id}">Delete it</button>` : `<button class="btn primary" data-act="delReqNo" data-id="${id}">OK</button>`}</div>`);
+}
+
 function sheetSettings(){
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
   openSheet('Settings', `
@@ -1938,7 +1966,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v4.0</p>`);
+    <p class="muted small">Doughty HQ v4.1</p>`);
 }
 
 function sheetChangePin(){
@@ -2155,6 +2183,21 @@ const ACT = {
   photoSource(src){ closeSheet(); const inp = $(src === 'camera' ? '#photoCam' : '#photoIn'); inp.value = ''; inp.click(); },
 
   hwAdd: () => sheetHomework(),
+  askDelete: guard(async (id, el) => {
+    const [col, docId] = id.split('|'), d = (S.data[col] || []).find(x => x.id === docId);
+    if (S.data.delreqs.some(r => r.col === col && r.docId === docId && r.status === 'open')) { toast('Already asked'); return; }
+    await S.store.add('delreqs', { col, docId, label: docLabel(col, d) || 'item', status: 'open', by: S.me, createdAt: now() });
+    if (el) { el.textContent = '⏳ Asked to delete'; el.disabled = true; }
+    toast('Asked Mum and Dad 👍');
+  }),
+  delReqYes: guard(async id => {
+    const r = S.data.delreqs.find(x => x.id === id); if (!r) return;
+    closeSheet();
+    if ((S.data[r.col] || []).some(d => d.id === r.docId)) await S.store.remove(r.col, r.docId);
+    await S.store.update('delreqs', id, { status: 'deleted', doneBy: S.me, doneAt: now() });
+    toast('Deleted');
+  }),
+  delReqNo: guard(async id => { closeSheet(); await S.store.update('delreqs', id, { status: 'kept', doneBy: S.me, doneAt: now() }); }),
   comments(id){ const [col, x] = id.split('|'); sheetComments(col, x); },
   cmtAdd: guard(async id => {
     const [col, x] = id.split('|'), t = $('#cmtText')?.value.trim(); if (!t) return;
@@ -2188,6 +2231,7 @@ const ACT = {
     if (where === 'chat') { S.chatId = x; return ACT.tab('chat'); }
     if (where === 'school') return ACT.tab('school');
     if (where === 'meal') return sheetMeal(x);
+    if (where === 'delreq') return sheetDelReq(x);
     if (where === 'board') return ACT.tab('board');
     if (where === 'home') return ACT.tab('home');
     if (where === 'shopping' || where === 'work') return ACT.goList(where);
