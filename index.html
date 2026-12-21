@@ -150,6 +150,10 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .msg.elfmsg .bubble{background:linear-gradient(135deg,#eaf8ef,#e7f1fc);color:#14301f;border:1px dashed #1f9a4a}
 .elf-peek{position:fixed;z-index:24;width:44px;height:52px;border:0;background:transparent;font-size:34px;padding:0;animation:peek 3.5s ease-in-out infinite}
 .elf-peek.left{left:-14px;transform:rotate(25deg)}.elf-peek.right{right:-14px;transform:rotate(-25deg)}
+.elf-peek.top{top:70px;transform:rotate(180deg);animation:none}.elf-peek.bottom{bottom:58px;animation:none;font-size:30px}
+.elf-peek.fab{right:92px;bottom:86px;animation:none;font-size:26px}.elf-peek.sheet{z-index:80;right:10px;top:42%;animation:none;transform:rotate(-15deg)}
+.elfitem{display:flex;align-items:center;gap:10px;width:100%;padding:8px 0;border:0;border-bottom:1px solid rgba(255,255,255,.2);background:transparent;color:#fff;font:inherit;text-align:left}
+.elfitem>span:nth-child(2){flex:1}.elfitem .bx{width:22px;height:22px;border:2px solid #fff;border-radius:6px;display:grid;place-items:center;font-weight:900}.elfitem.on>span:nth-child(2){text-decoration:line-through;opacity:.7}
 @keyframes peek{0%,70%,100%{margin-left:0}80%{margin-left:6px}90%{margin-left:-2px}}
 .elf-peek.right{animation-name:peekr}@keyframes peekr{0%,70%,100%{margin-right:0}80%{margin-right:6px}90%{margin-right:-2px}}
 .card.elfcard{background:linear-gradient(135deg,#0f5b32,#1f9a4a)!important;color:#fff}.card.elfcard .card-h h2,.card.elfcard .muted,.card.elfcard p,.card.elfcard b{color:#fff}
@@ -458,7 +462,7 @@ const SHOP_CATS = [
 ];
 const guessCat = t => { const s = t.toLowerCase(); for (const c of SHOP_CATS) if (c[2] && c[2].test(s)) return c[0]; return 'other'; };
 const NOTICE_COLOURS = ['#fff3b0','#ffd6e0','#cfe8ff','#d4f5dd','#eadcff','#ffe1c2'];
-const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls','profiles','delreqs','presence','reminders'];
+const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls','profiles','delreqs','presence','reminders','elfgame'];
 
 /* =====================================================================
    DATA LAYER — same API for Firebase (live) and localStorage (demo)
@@ -584,8 +588,8 @@ function scheduleRender(){ if (rq) return; rq = requestAnimationFrame(() => { rq
 
 /* ---------- alerts for new things while the app is open in the background ---------- */
 const NOTIFY_KINDS = [['messages','💬 Chat messages'],['requests','🙋 Jobs asked of me'],['notices','📌 New notices'],['events','📅 New things in the calendar'],
-  ['polls','🗳️ New family votes'],['delreqs','🗑️ Requests to delete things'],['comments','💬 Comments on jobs, chores & calendar'],['rsvp',"✅ Replies to things I've arranged"],['chorechk','🧹 Chores to check, and checked'],['reminders','⏰ Reminders, and who did them'],['pollresult','🏆 Vote results'],['pollother','✏️ New answers added to votes'],['teascore','⭐ Marks for tea I cooked'],['meals',"🍽️ What's for tea"],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
-const notifyPrefs = () => ({ pollother: true, pollresult: true, teascore: true, reminders: true, chorechk: true, rsvp: true, delreqs: true, comments: true, meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
+  ['polls','🗳️ New family votes'],['delreqs','🗑️ Requests to delete things'],['comments','💬 Comments on jobs, chores & calendar'],['rsvp',"✅ Replies to things I've arranged"],['chorechk','🧹 Chores to check, and checked'],['reminders','⏰ Reminders, and who did them'],['pollresult','🏆 Vote results'],['pollother','✏️ New answers added to votes'],['elffound','🧝 When Jessica finds an elf'],['teascore','⭐ Marks for tea I cooked'],['meals',"🍽️ What's for tea"],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
+const notifyPrefs = () => ({ elffound: true, pollother: true, pollresult: true, teascore: true, reminders: true, chorechk: true, rsvp: true, delreqs: true, comments: true, meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
 const shiftTxt = r => `${niceDate(r.date)}${r.off ? ' · day off' : ' · ' + time12(r.start) + (r.end ? '–' + time12(r.end) : '')}`;
 function alertNew(col, prev, rows){
   if (!NOTIFY_KINDS.some(k => k[0] === col) || !notifyPrefs()[col] || (col === 'delreqs' && !canSetJobs())) return;
@@ -666,6 +670,7 @@ function describe(col, r, viewer){
     if (col === 'shopping') return { title: `🛒 ${n(r.by)} added to shopping`, body: r.text, go: 'shopping|' };
     if (col === 'delreqs') return { title: `🗑️ ${n(r.by)} asks to delete ${COL_NAME[r.col] || 'something'}`, body: r.label || '', go: 'delreq|' + r.id };
     if (col === 'comments') return { title: `💬 ${n(r.by)} commented on "${String(r.on).slice(0, 40)}"`, body: r.text, go: r.go || r.where + '|' };
+    if (col === 'elffound') return { title: `🧝 ${n(r.by)} found ${P(r.elf).name}!`, body: r.n >= 2 ? 'Both elves found today 🎉' : 'One still hiding…', go: 'home|' };
     if (col === 'pollother') return { title: `✏️ ${n(r.by)} added "${r.text}"`, body: `${r.question}: you can change your vote`, go: 'votes|' };
     if (col === 'pollresult') return r.draw ? { title: `🤝 Draw! "${r.question}"`, body: `${r.winners.join(' vs ')}: family meeting needed!`, go: 'votes|' } : { title: isYesNo(r) ? `🏆 The answer is ${r.winners[0]}!` : `🏆 Vote result: ${r.winners[0]} wins!`, body: r.question, go: 'votes|' };
     if (col === 'teascore') return { title: `⭐ ${n(r.by)} gave your ${r.dinner} ${r.v}/10`, body: r.v >= 8 ? 'Top marks! 👨‍🍳' : r.v >= 5 ? 'Not bad at all' : 'Tough crowd…', go: 'meals|' };
@@ -684,6 +689,7 @@ function recipients(col, r){
   if (col === 'requests') return r.to === 'anyone' ? others : others.filter(id => id === r.to);
   if (col === 'delreqs') return others.filter(id => JOB_SETTERS.includes(id));
   if (col === 'rsvp') return others.filter(id => id === r.owner);
+  if (col === 'elffound') return others.filter(id => JOB_SETTERS.includes(id));
   if (col === 'teascore') return others.filter(id => (r.cooks || []).includes(id));
   if (col === 'reminders') return others.filter(id => !r.who?.length || r.who.includes(id) || JOB_SETTERS.includes(id));
   if (col === 'chorechk') return r.kind2 === 'ask' ? others.filter(id => checkersFor(r.by).includes(id)) : others.filter(id => id === r.to);
@@ -867,6 +873,7 @@ function waitingForMe(){
   }
   for (const r of S.data.reminders) if (remDue(r) && !r.doneLog?.[t] && (!r.who?.length || r.who.includes(me)))
     out.push({ icon: '⏰', text: `<b>${esc(r.text)}</b>`, sub: 'Reminder for ' + time12(r.time) + ' · not done yet', go: 'reminders|' });
+  if (elfSeason() && elfHunter() && !riddleSeen() && new Date().getHours() >= 15) out.push({ icon: '🧩', text: `<b>${riddleFrom().name} ${riddleFrom().emoji} sent you a Christmas riddle!</b>`, sub: 'Tap to read it', go: 'riddle|' });
   if (canSetJobs()) for (const r of S.data.delreqs.filter(x => x.status === 'open'))
     out.push({ icon: '🗑️', text: `${esc(P(r.by).name)} asks to delete ${esc(COL_NAME[r.col] || 'something')}: <b>${esc(r.label || '')}</b>`, sub: stamp(r.createdAt) + ' · tap to decide', go: 'delreq|' + r.id });
   for (const h of S.data.homework) if (h.who === me && !h.done && h.due && h.due <= addDays(t, 2)) out.push({ icon: '📚', text: `Homework: <b>${esc(h.text)}</b>`, sub: h.due < t ? 'Overdue!' : 'Due ' + niceDate(h.due), go: 'school|' });
@@ -1117,14 +1124,16 @@ const VIEWS = {
 
     // elves (until Christmas Eve), then their goodbye
     if (elfSeason()) {
-      const found = ELVES.filter(e => elfFound(e.id)).length, d = elfDay();
+      const found = ELVES.filter(e => elfFound(e.id)).length, d = elfDay(), hunter = elfHunter();
       const mischief = { '12-21': "🧝 Elfie and Snowflake have moved into Doughty HQ! They're on the shelf in Where's everyone.",
         '12-22': "❄️ Snowflake has made it snow all over the app. Every theme, all day!",
         '12-23': "🙃 Elfie has turned the greeting upside down. Cheeky elf!",
-        '12-24': "🎅 Last day! The elves fly home with Santa tonight. They've left a note on the shopping list…" }[d] || '🧝 The elves are up to mischief somewhere in the app…';
+        '12-24': "🎅 Last day! The elves fly home with Santa tonight." }[d] || '🧝 The elves are up to mischief somewhere in the app…';
       html += `<section class="card elfcard"><div class="card-h"><h2>🧝 Elf watch</h2><span class="muted small">${d === '12-24' ? 'leaving tonight!' : ''}</span></div>
         <p style="margin:4px 0 8px">${mischief}</p>
-        <p class="small muted" style="margin:0">Elfie and Snowflake hide somewhere different in the app every day. ${found === 2 ? '<b>You found both today! 🎉</b>' : `Found today: <b>${found} of 2</b>. Look on every tab! 👀`}</p></section>`;
+        ${hunter ? `<p class="small muted" style="margin:0 0 8px">Elfie and Snowflake hide somewhere different every day: on any tab, inside the lists, even in Settings! ${found === 2 ? '<b>You found both today! 🎉</b>' : `Found today: <b>${found} of 2</b> 👀`}</p>
+          <button class="btn" style="background:#fff;color:#0f5b32;border:0;font-weight:700" data-act="riddle">🧩 Today's riddle from ${riddleFrom().name}</button>`
+        : `<p class="small muted" style="margin:0">Jessica has found <b>${found} of 2</b> today.${found < 2 ? ` Where they are: ${ELVES.filter(e => !elfFound(e.id)).map(e => `${e.name}, ${elfSpot(e.id).hint}`).join(' · ')} (shh 🤫)` : ' 🎉'}</p>`}</section>`;
     } else if (elfGone()) {
       html += `<section class="card elfcard"><div class="card-h"><h2>🧝 The elves have gone home</h2></div><p style="margin:4px 0 0">Elfie and Snowflake flew back to the North Pole with Santa on Christmas Eve. They said you were all on the <b>nice list</b> 🎅 See you next year!</p></section>`;
     }
@@ -1493,9 +1502,11 @@ const LISTS = {
       (rs.length ? rs.map(reqCard).join('') : section(f === 'done' ? 'Nothing done yet' : 'No jobs', empty(f === 'done' ? '' : canSetJobs() ? 'Need something doing? Tap ＋ to give someone a job.' : 'No jobs for now 🎉')));
   },
   shopping(){
+    return LISTS.shopping0() + elfShopping();
+  },
+  shopping0(){
     const items = S.data.shopping;
-    let elfNote = elfSeason() && elfDay() === '12-24' ? `<div class="card elfcard" style="padding:12px 14px;margin-bottom:12px">🍪 <b>Cookies and milk for Santa</b>, and a carrot for Rudolph 🥕<div class="small muted">Added by Elfie & Snowflake</div></div>` : '';
-    let html = elfNote + `<div class="addbar"><input id="shopInput" data-keep="shop" placeholder="Add to the list…" enterkeyhint="done" autocomplete="off">
+    let html = `<div class="addbar"><input id="shopInput" data-keep="shop" placeholder="Add to the list…" enterkeyhint="done" autocomplete="off">
       <button class="btn primary" data-act="shopAdd">Add</button></div>
       <div style="display:flex;gap:8px;margin:0 0 12px"><button class="btn" style="flex:2;padding:12px" data-act="shopPhoto">📷 From a photo</button><button class="btn" style="flex:1;padding:12px" data-act="shopPrint">🖨️ Print</button></div>`;
     if (!items.length) return html + section('List is empty', empty('Type something above and tap Add.'));
@@ -1558,6 +1569,7 @@ function openSheet(title, body, onMount){
   el.classList.add('open');
   onMount && onMount($('.sheet', el));
   addAskButtons($('.sheet', el));
+  try { placeElves(); } catch {}
 }
 const DEL_COL = { delCar: 'cars', delChore: 'chores', delEvent: 'events', delInfo: 'info', delMeal: 'meals', delMyBirthday: 'events', delNotice: 'notices', delTimetable: 'timetable', hwDelete: 'homework', reqDelete: 'requests', remDelete: 'reminders' };
 const COL_NAME = { cars: 'car', chores: 'chore', events: 'calendar entry', info: 'info', meals: 'tea plan', notices: 'notice', timetable: 'timetable', homework: 'homework', requests: 'job', reminders: 'reminder' };
@@ -1572,7 +1584,7 @@ function addAskButtons(root){
     b.insertAdjacentHTML('afterend', `<button class="btn" data-act="askDelete" data-id="${col}|${id}" ${done ? 'disabled' : ''}>${done ? '⏳ Asked to delete' : '🗑️ Ask Mum or Dad to delete'}</button>`);
   }
 }
-function closeSheet(){ const el = $('#sheet'); if (el) { el.classList.remove('open'); el.innerHTML = ''; } }
+function closeSheet(){ const el = $('#sheet'); if (el) { el.classList.remove('open'); el.innerHTML = ''; } try { placeElves(); } catch {} }
 const personChips = (sel, withEveryone = true) =>
   `<div class="chips">${withEveryone ? `<button type="button" class="chip ${sel.length === PEOPLE.length ? 'on' : ''}" data-act="chipAll">Everyone</button>` : ''}
   ${PEOPLE.map(p => `<button type="button" class="chip person ${sel.includes(p.id) ? 'on' : ''}" data-act="chip" data-id="${p.id}"><span style="color:${P(p.id).color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}</div>`;
@@ -2231,31 +2243,73 @@ function updateSendAs(){
   const ta = $('#chatText'); if (ta) ta.placeholder = S.sendAs ? `Message as ${P(S.sendAs).name}…` : 'Message the family…';
 }
 
-/* ---------- elf hide and seek ---------- */
-const ELF_SPOTS = ['home', 'calendar', 'school', 'lists', 'board', 'chat'];
+/* ---------- elf hide and seek (only Jessica hunts; Mum and Dad see how she's doing) ---------- */
+const elfHunter = () => SCHOOL_KIDS.includes(S.me);
+const ELF_SPOTS = [
+  { tab: 'home', pos: 'left', hint: 'Home (side)' }, { tab: 'home', pos: 'bottom', hint: 'Home (bottom)' }, { tab: 'home', pos: 'fab', hint: 'Home, by the ＋' },
+  { tab: 'calendar', pos: 'right', hint: 'Calendar (side)' }, { tab: 'calendar', pos: 'top', hint: 'Calendar (top)' },
+  { tab: 'school', pos: 'left', hint: 'School (side)' }, { tab: 'school', pos: 'bottom', hint: 'School (bottom)' },
+  { tab: 'lists', list: 'shopping', pos: 'right', hint: 'Lists → Shopping' }, { tab: 'lists', list: 'meals', pos: 'left', hint: 'Lists → Meals' },
+  { tab: 'lists', list: 'chores', pos: 'bottom', hint: 'Lists → Chores' }, { tab: 'lists', list: 'votes', pos: 'right', hint: 'Lists → Votes' },
+  { tab: 'lists', list: 'reminders', pos: 'top', hint: 'Lists → Reminders' }, { tab: 'lists', list: 'work', pos: 'left', hint: 'Lists → Work' },
+  { tab: 'board', pos: 'bottom', hint: 'Notices (bottom)' }, { tab: 'board', pos: 'top', hint: 'Notices (top)' },
+  { tab: 'chat', pos: 'right', hint: 'Chat list' }, { sheet: 'Settings', pos: 'sheet', hint: 'inside Settings' }];
 const ELF_LINES = [
-  "Elfie was here! I've been counting the mince pies 🥧",
-  "Snowflake tried to have a snowball fight in the fridge ❄️",
-  "Elfie says: bedtime is a suggestion, not a rule (it's a rule)",
-  "Snowflake has been practising ice skating on the kitchen floor ⛸️",
-  "Elfie is reporting back to Santa tonight. Be good! 🎅",
-  "Snowflake hid a candy cane somewhere in the house 🍬",
-  "Elfie has been reading everyone's shopping list 👀",
-  "Snowflake says the Christmas tree needs MORE tinsel ✨"];
+  "Elfie was here! I've been counting the mince pies 🥧", "Elfie says: bedtime is a suggestion, not a rule (it's a rule)",
+  "Elfie is reporting back to Santa tonight. Be good! 🎅", "Elfie has been reading everyone's shopping list 👀",
+  "Snowflake tried to have a snowball fight in the fridge ❄️", "Snowflake has been practising ice skating on the kitchen floor ⛸️",
+  "Snowflake hid a candy cane somewhere in the house 🍬", "Snowflake says the Christmas tree needs MORE tinsel ✨"];
+const RIDDLES = [
+  ['What do snowmen eat for breakfast?', 'Snowflakes! ❄️'], ["What's every elf's favourite kind of music?", 'Wrap music! 🎁'],
+  ['What do elves learn at school?', 'The elf-abet! 🔤'], ['Where does a snowman keep his money?', 'In a snow bank! 🏦'],
+  ['Why did the Christmas tree go to the hairdresser?', 'It needed a trim! ✂️'], ['What goes "Oh oh oh"?', 'Santa walking backwards! 🎅'],
+  ['How does a sheep say Merry Christmas?', 'Fleece Navidad! 🐑'], ['What did one snowman say to the other?', 'Can you smell carrots? 🥕'],
+  ['Why is Santa so good at karate?', 'He has a black belt! 🥋'], ["What do you call a reindeer with no eyes?", 'No idea! (no-eye deer) 🦌']];
 function dayHash(k){ let h = 7; for (const ch of today() + k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
-function elfSpot(id){ const a = dayHash('elfie') % ELF_SPOTS.length; return id === 'elfie' ? ELF_SPOTS[a] : ELF_SPOTS[(a + 1 + dayHash('snow') % (ELF_SPOTS.length - 1)) % ELF_SPOTS.length]; }
-const elfFound = id => ls.get(`dhq-elf-${S.me}-${today()}-${id}`, false);
+function elfSpot(id){
+  const a = dayHash('elfie') % ELF_SPOTS.length; let b = dayHash('snow') % ELF_SPOTS.length;
+  if (b === a || ELF_SPOTS[b].tab === ELF_SPOTS[a].tab && ELF_SPOTS[b].list === ELF_SPOTS[a].list) b = (b + 5) % ELF_SPOTS.length;
+  return ELF_SPOTS[id === 'elfie' ? a : b];
+}
+const elfLog = () => S.data.elfgame.find(x => x.id === today()) || {};
+const elfFound = id => !!elfLog()[id];
+const todaysRiddle = () => RIDDLES[dayHash('riddle') % RIDDLES.length];
+const riddleFrom = () => (dayHash('riddle') % 2 ? ELVES[0] : ELVES[1]);
+const riddleSeen = () => ls.get(`dhq-riddle-${S.me}-${today()}`, false);
 function placeElves(){
   $$('.elf-peek').forEach(x => x.remove());
-  if (!elfSeason() || !S.me) return;
+  if (!elfSeason() || !S.me || !elfHunter()) return;
+  const sheetOpen = !!$('#sheet.open'), sheetTitle = $('#sheet.open .sheet-head h3')?.textContent || '';
   for (const e of ELVES) {
-    if (elfFound(e.id) || elfSpot(e.id) !== S.tab || S.chatId) continue;
-    const h = dayHash(e.id), side = h % 2 ? 'left' : 'right', top = 30 + (h >> 3) % 45;
-    const b = document.createElement('button');
-    b.className = 'elf-peek ' + side; b.dataset.act = 'elfFound'; b.dataset.id = e.id; b.style.top = top + '%';
-    b.innerHTML = `<span>${e.emoji}</span>`; b.setAttribute('aria-label', 'Something is hiding here');
+    const sp = elfSpot(e.id); if (elfFound(e.id)) continue;
+    if (sp.sheet ? !(sheetOpen && sheetTitle.includes(sp.sheet)) : (sheetOpen || S.tab !== sp.tab || (sp.list && S.listTab !== sp.list) || (sp.tab === 'chat' && S.chatId))) continue;
+    const h = dayHash(e.id), b = document.createElement('button');
+    b.className = 'elf-peek ' + sp.pos; b.dataset.act = 'elfFound'; b.dataset.id = e.id; b.setAttribute('aria-label', 'Something is hiding here');
+    if (sp.pos === 'left' || sp.pos === 'right') b.style.top = (28 + (h >> 3) % 45) + '%';
+    if (sp.pos === 'top' || sp.pos === 'bottom') b.style.left = (12 + (h >> 4) % 70) + '%';
+    b.innerHTML = `<span>${e.emoji}</span>`;
     document.body.appendChild(b);
   }
+}
+function sheetRiddle(){
+  const [q, a] = todaysRiddle(), e = riddleFrom(); ls.set(`dhq-riddle-${S.me}-${today()}`, true);
+  openSheet(`🧩 A riddle from ${e.name} ${e.emoji}`, `<p style="font-size:20px;font-weight:700">${esc(q)}</p>
+    <button class="btn" style="width:100%" data-act="riddleShow">Show the answer</button>
+    <p id="riddleA" hidden style="font-size:20px;text-align:center;margin-top:14px">${esc(a)}</p>`);
+  render();
+}
+// the elves' own (silly) shopping list, a couple more each day
+const ELF_SHOP = [['12-01', '🍪 1,000 mince pies (for "testing")', 'elfie'], ['12-01', '❄️ A fridge to sleep in', 'snowflake'],
+  ['12-22', '🦌 Reindeer shampoo, extra bubbles', 'elfie'], ['12-22', '🧦 Odd socks, ONLY odd ones', 'snowflake'],
+  ['12-23', '🎄 Tinsel. All of the tinsel', 'snowflake'], ['12-23', '🍫 Chocolate coins (not for sharing)', 'elfie'],
+  ['12-23', '🎁 Sellotape that never loses its end', 'elfie'],
+  ['12-24', '🍪 Cookies and milk for Santa', 'elfie'], ['12-24', '🥕 A carrot for Rudolph', 'snowflake'], ['12-24', '⛄ Spare carrot noses, just in case', 'snowflake']];
+function elfShopping(){
+  if (!elfSeason()) return '';
+  const items = ELF_SHOP.filter(x => x[0] <= elfDay()), ticked = ls.get('dhq-elfshop-' + S.me, {});
+  return `<section class="card elfcard"><div class="card-h"><h2>🧝 The elves' shopping list</h2></div>
+    ${items.map(([d, t, who], i) => `<button class="elfitem ${ticked[i] ? 'on' : ''}" data-act="elfTick" data-id="${i}"><span class="bx">${ticked[i] ? '✓' : ''}</span><span>${esc(t)}</span><span class="small muted">${P(who).emoji} ${P(who).name}</span></button>`).join('')}
+    <div class="small muted" style="margin-top:6px">${elfDay() === '12-24' ? "The elves' last list before they go home tonight!" : 'The elves add more every day…'}</div></section>`;
 }
 
 function sheetSettings(){
@@ -2279,7 +2333,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v5.6</p>`);
+    <p class="muted small">Doughty HQ v5.7</p>`);
 }
 
 function sheetChangePin(){
@@ -2523,15 +2577,21 @@ const ACT = {
   photoSource(src){ closeSheet(); const inp = $(src === 'camera' ? '#photoCam' : '#photoIn'); inp.value = ''; inp.click(); },
 
   hwAdd: () => sheetHomework(),
-  elfFound(id){
-    const e = P(id); ls.set(`dhq-elf-${S.me}-${today()}-${id}`, true); $$('.elf-peek').forEach(x => x.dataset.id === id && x.remove());
-    const left = ELVES.filter(z => !elfFound(z.id));
-    const mine = ELF_LINES.filter(l => l.startsWith(e.name));
+  elfFound: guard(async id => {
+    const e = P(id), log = { ...elfLog() }; log[id] = now();
+    $$('.elf-peek').forEach(x => x.dataset.id === id && x.remove());
+    await S.store.put('elfgame', today(), log);
+    const left = ELVES.filter(z => !log[z.id]), mine = ELF_LINES.filter(l => l.startsWith(e.name)), [q, a] = RIDDLES[dayHash(id + 'r') % RIDDLES.length];
     openSheet(`${e.emoji} You found ${e.name}!`, `<p style="font-size:18px">${esc(mine[(dayHash(id) >> 2) % mine.length])}</p>
-      <p class="muted">${left.length ? `${P(left[0].id).name} is still hiding somewhere in the app today… 👀` : 'You found both elves today! 🎉 Come back tomorrow, they move every night.'}</p>
+      <div class="card" style="background:var(--soft);padding:12px"><b>🧩 ${e.name}'s riddle:</b> ${esc(q)}<button class="link" style="display:block;margin-top:6px" data-act="riddleShow">Show the answer</button><p id="riddleA" hidden style="margin:6px 0 0;font-weight:700">${esc(a)}</p></div>
+      <p class="muted">${left.length ? `${P(left[0].id).name} is still hiding somewhere today… 👀 Try other tabs, the lists, even Settings!` : 'You found both elves today! 🎉 Come back tomorrow, they move every night.'}</p>
       <div class="sheet-acts"><button class="btn primary" data-act="closeSheet">${left.length ? 'Keep looking' : 'Yay!'}</button></div>`);
-    render();
-  },
+    queuePush('elffound', { by: S.me, elf: id, n: ELVES.length - left.length });
+  }),
+  riddleShow(){ const a = $('#riddleA'); if (a) a.hidden = false; },
+  riddle(){ closeSheet(); sheetRiddle(); },
+  elfTick(i){ const t = ls.get('dhq-elfshop-' + S.me, {}); t[i] = !t[i]; ls.set('dhq-elfshop-' + S.me, t); if (t[i]) toast(['Elfie says thanks! 🧝', 'Snowflake is very pleased ❄️'][i % 2]); render(); },
+
   remAdd(id){
     const [col, lid] = (id || '').split('|'); closeSheet();
     if (!col) return sheetReminder();
@@ -2623,6 +2683,7 @@ const ACT = {
     if (where === 'chat') { S.chatId = x; return ACT.tab('chat'); }
     if (where === 'school') return ACT.tab('school');
     if (where === 'meal') return sheetMeal(x);
+    if (where === 'riddle') return sheetRiddle();
     if (where === 'chorechk') { const [cid, d] = x.split('~'); return sheetChoreCheck(cid, d); }
     if (where === 'ev') { const e = S.data.events.find(z => z.id === x); if (e) { S.calDay = e.date; S.calMonth = e.date.slice(0, 7) + '-01'; ACT.tab('calendar'); return sheetEvent(x); } return ACT.tab('calendar'); }
     if (where === 'delreq') return sheetDelReq(x);
