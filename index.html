@@ -2392,6 +2392,25 @@ function photoUsage(){
   return { count: ms.length, mb: Math.round(mb * 10) / 10, pct: Math.round(mb / 600 * 100) };  // ~600MB set aside for photos out of the 1GB free
 }
 
+const ALEXA_HELP = [
+  ['👋 Getting started', ['Alexa, open family h. q.', 'Alexa, ask family h. q. … (then any of the things below)', 'Say "stop" or "goodbye" to finish', 'Say "help" to hear the list']],
+  ['📋 Summary & what\u2019s on', ['Give me a summary', 'Give me a summary for tomorrow', "What's on today? / What's on tomorrow?", "What's on Tuesday?", 'Give me the week']],
+  ['📅 Add to the calendar', ['Add dentist for Jessica on Friday at 3 30 pm to the calendar', 'Put film night on the 8th of January at 7 pm in the calendar', 'Add swimming for Daniel tomorrow to the diary', "(If you don't say a day, Alexa asks you which day)"]],
+  ['🍝 Tea', ["What are we having for tea? / What's for tea tomorrow?", "We're having lasagne", 'Tea is curry, Dad is cooking']],
+  ['💼 Work', ['Is Daniel working tomorrow?', 'Is Mum working today?', 'When is Mathew working this week?']],
+  ['🧹 Chores & jobs', ['What chores are left?', 'What are Jessica chores?', 'What jobs need doing?']],
+  ['🗑️ Bins', ['Which bin is it this week?', 'When do the bins go out?']],
+  ['🚗 Cars', ['When is the MOT due?', 'When is the car insurance due?']],
+  ['📌 Notes & announcements', ["What's on the notice board?", 'Put a note up saying the plumber is coming Thursday', 'Make an announcement saying tea is ready', '(Announcements get pinned and pop up on everyone\u2019s phone)']],
+  ['🛒 Shopping', ['Add milk to the shopping list', "What's on the shopping list?"]],
+  ['🎒 School', ["Add maths sheet to Jessica's homework", 'What homework has Jessica got?', 'What lessons has Jessica got tomorrow?']],
+  ['🎄 Christmas', ['How many sleeps till Christmas?', "What's the countdown?"]],
+];
+function sheetAlexaHelp(){
+  openSheet('🔊 What Alexa can do', `<p class="muted small" style="margin-top:0">Start with <b>"Alexa, ask family h. q."</b> then say any of these. Names can be Mum, Dad, Mummy, Daddy, Jess, Dan and so on.</p>
+    ${ALEXA_HELP.map(([h, xs]) => `<div class="card" style="padding:10px 12px;margin:8px 0"><b>${h}</b><ul style="margin:6px 0 0;padding-left:18px">${xs.map(x => `<li style="margin:3px 0">${x.startsWith('(') ? `<span class="muted small">${esc(x)}</span>` : '\u201c' + esc(x) + '\u201d'}</li>`).join('')}</ul></div>`).join('')}`);
+}
+
 function sheetSettings(){
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
   openSheet('Settings', `
@@ -2402,6 +2421,7 @@ function sheetSettings(){
       <button data-act="myBirthday"><span class="ic">🎂</span>${myBday() ? 'My birthday: ' + parse(myBday().date).getDate() + ' ' + MONTHS[parse(myBday().date).getMonth()] : 'Add my birthday'}</button>
       <button data-act="changePin"><span class="ic">🔑</span>Change my PIN</button>
       <button data-act="myLook"><span class="ic">🎨</span>My colour & badge</button>
+      <button data-act="alexaHelp"><span class="ic">🔊</span>What Alexa can do</button>
       ${canSetJobs() ? (() => { const u = photoUsage(); return `<button data-act="togglePhotos"><span class="ic">📷</span>Photos in chat: <b>${photosOn() ? 'on' : 'off'}</b> · ${u.count} kept, ${u.mb}MB (${u.pct}% of the photo space)${ls.get('dhq-limit-hit') === today() ? ' · ⚠️ limit hit today' : ''}</button>`; })() : ''}
       <button data-act="theme"><span class="ic">🎄</span>Theme</button>
       <button data-act="whatsNew"><span class="ic">🕒</span>What's new (who added what)</button>
@@ -2414,7 +2434,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v6.0</p>`);
+    <p class="muted small">Doughty HQ v6.1</p>`);
 }
 
 function sheetChangePin(){
@@ -3004,6 +3024,7 @@ const ACT = {
   }),
   openChat(id){ S.chatId = id; render(); },
   viewPhoto(id){ showPhoto(id); },
+  alexaHelp(){ sheetAlexaHelp(); },
   chatPhoto(){
     if (!photosOn()) { toast('Photos are switched off at the moment'); return; }
     const left = PHOTO_CAP(S.me) - myPhotosToday();
