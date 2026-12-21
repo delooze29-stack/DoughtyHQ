@@ -1263,7 +1263,7 @@ const LISTS = {
     html += section('Today', due.length ? due.map(c => choreRow(c, t)).join('') : empty('No chores today.'));
     const all = [...S.data.chores].sort((a,b) => a.text.localeCompare(b.text));
     html += section('All chores', all.length ? all.map(c => `<button class="row" data-act="editChore" data-id="${c.id}"><span class="ev-main"><b>${esc(c.text)}</b>
-      <span class="muted">${miniAvs(c.who && c.who.length ? c.who : [])}${!c.who?.length ? 'Anyone' : c.who.length > 1 ? 'Rota, swaps weekly' : ''} · ${!c.days?.length || c.days.length === 7 ? 'Every day' : c.days.slice().sort((a,b) => ((a+6)%7) - ((b+6)%7)).map(d => DAYS[d]).join(', ')}</span></span><span class="muted">›</span></button>`).join('')
+      <span class="muted">${miniAvs(c.who && c.who.length ? c.who : [])}${!c.who?.length ? 'Anyone' : c.who.length > 1 ? 'Rota, swaps weekly' : ''} · ${!c.days?.length || c.days.length === 7 ? 'Every day' : c.days.slice().sort((a,b) => ((a+6)%7) - ((b+6)%7)).map(d => DAYS[d]).join(', ')}</span></span><span class="muted">›</span></button>${commentStrip('chores', c).replace('class="cmt"', 'class="cmt" style="margin-left:0;max-width:100%"')}`).join('')
       : empty('Add chores like "Empty dishwasher" or "Feed the cat". Pick more than one person to make a rota that swaps each week.'));
     return html;
   },
@@ -1936,7 +1936,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v3.8</p>`);
+    <p class="muted small">Doughty HQ v3.9</p>`);
 }
 
 function sheetChangePin(){
