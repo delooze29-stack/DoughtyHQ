@@ -128,6 +128,7 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
   #printArea .notes b{display:block;margin-bottom:2mm}
   #printArea .nl{height:8mm;border-bottom:1px solid #bbb}
 }
+.shoplink{display:block;width:calc(100% - 96px);margin:-4px 0 10px 96px;padding:8px 12px;border-radius:10px;border:0;background:var(--soft);color:var(--ink);font:inherit;font-size:14px;font-weight:600;text-align:left}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -984,8 +985,10 @@ function evRow(e, ds){
     <span class="ev-time">${timeTxt}</span><span class="ev-bar" style="background:${evColour(e)}"></span>
     <span class="ev-main"><b>${evIcon(e.type)} ${esc(evTitle(e))}${extra}</b>
       <span class="muted">${everyone ? 'Everyone' : miniAvs(e.who)}${e.notes ? ' · ' + esc(e.notes) : ''}${e.repeat && e.repeat !== 'none' ? ' · 🔁' : ''}${rsvpLine(e)}</span></span>
-  </button>`;
+  </button>${isShopTrip(e) ? `<button class="shoplink" data-act="goList" data-id="shopping">🛒 Shopping list · ${S.data.shopping.filter(i => !i.done).length} to get ›</button>` : ''}`;
 }
+// calendar entries about a shop get a shortcut to the shopping list
+const isShopTrip = e => /\b(shop|shops|shopping|food shop|tesco|aldi|lidl|asda|sainsbury'?s?|morrisons|co-?op|iceland|waitrose|m&s|marks|farm foods|b&m|costco|supermarket|groceries)\b/i.test(e.title || '');
 
 const VIEWS = {
   school(){ return LISTS.school() + schoolExtras(); },
@@ -2064,7 +2067,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v4.6</p>`);
+    <p class="muted small">Doughty HQ v4.7</p>`);
 }
 
 function sheetChangePin(){
