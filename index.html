@@ -993,7 +993,7 @@ function buildShell(){
     <div id="composer" hidden>
       <button id="sendAs" data-act="sendAs" aria-label="Send as" hidden>🙂</button>
       <button id="photoBtn" data-act="chatPhoto" aria-label="Send a photo">📷</button>
-      <input type="file" id="chatPhotoIn" accept="image/*" hidden>
+      <input type="file" id="chatPhotoIn" accept="image/*" hidden><input type="file" id="chatCamIn" accept="image/*" capture="environment" hidden>
       <textarea id="chatText" rows="1" placeholder="Message the family…" enterkeyhint="send"></textarea>
       <button data-act="send" aria-label="Send">➤</button>
     </div>
@@ -2434,7 +2434,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v6.1</p>`);
+    <p class="muted small">Doughty HQ v6.2</p>`);
 }
 
 function sheetChangePin(){
@@ -3029,8 +3029,11 @@ const ACT = {
     if (!photosOn()) { toast('Photos are switched off at the moment'); return; }
     const left = PHOTO_CAP(S.me) - myPhotosToday();
     if (left <= 0) { toast(`That's your ${PHOTO_CAP(S.me)} photos for today 📸 More tomorrow!`); return; }
-    const inp = $('#chatPhotoIn'); inp.value = ''; inp.click();
+    openSheet('📷 Send a photo', `<p class="muted small" style="margin-top:0">${left} left today</p>
+      <button class="btn primary" style="width:100%;margin-bottom:8px" data-act="photoPick" data-id="chatCamIn">📸 Take a photo</button>
+      <button class="btn" style="width:100%" data-act="photoPick" data-id="chatPhotoIn">🖼️ Choose from gallery</button>`);
   },
+  photoPick(id){ closeSheet(); const inp = $('#' + id); inp.value = ''; inp.click(); },
   togglePhotos: guard(async () => { await S.store.put('config', 'app', { ...(S.data.config.find(x => x.id === 'app') || {}), photos: !photosOn() }); toast(photosOn() ? 'Photos switched off' : 'Photos switched on'); closeSheet(); }),
   sendAs(){ const order = ['', 'elfie', 'snowflake'], i = (order.indexOf(S.sendAs || '') + 1) % order.length; S.sendAs = order[i]; updateSendAs();
     toast(S.sendAs ? `Now sending as ${P(S.sendAs).name} ${P(S.sendAs).emoji}` : 'Sending as you again'); },
@@ -3164,7 +3167,7 @@ applyTheme();
   }
   { const add0 = S.store.add.bind(S.store); S.store.add = async (col, data) => { const id = await add0(col, data); try { if (col !== 'reminders') queuePush(col, { ...data, id }); } catch {} return id; }; }
   document.addEventListener('change', async e => {
-    if (e.target.id !== 'chatPhotoIn' || !e.target.files?.[0]) return;
+    if (!['chatPhotoIn','chatCamIn'].includes(e.target.id) || !e.target.files?.[0]) return;
     const c = getChat(S.chatId); if (!c) return;
     try {
       toast('📷 Sending…');
