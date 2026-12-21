@@ -899,7 +899,30 @@ const getChat = id => myChats().find(c => c.id === id) || (id ? dmChat(id) : nul
 const chatName = c => !c ? 'Chat' : c.dm ? P((c.members || []).find(m => m !== S.me) || S.me).name : (c.name || 'Group');
 const readKey = id => `dhq-read-${S.me}-${id}`;
 const lastRead = id => ls.get(readKey(id), id === 'family' ? ls.get('dhq-read-' + S.me, 0) : 0);
-const msgsIn = id => S.data.messages.filter(m => chatOf(m) === id).sort((a, b) => a.createdAt - b.createdAt);
+// the elves chat in the Family group by themselves at set times (nothing stored, everyone sees the same)
+const ELF_CHAT = [
+  ['2026-12-21T23:30', 'snowflake', "Psst… is everyone asleep? 🤫 Elfie is trying to reach the biscuit tin"],
+  ['2026-12-22T02:14', 'elfie', "I may have eaten ONE mince pie. Or four. 🥧"],
+  ['2026-12-22T07:05', 'snowflake', "Good morning Doughty HQ! ❄️ We've moved in the night… have a look around the app 👀"],
+  ['2026-12-22T12:30', 'elfie', "Snowflake made it snow all over the app today. Not me, honest 😇"],
+  ['2026-12-22T16:00', 'snowflake', "Just checked the nice list for Santa 📜 Looking good, Jessica!"],
+  ['2026-12-22T19:30', 'elfie', "FILM NIGHT!! Bagsy the comfy seat 🍿🎄"],
+  ['2026-12-22T22:45', 'snowflake', "Best film night ever. Night night everyone ⭐"],
+  ['2026-12-23T03:03', 'elfie', "Is it Christmas yet? …no? OK, going back to sleep 😴"],
+  ['2026-12-23T07:15', 'snowflake', "Morning! Elfie turned the greeting upside down 🙃 I tried to stop him"],
+  ['2026-12-23T13:00', 'elfie', "I've added some VERY important things to our shopping list 🛒"],
+  ['2026-12-23T17:30', 'snowflake', "Only two sleeps till Christmas!! ✨"],
+  ['2026-12-23T21:30', 'elfie', "Reporting back to Santa tonight… everybody be extra good 🎅"],
+  ['2026-12-24T07:00', 'snowflake', "IT'S CHRISTMAS EVE!!! 🎄❄️"],
+  ['2026-12-24T11:00', 'elfie', "Don't forget the cookies, milk and a carrot for Rudolph 🥕"],
+  ['2026-12-24T17:00', 'snowflake', "We've had the best time at Doughty HQ. We'll miss you all 💚"],
+  ['2026-12-24T20:30', 'elfie', "Santa's sleigh is nearly here… time for us to fly home. Thank you Jessica for finding us every day! 🧝❄️ Merry Christmas everyone!"]];
+function elfChat(){
+  const t = Date.now();
+  return ELF_CHAT.map(([at, who, text], i) => ({ id: 'elfchat-' + i, text, by: '_elves', as: who, createdAt: new Date(at).getTime(), chat: 'family', members: ['all'], scripted: true }))
+    .filter(m => m.createdAt <= t && t - m.createdAt < 14 * 864e5);
+}
+const msgsIn = id => S.data.messages.filter(m => chatOf(m) === id).concat(id === 'family' ? elfChat() : []).sort((a, b) => a.createdAt - b.createdAt);
 const unreadIn = id => msgsIn(id).filter(m => m.by !== S.me && m.createdAt > lastRead(id)).length;
 const unreadChat = () => myChats().reduce((n, c) => n + unreadIn(c.id), 0);
 const dmId = other => 'dm_' + [S.me, other].sort().join('_');
@@ -1302,7 +1325,7 @@ const VIEWS = {
       if (day !== lastDay) { html += `<div class="daysep">${niceDate(day)}</div>`; lastDay = day; lastBy = ''; }
       const w = whoOf(m), elfMsg = w !== m.by, mine = m.by === S.me && !elfMsg, cont = w === lastBy && m.createdAt - lastTs < 5*60e3;
       html += `<div class="msg ${mine ? 'mine' : ''} ${cont ? 'cont' : ''} ${elfMsg ? 'elfmsg' : ''}">${av(w,'sm')}
-        <div class="bubble" ${mine ? `style="background:${P(w).color}"` : ''}>${!mine && !cont ? `<span class="who" style="color:${P(w).color}">${esc(P(w).name)}${elfMsg ? ' ' + P(w).emoji : ''}</span>` : ''}${esc(m.text)}<span class="t">${clock(m.createdAt)}${elfMsg && m.by === S.me ? ' · sent by you' : ''}</span></div></div>`;
+        <div class="bubble" ${mine ? `style="background:${P(w).color}"` : ''}>${!mine && !cont ? `<span class="who" style="color:${P(w).color}">${esc(P(w).name)}${elfMsg ? ' ' + P(w).emoji : ''}</span>` : ''}${esc(m.text)}<span class="t">${clock(m.createdAt)}${elfMsg && m.by === S.me ? ' · sent by you' : ''}${m.scripted && canSetJobs() ? ' · automatic' : ''}</span></div></div>`;
       lastBy = w; lastTs = m.createdAt;
     }
     return html;
@@ -2334,7 +2357,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v5.8</p>`);
+    <p class="muted small">Doughty HQ v5.9</p>`);
 }
 
 function sheetChangePin(){
