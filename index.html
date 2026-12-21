@@ -899,7 +899,8 @@ function xmasLeft(){
   if (n.getMonth() === 11 && n.getDate() === 25) return "🎅 It's Christmas!";
   if (ms <= 0) return '';
   const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.floor(ms % 36e5 / 6e4), sec = Math.floor(ms % 6e4 / 1e3);
-  return d ? `${d}d ${h}h ${m}m` : `${h}h ${m}m ${sec}s`;
+  const u = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.slice(-1) : a[0];
+  return d ? and([u(d, 'day'), u(h, 'hour'), u(m, 'minute')]) : and([u(h, 'hour'), u(m, 'minute'), u(sec, 'second')]);
 }
 setInterval(() => { const el = document.getElementById('xmasCd'); if (el && !document.hidden) el.textContent = xmasLeft(); }, 1000);
 const inCountdown = e => e.countdown === true || (e.countdown !== false && ['holiday','party'].includes(e.type));
@@ -1935,7 +1936,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v3.7</p>`);
+    <p class="muted small">Doughty HQ v3.8</p>`);
 }
 
 function sheetChangePin(){
