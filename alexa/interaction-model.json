@@ -75,7 +75,8 @@
           "slots": [
             {
               "name": "day",
-              "type": "AMAZON.DATE"
+              "type": "AMAZON.DATE",
+              "samples": []
             }
           ],
           "samples": [
@@ -116,7 +117,8 @@
           "slots": [
             {
               "name": "item",
-              "type": "AMAZON.SearchQuery"
+              "type": "AMAZON.SearchQuery",
+              "samples": []
             }
           ],
           "samples": [
@@ -154,7 +156,8 @@
           "slots": [
             {
               "name": "item",
-              "type": "AMAZON.SearchQuery"
+              "type": "AMAZON.SearchQuery",
+              "samples": []
             }
           ],
           "samples": [
@@ -175,7 +178,8 @@
           "slots": [
             {
               "name": "day",
-              "type": "AMAZON.DATE"
+              "type": "AMAZON.DATE",
+              "samples": []
             }
           ],
           "samples": [
@@ -204,7 +208,8 @@
           "slots": [
             {
               "name": "day",
-              "type": "AMAZON.DATE"
+              "type": "AMAZON.DATE",
+              "samples": []
             }
           ],
           "samples": [
@@ -226,7 +231,8 @@
           "slots": [
             {
               "name": "day",
-              "type": "AMAZON.DATE"
+              "type": "AMAZON.DATE",
+              "samples": []
             }
           ],
           "samples": [
@@ -266,7 +272,8 @@
           "slots": [
             {
               "name": "event",
-              "type": "AMAZON.SearchQuery"
+              "type": "AMAZON.SearchQuery",
+              "samples": []
             }
           ],
           "samples": [
@@ -288,7 +295,8 @@
           "slots": [
             {
               "name": "day",
-              "type": "AMAZON.DATE"
+              "type": "AMAZON.DATE",
+              "samples": []
             }
           ],
           "samples": [
@@ -304,7 +312,8 @@
           "slots": [
             {
               "name": "note",
-              "type": "AMAZON.SearchQuery"
+              "type": "AMAZON.SearchQuery",
+              "samples": []
             }
           ],
           "samples": [
@@ -325,7 +334,8 @@
           "slots": [
             {
               "name": "message",
-              "type": "AMAZON.SearchQuery"
+              "type": "AMAZON.SearchQuery",
+              "samples": []
             }
           ],
           "samples": [
@@ -343,7 +353,8 @@
           "slots": [
             {
               "name": "meal",
-              "type": "AMAZON.SearchQuery"
+              "type": "AMAZON.SearchQuery",
+              "samples": []
             }
           ],
           "samples": [
@@ -364,11 +375,13 @@
           "slots": [
             {
               "name": "person",
-              "type": "PERSON"
+              "type": "PERSON",
+              "samples": []
             },
             {
               "name": "day",
-              "type": "AMAZON.DATE"
+              "type": "AMAZON.DATE",
+              "samples": []
             }
           ],
           "samples": [
@@ -400,7 +413,8 @@
           "slots": [
             {
               "name": "person",
-              "type": "PERSON"
+              "type": "PERSON",
+              "samples": []
             }
           ],
           "samples": [
@@ -411,7 +425,7 @@
             "read the chores",
             "what chores has {person} got",
             "what chores does {person} have",
-            "what are {person}'s chores",
+            "what are {person} chores",
             "has {person} done their chores",
             "whose turn is it for chores",
             "what jobs has {person} got to do today",
