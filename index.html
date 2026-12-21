@@ -146,6 +146,15 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .pbanner.draw .btn{background:#fff;color:#3b2a9a;border:0;font-weight:700;padding:9px 12px}.pbanner.draw .btn.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7)}
 .pbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .pbanner .small{opacity:.85;margin-top:2px}
+#sendAs{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-size:20px}#sendAs.on{border-color:#1f9a4a;background:#e6f6ec}
+.msg.elfmsg .bubble{background:linear-gradient(135deg,#eaf8ef,#e7f1fc);color:#14301f;border:1px dashed #1f9a4a}
+.elf-peek{position:fixed;z-index:24;width:44px;height:52px;border:0;background:transparent;font-size:34px;padding:0;animation:peek 3.5s ease-in-out infinite}
+.elf-peek.left{left:-14px;transform:rotate(25deg)}.elf-peek.right{right:-14px;transform:rotate(-25deg)}
+@keyframes peek{0%,70%,100%{margin-left:0}80%{margin-left:6px}90%{margin-left:-2px}}
+.elf-peek.right{animation-name:peekr}@keyframes peekr{0%,70%,100%{margin-right:0}80%{margin-right:6px}90%{margin-right:-2px}}
+.card.elfcard{background:linear-gradient(135deg,#0f5b32,#1f9a4a)!important;color:#fff}.card.elfcard .card-h h2,.card.elfcard .muted,.card.elfcard p,.card.elfcard b{color:#fff}
+.elfcard .muted{opacity:.85}
+.upside{display:inline-block;transform:rotate(180deg)}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -370,7 +379,14 @@ const AI_MODELS = ['gemini-3.5-flash-lite', 'gemini-helium', 'gemini-4-hydrogen'
 const $  = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const P00 = id => PEOPLE.find(p => p.id === id) || { id, name: id ? id[0].toUpperCase()+id.slice(1) : 'Anyone', color:'#8892a0' };
+// two Christmas elves for a bit of fun until Christmas Eve (not real accounts: Mum and Dad post as them)
+const ELVES = [{ id: 'elfie', name: 'Elfie', color: '#1f9a4a', emoji: '🧝' }, { id: 'snowflake', name: 'Snowflake', color: '#3a8fd6', emoji: '❄️' }];
+const elfDay = () => today().slice(5);
+const elfSeason = () => elfDay() >= '12-01' && elfDay() <= '12-24';
+const elfGone = () => elfDay() >= '12-25' && elfDay() <= '12-27';
+const isElf = id => ELVES.some(e => e.id === id);
+const whoOf = r => r && r.as && isElf(r.as) ? r.as : r?.by;
+const P00 = id => PEOPLE.find(p => p.id === id) || ELVES.find(e => e.id === id) || { id, name: id ? id[0].toUpperCase()+id.slice(1) : 'Anyone', color:'#8892a0' };
 const P0 = id => { const p = P00(id), pr = typeof S !== 'undefined' && S.data?.profiles?.find(x => x.id === id); return pr ? { ...p, color: pr.color || p.color, emoji: pr.emoji || '' } : p; };
 // what each person sees the others called (only changes how names show on their own phone)
 const NICKNAMES = { jessica: { mathew: 'Daddy', natalie: 'Mummy' } };
@@ -584,7 +600,7 @@ function alertNew(col, prev, rows){
   }
   for (const r of fresh) {
     let title, body;
-    if (col === 'messages') { const c = getChat(chatOf(r)); if (!c) continue; title = `${P(r.by).name} 💬${c.id === 'family' ? '' : c.dm ? ' (private)' : ' in ' + chatName(c)}`; body = r.text; if (S.tab === 'chat' && S.chatId === c.id && !document.hidden) continue; }
+    if (col === 'messages') { const c = getChat(chatOf(r)); if (!c) continue; title = `${P(whoOf(r)).name}${isElf(whoOf(r)) ? " " + P(whoOf(r)).emoji : ""} 💬${c.id === 'family' ? '' : c.dm ? ' (private)' : ' in ' + chatName(c)}`; body = r.text; if (S.tab === 'chat' && S.chatId === c.id && !document.hidden) continue; }
     else if (col === 'requests') { if (r.to !== 'anyone' && r.to !== S.me) continue; title = r.to === S.me ? `🙋 ${P(r.by).name} has given you a job to do` : `🙋 ${P(r.by).name} has a job for anyone`; body = r.text; }
     else if (col === 'events') { title = `${P(r.by).name} added to the calendar`; body = `${r.title} · ${niceDate(r.date)}${r.allDay || !r.start ? '' : ' ' + time12(r.start)}`; }
     else if (col === 'polls') { title = `🗳️ ${P(r.by).name} wants a vote`; body = r.question; }
@@ -592,7 +608,7 @@ function alertNew(col, prev, rows){
     else if (col === 'shifts') { title = `💼 ${P(r.by).name} added work`; body = `${r.who && r.who !== r.by ? P(r.who).name + ': ' : ''}${shiftTxt(r)}`; }
     else if (col === 'homework') { title = `📚 New for ${P(r.who).name}`; body = r.text + (r.due ? ' · due ' + niceDate(r.due) : ''); }
     else if (col === 'shopping') { title = `🛒 ${P(r.by).name} added to shopping`; body = r.text; }
-    else { title = `New notice from ${P(r.by).name}`; body = r.title || r.text; }
+    else { title = `New notice from ${P(whoOf(r)).name}`; body = r.title || r.text; }
     if (document.hidden) { if (!S.pushOn) notify(title, body, col); }
     else toast(`${title}: ${body}`.slice(0, 80));
   }
@@ -639,9 +655,9 @@ function describe(col, r, viewer){
   try {
     const n = id => P(id).name;
     if (col === 'messages') { const c = !r.chat || r.chat === 'family' ? { id: 'family' } : (S.data.chats.find(x => x.id === r.chat) || dmChat(r.chat) || { id: r.chat });
-      return { title: `${n(r.by)} 💬${c.id === 'family' ? '' : c.dm || String(c.id).startsWith('dm_') ? ' (private)' : ' in ' + (c.name || 'group')}`, body: r.text, go: 'chat|' + (r.chat || 'family') }; }
+      return { title: `${n(whoOf(r))}${isElf(whoOf(r)) ? ' ' + P(whoOf(r)).emoji : ''} 💬${c.id === 'family' ? '' : c.dm || String(c.id).startsWith('dm_') ? ' (private)' : ' in ' + (c.name || 'group')}`, body: r.text, go: 'chat|' + (r.chat || 'family') }; }
     if (col === 'requests') return { title: r.to === viewer ? `🙋 ${n(r.by)} has given you a job to do` : `🙋 ${n(r.by)} has a job for anyone`, body: r.text, go: 'requests|' };
-    if (col === 'notices') return { title: `📌 New notice from ${n(r.by)}`, body: r.title || r.text, go: 'board|' };
+    if (col === 'notices') return { title: `📌 New notice from ${n(whoOf(r))}${isElf(whoOf(r)) ? ' ' + P(whoOf(r)).emoji : ''}`, body: r.title || r.text, go: 'board|' };
     if (col === 'events' && r.askRsvp) return { title: `📩 ${n(r.by)} invited you: ${r.title}`, body: `${niceDate(r.date)}${r.allDay || !r.start ? '' : ' ' + time12(r.start)} · Can you come? Tap to reply`, go: 'ev|' + r.id };
     if (col === 'events') return { title: `📅 ${n(r.by)} added to the calendar`, body: `${r.title} · ${niceDate(r.date)}${r.allDay || !r.start ? '' : ' ' + time12(r.start)}`, go: 'cal|' + r.date };
     if (col === 'polls') return { title: `🗳️ ${n(r.by)} wants a vote`, body: r.question, go: 'votes|' };
@@ -806,7 +822,7 @@ function activity(){
   D.cars.forEach(r => add('cars', r, '🚗', `added a car: <b>${esc(r.name)}</b>`));
   return out.sort((a, b) => b.ts - a.ts);
 }
-const actRow = a => `<button class="act-row" data-act="actGo" data-id="${a.col}|${a.r.id}">${av(a.r.by,'sm')}<div style="flex:1"><div>${esc(P(a.r.by).name)} ${a.text}</div><div class="small muted">${a.icon} ${stamp(a.ts)}</div></div><span class="muted">›</span></button>`;
+const actRow = a => `<button class="act-row" data-act="actGo" data-id="${a.col}|${a.r.id}">${av(whoOf(a.r),'sm')}<div style="flex:1"><div>${esc(P(whoOf(a.r)).name)} ${a.text}</div><div class="small muted">${a.icon} ${stamp(a.ts)}</div></div><span class="muted">›</span></button>`;
 function sheetActivity(){
   const list = activity().slice(0, 60);
   openSheet("🕒 What's new", list.length ? list.map(actRow).join('') : empty('Nothing added yet.'));
@@ -918,6 +934,7 @@ function render(){
   setBadge('chat', unreadChat());
   $('#composer').hidden = S.tab !== 'chat' || !S.chatId;
   $('#fab').hidden = S.tab === 'chat' || (S.tab === 'lists' && S.listTab === 'requests' && !canSetJobs());
+  try { updateSendAs(); placeElves(); } catch {}
   if (S.tab === 'chat') afterChat();
 }
 function setBadge(tab, n){ if (tab === 'chat') { const w = waitingForMe().length, bb = $('#bell .badge'); if (bb) { bb.hidden = !w; bb.textContent = w > 9 ? '9+' : w; } }
@@ -936,6 +953,7 @@ function buildShell(){
     ${S.store.mode === 'demo' ? `<div class="demo">Demo mode: everything is saved on this phone only until Firebase is connected.</div>` : ''}
     <main id="main"></main>
     <div id="composer" hidden>
+      <button id="sendAs" data-act="sendAs" aria-label="Send as" hidden>🙂</button>
       <textarea id="chatText" rows="1" placeholder="Message the family…" enterkeyhint="send"></textarea>
       <button data-act="send" aria-label="Send">➤</button>
     </div>
@@ -1064,7 +1082,7 @@ const VIEWS = {
     const md = t.slice(5), xm = ls.get('dhq-theme') === 'xmas';
     const greet = md === '12-25' ? '🎅 Merry Christmas' : md === '12-24' ? '🎄 Happy Christmas Eve' : md === '12-31' ? '🎉 Happy New Year\'s Eve' : md === '01-01' ? '🎉 Happy New Year' : xm && md >= '12-01' ? (h < 12 ? '❄️ Morning' : h < 18 ? '❄️ Afternoon' : '❄️ Evening') : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
     const sleeps = Math.round((parse(t.slice(0, 4) + '-12-25') - parse(t)) / 864e5);
-    let html = `<section class="hello"><h1>${greet}, ${esc(P(me).name)}</h1><div class="muted">${longDate(t)}${xm && sleeps > 0 && sleeps <= 24 ? ` · 🎁 ${sleeps === 1 ? '1 sleep' : sleeps + ' sleeps'} till Christmas` : ''}</div></section>`;
+    let html = `<section class="hello"><h1>${elfSeason() && elfDay() === '12-23' ? `<span class="upside">${greet}</span>` : greet}, ${esc(P(me).name)}</h1><div class="muted">${longDate(t)}${xm && sleeps > 0 && sleeps <= 24 ? ` · 🎁 ${sleeps === 1 ? '1 sleep' : sleeps + ' sleeps'} till Christmas` : ''}</div></section>`;
 
     if (!isStandalone() && !ls.get('dhq-hide-install')) {
       const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -1095,7 +1113,21 @@ const VIEWS = {
       const line = so ? statusLine(st) : (p.id === me ? 'Tap to set' : 'Not set');
       const lc = locOf(p.id), fresh = lc && Date.now() - lc.at < 6 * 3600e3;
       return `<button class="who ${stale ? 'stale' : ''}" data-act="status" data-id="${p.id}">${avOn(p.id)}<div><b>${esc(P(p.id).name)}${fresh ? ' 📍' : ''}</b><span>${esc(line)}</span></div></button>`;
-    }).join('')}</div>`, `<button class="link" data-act="famMap">📍 Map</button>`);
+    }).join('')}${elfSeason() ? ELVES.map(e => `<div class="who">${av(e.id)}<div><b>${e.name}</b><span>${e.id === 'elfie' ? '📚 On the shelf' : '🎄 In the tree'}</span></div></div>`).join('') : ''}</div>`, `<button class="link" data-act="famMap">📍 Map</button>`);
+
+    // elves (until Christmas Eve), then their goodbye
+    if (elfSeason()) {
+      const found = ELVES.filter(e => elfFound(e.id)).length, d = elfDay();
+      const mischief = { '12-21': "🧝 Elfie and Snowflake have moved into Doughty HQ! They're on the shelf in Where's everyone.",
+        '12-22': "❄️ Snowflake has made it snow all over the app. Every theme, all day!",
+        '12-23': "🙃 Elfie has turned the greeting upside down. Cheeky elf!",
+        '12-24': "🎅 Last day! The elves fly home with Santa tonight. They've left a note on the shopping list…" }[d] || '🧝 The elves are up to mischief somewhere in the app…';
+      html += `<section class="card elfcard"><div class="card-h"><h2>🧝 Elf watch</h2><span class="muted small">${d === '12-24' ? 'leaving tonight!' : ''}</span></div>
+        <p style="margin:4px 0 8px">${mischief}</p>
+        <p class="small muted" style="margin:0">Elfie and Snowflake hide somewhere different in the app every day. ${found === 2 ? '<b>You found both today! 🎉</b>' : `Found today: <b>${found} of 2</b>. Look on every tab! 👀`}</p></section>`;
+    } else if (elfGone()) {
+      html += `<section class="card elfcard"><div class="card-h"><h2>🧝 The elves have gone home</h2></div><p style="margin:4px 0 0">Elfie and Snowflake flew back to the North Pole with Santa on Christmas Eve. They said you were all on the <b>nice list</b> 🎅 See you next year!</p></section>`;
+    }
 
     // vote results from the last two days
     { const res = S.data.polls.filter(x => x.closed && !x.drawIgnored && (x.closedAt || 0) > Date.now() - 2 * 864e5).sort((a, b) => b.closedAt - a.closedAt);
@@ -1258,10 +1290,10 @@ const VIEWS = {
     for (const m of msgs) {
       const day = ymd(new Date(m.createdAt));
       if (day !== lastDay) { html += `<div class="daysep">${niceDate(day)}</div>`; lastDay = day; lastBy = ''; }
-      const mine = m.by === S.me, cont = m.by === lastBy && m.createdAt - lastTs < 5*60e3;
-      html += `<div class="msg ${mine ? 'mine' : ''} ${cont ? 'cont' : ''}">${av(m.by,'sm')}
-        <div class="bubble" ${mine ? `style="background:${P(m.by).color}"` : ''}>${!mine && !cont ? `<span class="who" style="color:${P(m.by).color}">${esc(P(m.by).name)}</span>` : ''}${esc(m.text)}<span class="t">${clock(m.createdAt)}</span></div></div>`;
-      lastBy = m.by; lastTs = m.createdAt;
+      const w = whoOf(m), elfMsg = w !== m.by, mine = m.by === S.me && !elfMsg, cont = w === lastBy && m.createdAt - lastTs < 5*60e3;
+      html += `<div class="msg ${mine ? 'mine' : ''} ${cont ? 'cont' : ''} ${elfMsg ? 'elfmsg' : ''}">${av(w,'sm')}
+        <div class="bubble" ${mine ? `style="background:${P(w).color}"` : ''}>${!mine && !cont ? `<span class="who" style="color:${P(w).color}">${esc(P(w).name)}${elfMsg ? ' ' + P(w).emoji : ''}</span>` : ''}${esc(m.text)}<span class="t">${clock(m.createdAt)}${elfMsg && m.by === S.me ? ' · sent by you' : ''}</span></div></div>`;
+      lastBy = w; lastTs = m.createdAt;
     }
     return html;
   },
@@ -1367,7 +1399,7 @@ function noticeCard(n){
   return `<div class="notice" style="background:${n.colour || NOTICE_COLOURS[0]}">
     <div class="tools"><button data-act="noticePin" data-id="${n.id}" aria-label="Pin">${n.pinned ? '📌' : '📍'}</button><button data-act="editNotice" data-id="${n.id}" aria-label="Edit">✎</button></div>
     ${n.title ? `<h3>${esc(n.title)}</h3>` : ''}<p>${esc(n.text)}</p>
-    <div class="meta">${av(n.by,'sm')} ${esc(P(n.by).name)} · ${ago(n.createdAt)}${n.expires ? ' · until ' + niceDate(n.expires) : ''}</div>
+    <div class="meta">${av(whoOf(n),'sm')} ${esc(P(whoOf(n)).name)}${whoOf(n) !== n.by && n.by === S.me ? ' (by you)' : ''} · ${ago(n.createdAt)}${n.expires ? ' · until ' + niceDate(n.expires) : ''}</div>
     ${remsFor('notices', n.id).map(r => remRow(r)).join('')}
     ${remsFor('notices', n.id).length ? '' : `<button class="remadd" data-act="remAdd" data-id="notices|${n.id}">⏰ Add a reminder</button>`}</div>`;
 }
@@ -1462,7 +1494,8 @@ const LISTS = {
   },
   shopping(){
     const items = S.data.shopping;
-    let html = `<div class="addbar"><input id="shopInput" data-keep="shop" placeholder="Add to the list…" enterkeyhint="done" autocomplete="off">
+    let elfNote = elfSeason() && elfDay() === '12-24' ? `<div class="card elfcard" style="padding:12px 14px;margin-bottom:12px">🍪 <b>Cookies and milk for Santa</b>, and a carrot for Rudolph 🥕<div class="small muted">Added by Elfie & Snowflake</div></div>` : '';
+    let html = elfNote + `<div class="addbar"><input id="shopInput" data-keep="shop" placeholder="Add to the list…" enterkeyhint="done" autocomplete="off">
       <button class="btn primary" data-act="shopAdd">Add</button></div>
       <div style="display:flex;gap:8px;margin:0 0 12px"><button class="btn" style="flex:2;padding:12px" data-act="shopPhoto">📷 From a photo</button><button class="btn" style="flex:1;padding:12px" data-act="shopPrint">🖨️ Print</button></div>`;
     if (!items.length) return html + section('List is empty', empty('Type something above and tap Add.'));
@@ -1597,6 +1630,7 @@ function sheetNotice(id){
       <div class="field"><label>Take down after (optional)</label><input type="date" name="expires" value="${v.expires || ''}"></div>
       <div class="field" style="display:flex;align-items:flex-end"><label class="switch" style="color:var(--ink);padding-bottom:12px"><input type="checkbox" name="pinned" ${v.pinned ? 'checked' : ''}> 📌 Pin to Home</label></div>
     </div>
+    ${elfSeason() && canSetJobs() ? `<div class="field"><label>Put it up as</label><select name="as"><option value="">Me</option>${ELVES.map(e => `<option value="${e.id}" ${v.as === e.id ? 'selected' : ''}>${e.emoji} ${e.name}</option>`).join('')}</select></div>` : ''}
     <div class="sheet-acts">${n ? `<button class="btn danger" data-act="delNotice" data-id="${n.id}">Take down</button>` : ''}<button class="btn primary" data-act="saveNotice" data-id="${n ? n.id : ''}">${n ? 'Save' : 'Put it up'}</button></div>`,
   root => { if (!n) $('[name="text"]', root).focus(); });
 }
@@ -2085,7 +2119,8 @@ function applyTheme(){
   const t = ls.get('dhq-theme', 'default');
   if (t === 'default') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === 'xmas' ? '#0d2b1e' : t === 'dark' ? '#0f141b' : '#1f3a5f';
-  snow(t === 'xmas');
+  snow(t === 'xmas' || (elfSeason() && elfDay() === '12-22'));
+  if (t !== 'xmas' && elfSeason() && elfDay() === '12-22') { const c = document.getElementById('snow'); if (c) c.style.display = 'block'; }
 }
 let snowOn = false;
 function snow(on){
@@ -2189,6 +2224,40 @@ function printShopping(spare = 22){
   setTimeout(() => { window.print(); setTimeout(done, 1500); }, 100);
 }
 
+function updateSendAs(){
+  const b = $('#sendAs'); if (!b) return;
+  b.hidden = !(elfSeason() && canSetJobs());
+  b.textContent = S.sendAs ? P(S.sendAs).emoji : '🙂'; b.classList.toggle('on', !!S.sendAs);
+  const ta = $('#chatText'); if (ta) ta.placeholder = S.sendAs ? `Message as ${P(S.sendAs).name}…` : 'Message the family…';
+}
+
+/* ---------- elf hide and seek ---------- */
+const ELF_SPOTS = ['home', 'calendar', 'school', 'lists', 'board', 'chat'];
+const ELF_LINES = [
+  "Elfie was here! I've been counting the mince pies 🥧",
+  "Snowflake tried to have a snowball fight in the fridge ❄️",
+  "Elfie says: bedtime is a suggestion, not a rule (it's a rule)",
+  "Snowflake has been practising ice skating on the kitchen floor ⛸️",
+  "Elfie is reporting back to Santa tonight. Be good! 🎅",
+  "Snowflake hid a candy cane somewhere in the house 🍬",
+  "Elfie has been reading everyone's shopping list 👀",
+  "Snowflake says the Christmas tree needs MORE tinsel ✨"];
+function dayHash(k){ let h = 7; for (const ch of today() + k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
+function elfSpot(id){ const a = dayHash('elfie') % ELF_SPOTS.length; return id === 'elfie' ? ELF_SPOTS[a] : ELF_SPOTS[(a + 1 + dayHash('snow') % (ELF_SPOTS.length - 1)) % ELF_SPOTS.length]; }
+const elfFound = id => ls.get(`dhq-elf-${S.me}-${today()}-${id}`, false);
+function placeElves(){
+  $$('.elf-peek').forEach(x => x.remove());
+  if (!elfSeason() || !S.me) return;
+  for (const e of ELVES) {
+    if (elfFound(e.id) || elfSpot(e.id) !== S.tab || S.chatId) continue;
+    const h = dayHash(e.id), side = h % 2 ? 'left' : 'right', top = 30 + (h >> 3) % 45;
+    const b = document.createElement('button');
+    b.className = 'elf-peek ' + side; b.dataset.act = 'elfFound'; b.dataset.id = e.id; b.style.top = top + '%';
+    b.innerHTML = `<span>${e.emoji}</span>`; b.setAttribute('aria-label', 'Something is hiding here');
+    document.body.appendChild(b);
+  }
+}
+
 function sheetSettings(){
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
   openSheet('Settings', `
@@ -2210,7 +2279,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v5.5</p>`);
+    <p class="muted small">Doughty HQ v5.6</p>`);
 }
 
 function sheetChangePin(){
@@ -2322,7 +2391,7 @@ const ACT = {
   saveNotice: guard(async id => {
     const r = sheetRoot(), text = val(r, 'text');
     if (!text) { toast('Write something on the notice'); return; }
-    const data = { title: val(r, 'title'), text, colour: $('.sw.on', r)?.dataset.id || NOTICE_COLOURS[0], expires: val(r, 'expires'), pinned: $('[name="pinned"]', r).checked };
+    const data = { title: val(r, 'title'), text, colour: $('.sw.on', r)?.dataset.id || NOTICE_COLOURS[0], expires: val(r, 'expires'), pinned: $('[name="pinned"]', r).checked, as: $('[name="as"]', r)?.value || '' };
     closeSheet();
     if (id) await S.store.update('notices', id, data);
     else await S.store.add('notices', { ...data, by: S.me, createdAt: now() });
@@ -2454,6 +2523,15 @@ const ACT = {
   photoSource(src){ closeSheet(); const inp = $(src === 'camera' ? '#photoCam' : '#photoIn'); inp.value = ''; inp.click(); },
 
   hwAdd: () => sheetHomework(),
+  elfFound(id){
+    const e = P(id); ls.set(`dhq-elf-${S.me}-${today()}-${id}`, true); $$('.elf-peek').forEach(x => x.dataset.id === id && x.remove());
+    const left = ELVES.filter(z => !elfFound(z.id));
+    const mine = ELF_LINES.filter(l => l.startsWith(e.name));
+    openSheet(`${e.emoji} You found ${e.name}!`, `<p style="font-size:18px">${esc(mine[(dayHash(id) >> 2) % mine.length])}</p>
+      <p class="muted">${left.length ? `${P(left[0].id).name} is still hiding somewhere in the app today… 👀` : 'You found both elves today! 🎉 Come back tomorrow, they move every night.'}</p>
+      <div class="sheet-acts"><button class="btn primary" data-act="closeSheet">${left.length ? 'Keep looking' : 'Yay!'}</button></div>`);
+    render();
+  },
   remAdd(id){
     const [col, lid] = (id || '').split('|'); closeSheet();
     if (!col) return sheetReminder();
@@ -2768,9 +2846,12 @@ const ACT = {
     const ta = $('#chatText'); const text = ta.value.trim(); if (!text) return;
     const c = getChat(S.chatId); if (!c) return;
     ta.value = ''; ta.style.height = 'auto';
-    await S.store.add('messages', { text, by: S.me, createdAt: now(), chat: c.id, members: c.id === 'family' ? ['all'] : c.members });
+    const as = elfSeason() && canSetJobs() && isElf(S.sendAs) ? S.sendAs : '';
+    await S.store.add('messages', clean({ text, by: S.me, as, createdAt: now(), chat: c.id, members: c.id === 'family' ? ['all'] : c.members }));
   }),
   openChat(id){ S.chatId = id; render(); },
+  sendAs(){ const order = ['', 'elfie', 'snowflake'], i = (order.indexOf(S.sendAs || '') + 1) % order.length; S.sendAs = order[i]; updateSendAs();
+    toast(S.sendAs ? `Now sending as ${P(S.sendAs).name} ${P(S.sendAs).emoji}` : 'Sending as you again'); },
   closeChat(){ S.chatId = null; render(); scrollTo(0,0); },
   startDm(other){
     const id = dmId(other);
