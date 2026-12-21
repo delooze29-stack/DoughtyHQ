@@ -23,14 +23,14 @@ service cloud.firestore {
 
     // Everything except chats
     match /{col}/{doc} {
-      allow read, update: if isFamily() && !(col in ['messages', 'chats']);
+      allow read, update: if isFamily() && !(col in ['messages', 'chats', 'photos']);
       // deleting: Mum and Dad can delete anything; everyone can clear shopping,
       // and delete their own work hours and votes
-      allow delete: if isFamily() && !(col in ['messages', 'chats']) && (
+      allow delete: if isFamily() && !(col in ['messages', 'chats', 'photos']) && (
         me() in ['mathew', 'natalie'] || col in ['shopping', 'pushsubs'] ||
         (col in ['shifts', 'polls'] && resource.data.by == me()));
-      allow create: if isFamily() && !(col in ['messages', 'chats', 'requests']);
-      allow read: if isAlexa() && !(col in ['messages', 'chats', 'info']);
+      allow create: if isFamily() && !(col in ['messages', 'chats', 'photos', 'requests']);
+      allow read: if isAlexa() && !(col in ['messages', 'chats', 'photos', 'info']);
     }
     match /shopping/{item} {
       allow create: if isAlexa();
@@ -51,6 +51,14 @@ service cloud.firestore {
     }
     match /homework/{item} {
       allow create: if isAlexa();
+    }
+
+    // Chat photos: only the people in that chat; small files only; anyone can tidy away ones over 30 days old
+    match /photos/{p} {
+      allow read: if isFamily() && ('all' in resource.data.members || me() in resource.data.members);
+      allow create: if isFamily() && request.resource.data.by == me() && request.resource.data.data.size() < 200000
+                    && ('all' in request.resource.data.members || me() in request.resource.data.members);
+      allow delete: if isFamily() && (resource.data.by == me() || resource.data.createdAt < request.time.toMillis() - 2592000000);
     }
 
     // Private chats and groups: members only

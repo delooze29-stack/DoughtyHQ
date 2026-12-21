@@ -159,6 +159,10 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .card.elfcard{background:linear-gradient(135deg,#0f5b32,#1f9a4a)!important;color:#fff}.card.elfcard .card-h h2,.card.elfcard .muted,.card.elfcard p,.card.elfcard b{color:#fff}
 .elfcard .muted{opacity:.85}
 .upside{display:inline-block;transform:rotate(180deg)}
+#photoBtn{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:var(--card);font-size:19px}
+.photo-chip{display:grid;place-items:center;width:200px;max-width:100%;max-height:260px;min-height:110px;border:0;border-radius:12px;margin:2px 0 4px;background:#888 center/cover;color:#fff;font:inherit;font-weight:700;overflow:hidden}
+.photo-chip span{background:rgba(0,0,0,.45);padding:6px 12px;border-radius:20px;backdrop-filter:blur(2px)}
+#limitBanner{position:fixed;left:10px;right:10px;top:calc(70px + env(safe-area-inset-top));z-index:90;padding:12px 14px;border-radius:12px;background:#b3261e;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.3);font-size:14px}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -462,7 +466,7 @@ const SHOP_CATS = [
 ];
 const guessCat = t => { const s = t.toLowerCase(); for (const c of SHOP_CATS) if (c[2] && c[2].test(s)) return c[0]; return 'other'; };
 const NOTICE_COLOURS = ['#fff3b0','#ffd6e0','#cfe8ff','#d4f5dd','#eadcff','#ffe1c2'];
-const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls','profiles','delreqs','presence','reminders','elfgame'];
+const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls','profiles','delreqs','presence','reminders','elfgame','config'];
 
 /* =====================================================================
    DATA LAYER — same API for Firebase (live) and localStorage (demo)
@@ -484,6 +488,7 @@ function makeLocalStore(){
     async update(col, id, patch){ if (!db[col]?.[id]) return; Object.assign(db[col][id], patch); save(); emit(col); },
     async remove(col, id){ if (db[col]) delete db[col][id]; save(); emit(col); },
     async put(col, id, data){ db[col] ??= {}; db[col][id] = data; save(); emit(col); },
+    async get(col, id){ return db[col]?.[id] ? { id, ...db[col][id] } : null; },
     async aiModel(){ throw new Error('Photo reading works once Firebase is connected'); },
     async signIn(user, pin){ const p = pins(); if (!p[user] || p[user] !== pin) { const e = new Error('bad'); e.code = 'auth/invalid-credential'; throw e; } ls.set('dhq-demo-user', user); authCb(user); },
     async createPin(user, pin){ const p = pins(); if (p[user]) { const e = new Error('exists'); e.code = 'auth/email-already-in-use'; throw e; } p[user] = pin; ls.set('dhq-demo-pins', p); ls.set('dhq-demo-user', user); authCb(user); },
@@ -510,7 +515,7 @@ async function makeFirebaseStore(cfg){
   return {
     mode: 'live',
     watch(col, cb){
-      const fail = e => { console.warn(col, e); (window.DHQ_ERRORS ??= {})[col] = e.code || e.message || 'error'; toast('Could not load ' + col + ' (' + (e.code || 'error') + ')'); };
+      const fail = e => { console.warn(col, e); (window.DHQ_ERRORS ??= {})[col] = e.code || e.message || 'error'; if (e.code === 'resource-exhausted') return limitHit(); toast('Could not load ' + col + ' (' + (e.code || 'error') + ')'); };
       if (col === 'messages' || col === 'chats') {
         // private chats: only ask for what this person is allowed to see
         const me = (auth.currentUser?.email || '').split('@')[0];
@@ -539,6 +544,7 @@ async function makeFirebaseStore(cfg){
     createPin: (u, p) => authMod.createUserWithEmailAndPassword(auth, email(u), pw(p)),
     changePin: p => authMod.updatePassword(auth.currentUser, pw(p)),
     put: (col, id, data) => fs.setDoc(fs.doc(db, col, id), data),
+    get: async (col, id) => { const d = await fs.getDoc(fs.doc(db, col, id)); return d.exists() ? { id: d.id, ...d.data() } : null; },
     idToken: () => auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve(''),
     async aiModel(name){
       this._models ??= {};
@@ -578,6 +584,7 @@ function startWatching(){
     S.loaded[c] = true;
     if (c === 'meals') cookNudge();
     if (c === 'polls') sweepPolls();
+    if (c === 'messages') setTimeout(() => sweepPhotos().catch(() => {}), 5000);
     scheduleRender();
   }));
 }
@@ -659,6 +666,7 @@ function describe(col, r, viewer){
   try {
     const n = id => P(id).name;
     if (col === 'messages') { const c = !r.chat || r.chat === 'family' ? { id: 'family' } : (S.data.chats.find(x => x.id === r.chat) || dmChat(r.chat) || { id: r.chat });
+      if (r.photo && !r.text) r = { ...r, text: '📷 Sent a photo' };
       return { title: `${n(whoOf(r))}${isElf(whoOf(r)) ? ' ' + P(whoOf(r)).emoji : ''} 💬${c.id === 'family' ? '' : c.dm || String(c.id).startsWith('dm_') ? ' (private)' : ' in ' + (c.name || 'group')}`, body: r.text, go: 'chat|' + (r.chat || 'family') }; }
     if (col === 'requests') return { title: r.to === viewer ? `🙋 ${n(r.by)} has given you a job to do` : `🙋 ${n(r.by)} has a job for anyone`, body: r.text, go: 'requests|' };
     if (col === 'notices') return { title: `📌 New notice from ${n(whoOf(r))}${isElf(whoOf(r)) ? ' ' + P(whoOf(r)).emoji : ''}`, body: r.title || r.text, go: 'board|' };
@@ -862,7 +870,7 @@ function waitingForMe(){
   for (const r of S.data.requests.filter(r => r.status !== 'done' && r.by !== me && (r.to === me || (r.to === 'anyone' && r.status === 'open') || r.claimedBy === me)))
     out.push({ icon: '🙋', text: r.to === me ? `${esc(P(r.by).name)} has given you a job: <b>${esc(r.text)}</b>` : r.claimedBy === me ? `Still to finish: <b>${esc(r.text)}</b>` : `Job for anyone: <b>${esc(r.text)}</b>`,
       sub: (r.urgent ? '🔴 Urgent · ' : '') + (r.due ? 'by ' + niceDate(r.due) + ' · ' : '') + stamp(r.createdAt), go: 'requests|' });
-  for (const c of myChats()) { const n = unreadIn(c.id); if (n) out.push({ icon: '💬', text: `${n} unread message${n > 1 ? 's' : ''} in <b>${esc(c.id === 'family' ? 'Family' : chatName(c))}</b>`, sub: esc(String(msgsIn(c.id).slice(-1)[0]?.text || '').slice(0, 60)), go: 'chat|' + c.id }); }
+  for (const c of myChats()) { const n = unreadIn(c.id); if (n) out.push({ icon: '💬', text: `${n} unread message${n > 1 ? 's' : ''} in <b>${esc(c.id === 'family' ? 'Family' : chatName(c))}</b>`, sub: esc(String(msgsIn(c.id).slice(-1)[0]?.text || (msgsIn(c.id).slice(-1)[0]?.photo ? '📷 Photo' : '')).slice(0, 60)), go: 'chat|' + c.id }); }
   for (const c of S.data.chores) if (choreDue(c, t) && choreWho(c, t) === me && !c.doneLog?.[t]) out.push({ icon: '🧹', text: `Chore today: <b>${esc(c.text || c.name || '')}</b>`, sub: 'Not ticked off yet', go: 'chores|' });
   { const m = S.data.meals.find(x => x.id === t); if (cooksOf(m).includes(me)) out.push({ icon: '🍳', text: m.dinner ? `You're cooking tonight: <b>${esc(m.dinner)}</b>` : `You're cooking tonight. <b>Tell everyone what's for tea</b>`, sub: cooksOf(m).length > 1 ? 'With ' + esc(namesList(cooksOf(m).filter(x => x !== me))) : '', go: 'meal|' + t }); }
   for (const e of S.data.events) if (e.askRsvp && e.by !== me && e.date >= t && (!e.who?.length || e.who.includes(me)) && !(me in (e.rsvp || {})))
@@ -984,6 +992,8 @@ function buildShell(){
     <main id="main"></main>
     <div id="composer" hidden>
       <button id="sendAs" data-act="sendAs" aria-label="Send as" hidden>🙂</button>
+      <button id="photoBtn" data-act="chatPhoto" aria-label="Send a photo">📷</button>
+      <input type="file" id="chatPhotoIn" accept="image/*" hidden>
       <textarea id="chatText" rows="1" placeholder="Message the family…" enterkeyhint="send"></textarea>
       <button data-act="send" aria-label="Send">➤</button>
     </div>
@@ -1305,7 +1315,7 @@ const VIEWS = {
         `<section class="card" style="padding:6px 14px">${list.map(({ c, last }) => {
           const n = unreadIn(c.id), icon = c.id === 'family' ? '<img src="icon.svg" class="av" alt="">' : c.dm ? avOn(c.members.find(m => m !== S.me) || S.me) : `<span class="avs">${c.members.filter(m => m !== S.me).slice(0,3).map(m => av(m,'sm')).join('')}</span>`;
           return `<button class="chatrow" data-act="openChat" data-id="${c.id}">${icon}<span class="cr-main"><b>${esc(chatName(c))}${c.id === 'family' ? '' : ' 🔒'}</b>
-            <span class="muted small">${last ? esc((last.by === S.me ? 'You' : P(last.by).name) + ': ' + last.text).slice(0, 60) : c.id === 'family' ? 'Everyone' : 'Only ' + esc(c.members.map(m => m === S.me ? 'you' : P(m).name).join(', '))}</span></span>
+            <span class="muted small">${last ? esc((last.by === S.me && !last.as ? 'You' : P(whoOf(last)).name) + ': ' + (last.text || (last.photo ? '📷 Photo' : ''))).slice(0, 60) : c.id === 'family' ? 'Everyone' : 'Only ' + esc(c.members.map(m => m === S.me ? 'you' : P(m).name).join(', '))}</span></span>
             <span class="cr-r">${last ? `<span class="small muted">${ymd(new Date(last.createdAt)) === today() ? clock(last.createdAt) : niceDate(ymd(new Date(last.createdAt)))}</span>` : ''}${n ? `<span class="badge" style="position:static">${n}</span>` : ''}</span></button>`;
         }).join('')}</section>` +
         section('Start a private chat', `<div class="chips">${others.map(p => `<button class="chip" data-act="startDm" data-id="${p.id}"><span style="color:${P(p.id).color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}
@@ -1325,7 +1335,7 @@ const VIEWS = {
       if (day !== lastDay) { html += `<div class="daysep">${niceDate(day)}</div>`; lastDay = day; lastBy = ''; }
       const w = whoOf(m), elfMsg = w !== m.by, mine = m.by === S.me && !elfMsg, cont = w === lastBy && m.createdAt - lastTs < 5*60e3;
       html += `<div class="msg ${mine ? 'mine' : ''} ${cont ? 'cont' : ''} ${elfMsg ? 'elfmsg' : ''}">${av(w,'sm')}
-        <div class="bubble" ${mine ? `style="background:${P(w).color}"` : ''}>${!mine && !cont ? `<span class="who" style="color:${P(w).color}">${esc(P(w).name)}${elfMsg ? ' ' + P(w).emoji : ''}</span>` : ''}${esc(m.text)}<span class="t">${clock(m.createdAt)}${elfMsg && m.by === S.me ? ' · sent by you' : ''}${m.scripted && canSetJobs() ? ' · automatic' : ''}</span></div></div>`;
+        <div class="bubble" ${mine ? `style="background:${P(w).color}"` : ''}>${!mine && !cont ? `<span class="who" style="color:${P(w).color}">${esc(P(w).name)}${elfMsg ? ' ' + P(w).emoji : ''}</span>` : ''}${m.photo ? `<button class="photo-chip" data-act="viewPhoto" data-id="${m.photo}" style="${m.w ? `aspect-ratio:${m.w}/${m.h};` : ''}${m.thumb ? `background-image:url(${m.thumb})` : ''}"><span>📷 Tap to view</span></button>` : ''}${esc(m.text)}<span class="t">${clock(m.createdAt)}${elfMsg && m.by === S.me ? ' · sent by you' : ''}${m.scripted && canSetJobs() ? ' · automatic' : ''}</span></div></div>`;
       lastBy = w; lastTs = m.createdAt;
     }
     return html;
@@ -2336,6 +2346,52 @@ function elfShopping(){
     <div class="small muted" style="margin-top:6px">${elfDay() === '12-24' ? "The elves' last list before they go home tonight!" : 'The elves add more every day…'}</div></section>`;
 }
 
+/* ---------- photos in chat (kept small, capped per day, gone after 30 days) ---------- */
+const PHOTO_CAP = id => SCHOOL_KIDS.includes(id) ? 10 : 20;
+const PHOTO_DAYS = 30, PHOTO_MAX = 110 * 1024;
+const photosOn = () => (S.data.config.find(x => x.id === 'app') || {}).photos !== false;
+const myPhotosToday = () => S.data.messages.filter(m => m.photo && m.by === S.me && ymd(new Date(m.createdAt)) === today()).length;
+function shrinkPhoto(file){
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const go = (side, q) => { const k = Math.min(1, side / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        return { data: c.toDataURL('image/jpeg', q), w: c.width, h: c.height }; };
+      let side = 1280, q = 0.72, out = go(side, q);
+      while (out.data.length * 0.75 > PHOTO_MAX && (q > 0.45 || side > 640)) { if (q > 0.45) q -= 0.08; else side -= 160; out = go(side, q); }
+      const th = go(24, 0.5);
+      res({ ...out, thumb: th.data, bytes: Math.round(out.data.length * 0.75) });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("That file isn't a photo")); };
+    img.src = url;
+  });
+}
+const photoCache = {};
+async function showPhoto(id){
+  openSheet('📷 Photo', `<div id="photoBox" style="text-align:center;min-height:120px"><p class="muted">Loading…</p></div>`);
+  try {
+    const ph = photoCache[id] || await S.store.get('photos', id);
+    if (ph) photoCache[id] = ph;
+    const box = $('#photoBox'); if (!box) return;
+    box.innerHTML = ph ? `<img src="${ph.data}" style="max-width:100%;border-radius:12px" alt="Photo"><div class="small muted" style="margin-top:6px">${esc(P(ph.by).name)} · ${stamp(ph.createdAt)} · removed after ${PHOTO_DAYS} days</div>`
+      : `<p class="muted">This photo has been tidied away (photos are kept for ${PHOTO_DAYS} days).</p>`;
+  } catch (e) { if (e.code === 'resource-exhausted') limitHit(); const box = $('#photoBox'); if (box) box.innerHTML = `<p class="muted">Couldn't load the photo just now.</p>`; }
+}
+// tidy away photos older than 30 days (each phone tidies the ones it can see)
+async function sweepPhotos(){
+  if (S.store.mode !== 'live' || ls.get('dhq-photo-sweep') === today()) return;
+  ls.set('dhq-photo-sweep', today());
+  const cutoff = Date.now() - PHOTO_DAYS * 864e5;
+  for (const m of S.data.messages.filter(m => m.photo && m.createdAt < cutoff && !m.photoGone).slice(0, 40)) { try { await S.store.remove('photos', m.photo); } catch {} }
+}
+function photoUsage(){
+  const ms = S.data.messages.filter(m => m.photo && m.createdAt > Date.now() - PHOTO_DAYS * 864e5);
+  const mb = ms.reduce((n, m) => n + (m.bytes || PHOTO_MAX), 0) / 1048576;
+  return { count: ms.length, mb: Math.round(mb * 10) / 10, pct: Math.round(mb / 600 * 100) };  // ~600MB set aside for photos out of the 1GB free
+}
+
 function sheetSettings(){
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
   openSheet('Settings', `
@@ -2346,6 +2402,7 @@ function sheetSettings(){
       <button data-act="myBirthday"><span class="ic">🎂</span>${myBday() ? 'My birthday: ' + parse(myBday().date).getDate() + ' ' + MONTHS[parse(myBday().date).getMonth()] : 'Add my birthday'}</button>
       <button data-act="changePin"><span class="ic">🔑</span>Change my PIN</button>
       <button data-act="myLook"><span class="ic">🎨</span>My colour & badge</button>
+      ${canSetJobs() ? (() => { const u = photoUsage(); return `<button data-act="togglePhotos"><span class="ic">📷</span>Photos in chat: <b>${photosOn() ? 'on' : 'off'}</b> · ${u.count} kept, ${u.mb}MB (${u.pct}% of the photo space)${ls.get('dhq-limit-hit') === today() ? ' · ⚠️ limit hit today' : ''}</button>`; })() : ''}
       <button data-act="theme"><span class="ic">🎄</span>Theme</button>
       <button data-act="whatsNew"><span class="ic">🕒</span>What's new (who added what)</button>
       ${perm === 'granted' || perm === 'default' ? `<button data-act="notifyPrefs"><span class="ic">🔔</span>What to alert me about</button>` : ''}
@@ -2357,7 +2414,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v5.9</p>`);
+    <p class="muted small">Doughty HQ v6.0</p>`);
 }
 
 function sheetChangePin(){
@@ -2386,7 +2443,11 @@ function sheetQuickAdd(){
    ===================================================================== */
 const sheetRoot = () => $('#sheet .sheet');
 const now = () => Date.now();
-const guard = fn => async (...a) => { const slow = setTimeout(() => toast('Still saving… check your internet'), 8000); try { await fn(...a); } catch (e) { console.error(e); toast(e.code === 'permission-denied' ? 'Not allowed (permission denied)' : 'Could not save (' + (e.code || e.message || 'error') + ')'); } finally { clearTimeout(slow); } };
+function limitHit(){
+  ls.set('dhq-limit-hit', today());
+  if (!$('#limitBanner')) { const b = document.createElement('div'); b.id = 'limitBanner'; b.innerHTML = "⚠️ Doughty HQ has hit its <b>free daily limit</b>. Some things won't save until tomorrow. Nothing will be charged."; document.body.appendChild(b); }
+}
+const guard = fn => async (...a) => { const slow = setTimeout(() => toast('Still saving… check your internet'), 8000); try { await fn(...a); } catch (e) { console.error(e); if (e.code === 'resource-exhausted') { limitHit(); return; } toast(e.code === 'permission-denied' ? 'Not allowed (permission denied)' : 'Could not save (' + (e.code || e.message || 'error') + ')'); } finally { clearTimeout(slow); } };
 
 const ACT = {
   /* login */
@@ -2942,6 +3003,14 @@ const ACT = {
     await S.store.add('messages', clean({ text, by: S.me, as, createdAt: now(), chat: c.id, members: c.id === 'family' ? ['all'] : c.members }));
   }),
   openChat(id){ S.chatId = id; render(); },
+  viewPhoto(id){ showPhoto(id); },
+  chatPhoto(){
+    if (!photosOn()) { toast('Photos are switched off at the moment'); return; }
+    const left = PHOTO_CAP(S.me) - myPhotosToday();
+    if (left <= 0) { toast(`That's your ${PHOTO_CAP(S.me)} photos for today 📸 More tomorrow!`); return; }
+    const inp = $('#chatPhotoIn'); inp.value = ''; inp.click();
+  },
+  togglePhotos: guard(async () => { await S.store.put('config', 'app', { ...(S.data.config.find(x => x.id === 'app') || {}), photos: !photosOn() }); toast(photosOn() ? 'Photos switched off' : 'Photos switched on'); closeSheet(); }),
   sendAs(){ const order = ['', 'elfie', 'snowflake'], i = (order.indexOf(S.sendAs || '') + 1) % order.length; S.sendAs = order[i]; updateSendAs();
     toast(S.sendAs ? `Now sending as ${P(S.sendAs).name} ${P(S.sendAs).emoji}` : 'Sending as you again'); },
   closeChat(){ S.chatId = null; render(); scrollTo(0,0); },
@@ -3073,6 +3142,19 @@ applyTheme();
     return;
   }
   { const add0 = S.store.add.bind(S.store); S.store.add = async (col, data) => { const id = await add0(col, data); try { if (col !== 'reminders') queuePush(col, { ...data, id }); } catch {} return id; }; }
+  document.addEventListener('change', async e => {
+    if (e.target.id !== 'chatPhotoIn' || !e.target.files?.[0]) return;
+    const c = getChat(S.chatId); if (!c) return;
+    try {
+      toast('📷 Sending…');
+      const ph = await shrinkPhoto(e.target.files[0]);
+      const members = c.id === 'family' ? ['all'] : c.members, createdAt = now();
+      const pid = await S.store.add('photos', { data: ph.data, by: S.me, createdAt, members, chat: c.id });
+      await S.store.add('messages', { text: ($('#chatText').value || '').trim(), photo: pid, thumb: ph.thumb, w: ph.w, h: ph.h, bytes: ph.bytes, by: S.me, createdAt, chat: c.id, members });
+      $('#chatText').value = '';
+      const left = PHOTO_CAP(S.me) - myPhotosToday() - 1; if (left <= 3) toast(left > 0 ? `${left} photo${left > 1 ? 's' : ''} left today` : "That was your last photo for today 📸");
+    } catch (err) { if (err.code === 'resource-exhausted') limitHit(); else toast('Could not send the photo (' + (err.code || err.message) + ')'); }
+  });
   S.store.onAuth(user => {
     if (user && !PEOPLE.some(p => p.id === user)) { S.store.signOut(); user = null; }
     if (user === S.me && (user || app.innerHTML)) return;
