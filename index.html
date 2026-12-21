@@ -129,8 +129,9 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
   #printArea .nl{height:8mm;border-bottom:1px solid #bbb}
 }
 .shoplink{display:block;width:calc(100% - 96px);margin:-4px 0 10px 96px;padding:8px 12px;border-radius:10px;border:0;background:var(--soft);color:var(--ink);font:inherit;font-size:14px;font-weight:600;text-align:left}
-.rem{margin:6px 0;border-radius:12px;background:rgba(255,255,255,.55);overflow:hidden}
-.rem .row{padding:8px 10px}.rem.done{opacity:.85}
+.rem{margin:6px 0;border-radius:12px;background:var(--card);border:1px solid var(--line);overflow:hidden;color:var(--ink)}
+.rem .row{padding:8px 10px;color:var(--ink)}.rem .row .muted{color:var(--muted)}
+.notice .rem{background:rgba(255,255,255,.7);color:#1b2a3a;border-color:rgba(0,0,0,.08)}.notice .rem .row,.notice .rem .turn{color:#1b2a3a}.notice .rem .row .muted{color:#55606e}
 .remdone{display:block;width:100%;padding:10px;border:0;border-top:1px solid var(--line);background:var(--accent);color:#fff;font:inherit;font-weight:700}
 .remdone.on{background:transparent;color:var(--good,#1f9a6a)}
 .remadd{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:20px;border:1px dashed currentColor;background:transparent;color:inherit;font:inherit;font-size:13px;opacity:.8}
@@ -139,7 +140,7 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .s10{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:6px}
 .s10 button{padding:8px 0;border-radius:8px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-weight:700;font-size:14px}
 .s10 button.lit{background:#ffe9a8;border-color:#e8c15a;color:#5a4500}.s10 button.on{background:#f0a92e;border-color:#f0a92e;color:#fff}
-.turn{display:inline-block;padding:1px 8px;border-radius:12px;background:rgba(0,0,0,.08);font-size:.92em}
+.turn{display:flex!important;align-items:center;gap:8px;margin:6px 0 4px;font-size:15px;color:var(--ink)}.turn span,.turn b{display:inline!important}.turn .muted{font-size:13px}.bin-ico{flex:none;vertical-align:middle}.turn .muted .bin-ico{vertical-align:-4px}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -1272,6 +1273,12 @@ const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const remOn = (r, ds) => !r.paused && (r.repeat === 'daily' ? (!r.date || ds >= r.date) : r.repeat === 'weekly' ? (r.days || []).map(Number).includes(parse(ds).getDay()) && (!r.date || ds >= r.date) : r.date === ds);
 const BIN_EMOJI = [[/brown/i,'🟤'],[/black/i,'⚫'],[/blue/i,'🔵'],[/green/i,'🟢'],[/gr[ae]y|silver/i,'⚪'],[/purple/i,'🟣'],[/red/i,'🔴'],[/yellow/i,'🟡']];
 const turnLabel = t => { const e = BIN_EMOJI.find(([re]) => re.test(t)); return (e ? e[1] + ' ' : '') + t; };
+const BIN_COLOURS = [[/brown/i,'#7a4a24'],[/black/i,'#2b2b2b'],[/blue/i,'#2f6fd6'],[/green/i,'#2e8b57'],[/gr[ae]y|silver/i,'#9aa0a6'],[/purple/i,'#8a4fd6'],[/red/i,'#d23c3c'],[/yellow/i,'#e6b800']];
+function binIcon(t, size = 26){
+  const c = BIN_COLOURS.find(([re]) => re.test(t))?.[1]; if (!c && !/bin/i.test(t)) return '';
+  const f = c || '#6b7280';
+  return `<svg class="bin-ico" width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 9h18l-2 18H9z" fill="${f}" stroke="rgba(255,255,255,.55)" stroke-width="1"/><rect x="5" y="5" width="22" height="4" rx="1.5" fill="${f}" stroke="rgba(255,255,255,.55)" stroke-width="1"/><rect x="13" y="3" width="6" height="2.5" rx="1" fill="${f}"/><path d="M12 13v10M16 13v10M20 13v10" stroke="rgba(255,255,255,.35)" stroke-width="1.4"/><circle cx="10.5" cy="28" r="2.6" fill="#111" stroke="#888" stroke-width=".8"/><circle cx="21.5" cy="28" r="2.6" fill="#111" stroke="#888" stroke-width=".8"/></svg>`;
+}
 // which turn it is on a given day: counted in weeks (or days for daily ones) from the day you set it
 function remTurn(r, ds){
   const c = r.cycle || []; if (c.length < 2 || !r.cycleFrom) return '';
@@ -1286,7 +1293,9 @@ const remDue = (r, ds = today()) => remOn(r, ds) && ds === today() && new Date()
 function remRow(r, ds = today()){
   const on = remOn(r, ds), done = r.doneLog?.[ds];
   const turn = remTurn(r, on ? ds : (nextOn(r, ds) || ds)), nx = nextOn(r, ds), turnNext = nx && remTurn(r, nx);
-  return `<div class="rem ${done ? 'done' : ''}"><button class="row" data-act="remEdit" data-id="${r.id}"><span class="ev-main"><b>⏰ ${esc(r.text)}${turn ? ` · <span class="turn">${esc(turnLabel(turn))}${on ? '' : ' next'}</span>` : ''}</b><span class="muted">${esc(remWhen(r))} · ${esc(remFor(r))}${r.paused ? ' · paused' : ''}${on && turnNext ? ` · then ${esc(turnLabel(turnNext))}` : ''}</span></span></button>
+  return `<div class="rem ${done ? 'done' : ''}"><button class="row" data-act="remEdit" data-id="${r.id}"><span class="ev-main"><b>⏰ ${esc(r.text)}</b>
+      ${turn ? `<span class="turn">${binIcon(turn)}<span><b>${esc(turn)}</b> ${on ? (ds === today() ? 'tonight' : 'this time') : 'next time'}${on && turnNext ? `<span class="muted"> · then ${binIcon(turnNext, 18)} ${esc(turnNext)}</span>` : ''}</span></span>` : ''}
+      <span class="muted">${esc(remWhen(r))} · ${esc(remFor(r))}${r.paused ? ' · paused' : ''}</span></span></button>
     ${on ? (done ? `<button class="remdone on" data-act="remDone" data-id="${r.id}">✓ ${esc(P(done.by).name)} did it · ${clock(done.at)}</button>` : `<button class="remdone" data-act="remDone" data-id="${r.id}">✓ Done${remDue(r, ds) ? '' : ' (due ' + time12(r.time) + ')'}</button>`) : ''}</div>`;
 }
 function sheetReminder(id, preset = {}){
@@ -2158,7 +2167,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v5.1</p>`);
+    <p class="muted small">Doughty HQ v5.2</p>`);
 }
 
 function sheetChangePin(){
