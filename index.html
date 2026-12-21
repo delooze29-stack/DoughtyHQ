@@ -134,6 +134,11 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .remdone{display:block;width:100%;padding:10px;border:0;border-top:1px solid var(--line);background:var(--accent);color:#fff;font:inherit;font-weight:700}
 .remdone.on{background:transparent;color:var(--good,#1f9a6a)}
 .remadd{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:20px;border:1px dashed currentColor;background:transparent;color:inherit;font:inherit;font-size:13px;opacity:.8}
+.past-tea{border-bottom:1px solid var(--line);padding:8px 0}.past-tea summary{display:flex;justify-content:space-between;gap:8px;cursor:pointer;list-style:none}.past-tea summary::-webkit-details-marker{display:none}
+.score10{margin-top:10px;padding:10px;border-radius:12px;background:var(--soft)}
+.s10{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:6px}
+.s10 button{padding:8px 0;border-radius:8px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-weight:700;font-size:14px}
+.s10 button.lit{background:#ffe9a8;border-color:#e8c15a;color:#5a4500}.s10 button.on{background:#f0a92e;border-color:#f0a92e;color:#fff}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -555,8 +560,8 @@ function scheduleRender(){ if (rq) return; rq = requestAnimationFrame(() => { rq
 
 /* ---------- alerts for new things while the app is open in the background ---------- */
 const NOTIFY_KINDS = [['messages','💬 Chat messages'],['requests','🙋 Jobs asked of me'],['notices','📌 New notices'],['events','📅 New things in the calendar'],
-  ['polls','🗳️ New family votes'],['delreqs','🗑️ Requests to delete things'],['comments','💬 Comments on jobs, chores & calendar'],['rsvp',"✅ Replies to things I've arranged"],['chorechk','🧹 Chores to check, and checked'],['reminders','⏰ Reminders, and who did them'],['meals',"🍽️ What's for tea"],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
-const notifyPrefs = () => ({ reminders: true, chorechk: true, rsvp: true, delreqs: true, comments: true, meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
+  ['polls','🗳️ New family votes'],['delreqs','🗑️ Requests to delete things'],['comments','💬 Comments on jobs, chores & calendar'],['rsvp',"✅ Replies to things I've arranged"],['chorechk','🧹 Chores to check, and checked'],['reminders','⏰ Reminders, and who did them'],['teascore','⭐ Marks for tea I cooked'],['meals',"🍽️ What's for tea"],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
+const notifyPrefs = () => ({ teascore: true, reminders: true, chorechk: true, rsvp: true, delreqs: true, comments: true, meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
 const shiftTxt = r => `${niceDate(r.date)}${r.off ? ' · day off' : ' · ' + time12(r.start) + (r.end ? '–' + time12(r.end) : '')}`;
 function alertNew(col, prev, rows){
   if (!NOTIFY_KINDS.some(k => k[0] === col) || !notifyPrefs()[col] || (col === 'delreqs' && !canSetJobs())) return;
@@ -637,6 +642,7 @@ function describe(col, r, viewer){
     if (col === 'shopping') return { title: `🛒 ${n(r.by)} added to shopping`, body: r.text, go: 'shopping|' };
     if (col === 'delreqs') return { title: `🗑️ ${n(r.by)} asks to delete ${COL_NAME[r.col] || 'something'}`, body: r.label || '', go: 'delreq|' + r.id };
     if (col === 'comments') return { title: `💬 ${n(r.by)} commented on "${String(r.on).slice(0, 40)}"`, body: r.text, go: r.go || r.where + '|' };
+    if (col === 'teascore') return { title: `⭐ ${n(r.by)} gave your ${r.dinner} ${r.v}/10`, body: r.v >= 8 ? 'Top marks! 👨‍🍳' : r.v >= 5 ? 'Not bad at all' : 'Tough crowd…', go: 'meals|' };
     if (col === 'reminders') return { title: `✅ ${n(r.by)} did it: ${r.text}`, body: 'Reminder ticked off', go: 'reminders|' };
     if (col === 'chorechk') return r.kind2 === 'ask' ? { title: `🧹 ${n(r.by)} says done: ${r.on}`, body: 'Tap to check it', go: 'chorechk|' + r.id + '~' + r.d }
       : r.kind2 === 'ok' ? { title: `⭐ ${n(r.by)} checked it: ${r.on}`, body: 'Well done, that counts towards your stars', go: 'chores|' }
@@ -652,6 +658,7 @@ function recipients(col, r){
   if (col === 'requests') return r.to === 'anyone' ? others : others.filter(id => id === r.to);
   if (col === 'delreqs') return others.filter(id => JOB_SETTERS.includes(id));
   if (col === 'rsvp') return others.filter(id => id === r.owner);
+  if (col === 'teascore') return others.filter(id => (r.cooks || []).includes(id));
   if (col === 'reminders') return others.filter(id => !r.who?.length || r.who.includes(id) || JOB_SETTERS.includes(id));
   if (col === 'chorechk') return r.kind2 === 'ask' ? others.filter(id => checkersFor(r.by).includes(id)) : others.filter(id => id === r.to);
   return others;
@@ -768,6 +775,16 @@ function sheetActivity(){
 const cooksOf = m => !m ? [] : m.cooks?.length ? m.cooks : (m.cook && m.cook !== 'anyone' ? [m.cook] : []);
 const namesList = ids => { const n = ids.map(i => P(i).name); return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' & ' + n.slice(-1); };
 const cookLine = m => { const c = cooksOf(m); return !c.length ? '' : c.length === 1 && c[0] === S.me ? "You're cooking" : c.includes(S.me) ? `You & ${namesList(c.filter(x => x !== S.me))} are cooking` : `${namesList(c)} ${c.length > 1 ? 'are' : 'is'} cooking`; };
+// marks out of 10 for a tea that's been eaten (tonight after 4pm, or any day before)
+const canScore = (ds, m) => !!m?.dinner && (ds < today() || (ds === today() && new Date().getHours() >= 16));
+function teaScore(ds, m){
+  if (!canScore(ds, m)) return '';
+  const sc = m.scores || {}, vals = Object.values(sc).map(Number), mine = sc[S.me];
+  const avg = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length * 10) / 10 : null;
+  return `<div class="score10"><div class="small" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>⭐ ${mine ? 'Your mark' : 'Rate it out of 10'}</b>${avg !== null ? `<span><b>${avg}</b>/10 · ${esc(Object.keys(sc).map(x => (x === S.me ? 'You' : P(x).name) + ' ' + sc[x]).join(', '))}</span>` : ''}</div>
+    <div class="s10">${Array.from({ length: 10 }, (_, i) => `<button class="${mine === i + 1 ? 'on' : mine > i ? 'lit' : ''}" data-act="teaScore" data-id="${ds}|${i + 1}">${i + 1}</button>`).join('')}</div>
+    ${commentStrip('meals', m).replace('class="cmt"', 'class="cmt" style="margin:8px 0 0;max-width:100%"')}</div>`;
+}
 function teaThumbs(ds, m){
   if (!m?.dinner) return '';
   const r = m.rate || {}, up = Object.keys(r).filter(k => r[k] === 'up'), down = Object.keys(r).filter(k => r[k] === 'down');
@@ -1105,7 +1122,7 @@ const VIEWS = {
 
     // tea tonight
     const meal = S.data.meals.find(m => m.id === t);
-    html += section("🍽️ Tea", `<button class="meal" data-act="editMeal" data-id="${t}"><span class="m">${meal?.dinner ? `<b>🍽️ ${esc(meal.dinner)}</b>` : `<span class="muted">Not planned yet, tap to add</span>`}${cookLine(meal) ? `<div class="muted small">${esc(cookLine(meal))}</div>` : ''}</span></button>${teaThumbs(t, meal)}` +
+    html += section("🍽️ Tea", `<button class="meal" data-act="editMeal" data-id="${t}"><span class="m">${meal?.dinner ? `<b>🍽️ ${esc(meal.dinner)}</b>` : `<span class="muted">Not planned yet, tap to add</span>`}${cookLine(meal) ? `<div class="muted small">${esc(cookLine(meal))}</div>` : ''}</span></button>${teaThumbs(t, meal)}${teaScore(t, meal)}` +
       (() => { const td = addDays(t, 1), tmw = S.data.meals.find(m => m.id === td);
         return `<div class="small muted" style="font-weight:700;margin:14px 0 2px">Tomorrow · ${DAYS_LONG[parse(td).getDay()]}</div><button class="meal" data-act="editMeal" data-id="${td}"><span class="m">${tmw?.dinner ? `<b>🍽️ ${esc(tmw.dinner)}</b>` : `<span class="muted">Not planned yet, tap to add</span>`}${cookLine(tmw) ? `<div class="muted small">${esc(cookLine(tmw))}</div>` : ''}</span></button>${teaThumbs(td, tmw)}`; })(),
       `<button class="link" data-act="goList" data-id="meals">Meal plan</button>`);
@@ -1225,7 +1242,7 @@ function commentStrip(col, x){
 function sheetComments(col, id){
   const x = (S.data[col] || []).find(z => z.id === id); if (!x) return;
   const cs = x.comments || [];
-  openSheet('💬 ' + (x.text || x.title || 'Comments'), `
+  openSheet('💬 ' + (x.text || x.title || x.dinner || 'Comments'), `
     ${cs.length ? cs.map(c => `<div class="act-row" style="cursor:default">${av(c.by,'sm')}<div style="flex:1"><div><b>${esc(P(c.by).name)}</b> ${esc(c.text)}</div><div class="small muted">${stamp(c.at)}</div></div>${c.by === S.me ? `<button class="muted" data-act="cmtDel" data-id="${col}|${id}|${c.at}" aria-label="Delete">✕</button>` : ''}</div>`).join('') : empty('No comments yet. Be the first!')}
     <div class="addbar" style="margin-top:12px"><input id="cmtText" placeholder="Add a comment…" enterkeyhint="send" autocomplete="off"><button class="btn primary" data-act="cmtAdd" data-id="${col}|${id}">Send</button></div>`,
   r => $('#cmtText', r).focus());
@@ -1411,7 +1428,12 @@ const LISTS = {
       rows += `<button class="meal" data-act="editMeal" data-id="${ds}"><span class="d ${i === 0 ? 'today' : ''}">${i === 0 ? 'Tonight' : DAYS[d.getDay()] + ' ' + d.getDate()}</span>
         <span class="m">${m?.dinner ? `<b>${esc(m.dinner)}</b>` : '<span class="muted">Tap to plan</span>'}${cookLine(m) ? `<div class="small muted">${esc(cookLine(m))}</div>` : ''}</span>${miniAvs(cooksOf(m))}</button>${teaThumbs(ds, m)}`;
     }
-    return section("This week's tea 🍽️", rows) + `<p class="muted small" style="text-align:center">Tip: when you plan a meal you can add its ingredients straight to the shopping list.</p>`;
+    const past = S.data.meals.filter(m => m.dinner && m.id < t && m.id >= addDays(t, -14)).sort((a, b) => b.id.localeCompare(a.id));
+    const tonight = S.data.meals.find(x => x.id === t);
+    return section("This week's tea 🍽️", rows) + (canScore(t, tonight) ? section("⭐ Rate tonight's tea", `<b>${esc(tonight.dinner)}</b>${teaScore(t, tonight)}`) : '') +
+      (past.length ? section('⭐ Recent teas', past.map(m => { const v = Object.values(m.scores || {}).map(Number), a = v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length * 10) / 10 : null;
+        return `<details class="past-tea"><summary><span>${esc(DAYS[parse(m.id).getDay()] + ' ' + parse(m.id).getDate())} · <b>${esc(m.dinner)}</b></span><span>${a !== null ? `⭐ <b>${a}</b>/10` : '<span class="muted">not rated</span>'}${(m.comments || []).length ? ' · 💬 ' + m.comments.length : ''}</span></summary>${teaScore(m.id, m)}</details>`; }).join('')) : '') +
+      `<p class="muted small" style="text-align:center">Tip: when you plan a meal you can add its ingredients straight to the shopping list.</p>`;
   },
 };
 
@@ -2118,7 +2140,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v4.9</p>`);
+    <p class="muted small">Doughty HQ v5.0</p>`);
 }
 
 function sheetChangePin(){
@@ -2320,6 +2342,12 @@ const ACT = {
     if (ing) { const parts = ing.split(/\s*,\s*/).filter(Boolean); for (const text of parts) await S.store.add('shopping', { text, cat: guessCat(text), done: false, by: S.me, createdAt: now() }); toast(`Added ${parts.length} to the shopping list`); }
   }),
   teaAsk(ds){ closeSheet(); sheetPoll(ds === today() ? 'What shall we have for tea tonight?' : `What shall we have for tea on ${longDate(ds)}?`, ''); },
+  teaScore: guard(async id => {
+    const [ds, n] = id.split('|'), v = Number(n), m = S.data.meals.find(x => x.id === ds); if (!m) return;
+    const sc = { ...(m.scores || {}) }; const off = sc[S.me] === v; if (off) delete sc[S.me]; else sc[S.me] = v;
+    await S.store.update('meals', ds, { scores: sc });
+    if (!off) { toast(`⭐ ${v}/10 saved`); if (cooksOf(m).some(c => c !== S.me)) queuePush('teascore', { by: S.me, v, dinner: m.dinner, cooks: cooksOf(m) }); }
+  }),
   mealRate: guard(async id => {
     const [ds, v] = id.split('|'), m = S.data.meals.find(x => x.id === ds); if (!m) return;
     const rate = { ...(m.rate || {}) }; if (rate[S.me] === v) delete rate[S.me]; else rate[S.me] = v;
@@ -2416,7 +2444,7 @@ const ACT = {
     const doc = (S.data[col] || []).find(z => z.id === x); if (!doc) return;
     const c = { by: S.me, text: t.slice(0, 500), at: now() };
     await S.store.update(col, x, { comments: [...(doc.comments || []), c] });
-    queuePush('comments', { ...c, on: doc.text || doc.title || '', where: col === 'chores' ? 'chores' : col === 'events' ? 'cal' : 'requests', go: col === 'events' ? 'cal|' + doc.date : '' });
+    queuePush('comments', { ...c, on: doc.text || doc.title || doc.dinner || '', where: col === 'chores' ? 'chores' : col === 'events' ? 'cal' : col === 'meals' ? 'meals' : 'requests', go: col === 'events' ? 'cal|' + doc.date : col === 'meals' ? 'meals|' : '' });
     setTimeout(() => sheetComments(col, x), 150);
   }),
   cmtDel: guard(async id => {
@@ -2448,7 +2476,7 @@ const ACT = {
     if (where === 'delreq') return sheetDelReq(x);
     if (where === 'board') return ACT.tab('board');
     if (where === 'home') return ACT.tab('home');
-    if (where === 'shopping' || where === 'work' || where === 'reminders') return ACT.goList(where);
+    if (where === 'shopping' || where === 'work' || where === 'reminders' || where === 'meals') return ACT.goList(where);
     if (where === 'cal') { if (x) { S.calDay = x; S.calMonth = x.slice(0, 7) + '-01'; } return ACT.tab('calendar'); }
     if (where === 'requests') S.reqFilter = 'open';
     ACT.goList(where);
