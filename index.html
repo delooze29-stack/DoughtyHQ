@@ -110,6 +110,24 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .av-wrap{position:relative;display:inline-flex;flex:none}.on-dot{position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;background:#2ecc71;border:2px solid var(--card)}
 .rsvp-line{display:block;margin-top:3px;color:var(--ink);font-size:13px}
 .check.pend{border-color:var(--accent);background:transparent;font-size:16px}
+#printArea{display:none}
+@media print{
+  @page{size:A4;margin:14mm}
+  body.printing > *:not(#printArea){display:none!important}
+  body.printing{background:#fff!important}
+  body.printing::before{display:none!important}
+  body.printing #printArea{display:block;color:#000;font:12pt/1.35 -apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  #printArea h1{font-size:20pt;margin:0}
+  #printArea .pd{color:#555;margin:2px 0 10px;font-size:10pt}
+  #printArea .cols{column-count:2;column-gap:12mm}
+  #printArea .pc{font-weight:700;font-size:10.5pt;text-transform:uppercase;letter-spacing:.04em;margin:10px 0 3px;border-bottom:1.5px solid #000;break-after:avoid}
+  #printArea .pi{display:flex;align-items:flex-end;gap:8px;min-height:8mm;border-bottom:1px solid #bbb;break-inside:avoid}
+  #printArea .bx{width:4.2mm;height:4.2mm;border:1.4px solid #000;border-radius:1mm;flex:none;margin-bottom:1.6mm}
+  #printArea .pi span{flex:1;padding-bottom:1.2mm}
+  #printArea .notes{margin-top:8mm;border:1.4px solid #000;border-radius:2mm;padding:3mm 4mm;break-inside:avoid}
+  #printArea .notes b{display:block;margin-bottom:2mm}
+  #printArea .nl{height:8mm;border-bottom:1px solid #bbb}
+}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -1306,7 +1324,7 @@ const LISTS = {
     const items = S.data.shopping;
     let html = `<div class="addbar"><input id="shopInput" data-keep="shop" placeholder="Add to the list…" enterkeyhint="done" autocomplete="off">
       <button class="btn primary" data-act="shopAdd">Add</button></div>
-      <button class="btn" style="width:100%;margin:0 0 12px;padding:12px" data-act="shopPhoto">📷 Add from a photo of a written list</button>`;
+      <div style="display:flex;gap:8px;margin:0 0 12px"><button class="btn" style="flex:2;padding:12px" data-act="shopPhoto">📷 From a photo</button><button class="btn" style="flex:1;padding:12px" data-act="shopPrint">🖨️ Print</button></div>`;
     if (!items.length) return html + section('List is empty', empty('Type something above and tap Add.'));
     for (const [cid, label] of SHOP_CATS) {
       const inCat = items.filter(i => (i.cat || 'other') === cid).sort((a,b) => (a.done?1:0) - (b.done?1:0) || a.createdAt - b.createdAt);
@@ -2006,6 +2024,25 @@ function sheetDelReq(id){
     <div class="sheet-acts"><button class="btn" data-act="delReqNo" data-id="${id}">Keep it</button>${still ? `<button class="btn danger" data-act="delReqYes" data-id="${id}">Delete it</button>` : `<button class="btn primary" data-act="delReqNo" data-id="${id}">OK</button>`}</div>`);
 }
 
+function printShopping(spare = 22){
+  const items = S.data.shopping.filter(i => !i.done);
+  const row = t => `<div class="pi"><i class="bx"></i><span>${esc(t)}</span></div>`;
+  let body = '';
+  for (const [cid, label] of SHOP_CATS) {
+    const inCat = items.filter(i => (i.cat || 'other') === cid).sort((a, b) => a.createdAt - b.createdAt);
+    if (inCat.length) body += `<div class="pc">${label.replace(/^\S+\s/, '')}</div>` + inCat.map(i => row(i.text)).join('');
+  }
+  body += `<div class="pc">Extra</div>` + Array.from({ length: spare }, () => row('')).join('');
+  let a = $('#printArea'); if (!a) { a = document.createElement('div'); a.id = 'printArea'; document.body.appendChild(a); }
+  a.innerHTML = `<h1>🛒 Shopping list</h1><div class="pd">Doughty HQ · ${longDate(today())} · ${items.length} item${items.length === 1 ? '' : 's'}</div>
+    <div class="cols">${body}</div>
+    <div class="notes"><b>Notes</b>${'<div class="nl"></div>'.repeat(7)}</div>`;
+  document.body.classList.add('printing');
+  const done = () => { document.body.classList.remove('printing'); removeEventListener('afterprint', done); };
+  addEventListener('afterprint', done);
+  setTimeout(() => { window.print(); setTimeout(done, 1500); }, 100);
+}
+
 function sheetSettings(){
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
   openSheet('Settings', `
@@ -2027,7 +2064,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v4.5</p>`);
+    <p class="muted small">Doughty HQ v4.6</p>`);
 }
 
 function sheetChangePin(){
@@ -2423,6 +2460,7 @@ const ACT = {
   ttPhoto(){ pickPhoto('timetable'); },
   calPhoto(){ pickPhoto('calendar'); },
   shopPhoto(){ pickPhoto('shopping'); },
+  shopPrint(){ printShopping(); },
   saveImportShop: guard(async () => {
     const r = sheetRoot(), rows = $$('.imp-row', r).filter(x => $('.shop-on', x).checked).map(x => $('.shop-txt', x).value.trim()).filter(Boolean);
     closeSheet(); if (!rows.length) return;
