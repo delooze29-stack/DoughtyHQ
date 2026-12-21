@@ -141,6 +141,9 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .s10 button{padding:8px 0;border-radius:8px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-weight:700;font-size:14px}
 .s10 button.lit{background:#ffe9a8;border-color:#e8c15a;color:#5a4500}.s10 button.on{background:#f0a92e;border-color:#f0a92e;color:#fff}
 .turn{display:flex!important;align-items:center;gap:8px;margin:6px 0 4px;font-size:15px;color:var(--ink)}.turn span,.turn b{display:inline!important}.turn .muted{font-size:13px}.bin-ico{flex:none;vertical-align:middle}.turn .muted .bin-ico{vertical-align:-4px}
+.pbanner{margin:0 0 10px;padding:12px;border-radius:12px;font-size:16px;background:var(--soft)}
+.pbanner.win{background:linear-gradient(135deg,#f6d365,#f0a92e);color:#3d2a00}.pbanner.draw{background:#e8e1ff;color:#2d1f63}
+.pbanner .small{opacity:.85;margin-top:2px}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -552,6 +555,7 @@ function startWatching(){
     if (S.loaded[c]) { alertNew(c, prev, rows); if (c === 'meals') alertTea(prev, rows); }
     S.loaded[c] = true;
     if (c === 'meals') cookNudge();
+    if (c === 'polls') for (const x of S.data.polls) if (!x.closed && x.by === S.me && allVoted(x)) closeIfDone(x, true).catch(() => {});
     scheduleRender();
   }));
 }
@@ -562,8 +566,8 @@ function scheduleRender(){ if (rq) return; rq = requestAnimationFrame(() => { rq
 
 /* ---------- alerts for new things while the app is open in the background ---------- */
 const NOTIFY_KINDS = [['messages','💬 Chat messages'],['requests','🙋 Jobs asked of me'],['notices','📌 New notices'],['events','📅 New things in the calendar'],
-  ['polls','🗳️ New family votes'],['delreqs','🗑️ Requests to delete things'],['comments','💬 Comments on jobs, chores & calendar'],['rsvp',"✅ Replies to things I've arranged"],['chorechk','🧹 Chores to check, and checked'],['reminders','⏰ Reminders, and who did them'],['teascore','⭐ Marks for tea I cooked'],['meals',"🍽️ What's for tea"],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
-const notifyPrefs = () => ({ teascore: true, reminders: true, chorechk: true, rsvp: true, delreqs: true, comments: true, meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
+  ['polls','🗳️ New family votes'],['delreqs','🗑️ Requests to delete things'],['comments','💬 Comments on jobs, chores & calendar'],['rsvp',"✅ Replies to things I've arranged"],['chorechk','🧹 Chores to check, and checked'],['reminders','⏰ Reminders, and who did them'],['pollresult','🏆 Vote results'],['teascore','⭐ Marks for tea I cooked'],['meals',"🍽️ What's for tea"],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
+const notifyPrefs = () => ({ pollresult: true, teascore: true, reminders: true, chorechk: true, rsvp: true, delreqs: true, comments: true, meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
 const shiftTxt = r => `${niceDate(r.date)}${r.off ? ' · day off' : ' · ' + time12(r.start) + (r.end ? '–' + time12(r.end) : '')}`;
 function alertNew(col, prev, rows){
   if (!NOTIFY_KINDS.some(k => k[0] === col) || !notifyPrefs()[col] || (col === 'delreqs' && !canSetJobs())) return;
@@ -644,6 +648,7 @@ function describe(col, r, viewer){
     if (col === 'shopping') return { title: `🛒 ${n(r.by)} added to shopping`, body: r.text, go: 'shopping|' };
     if (col === 'delreqs') return { title: `🗑️ ${n(r.by)} asks to delete ${COL_NAME[r.col] || 'something'}`, body: r.label || '', go: 'delreq|' + r.id };
     if (col === 'comments') return { title: `💬 ${n(r.by)} commented on "${String(r.on).slice(0, 40)}"`, body: r.text, go: r.go || r.where + '|' };
+    if (col === 'pollresult') return r.draw ? { title: `🤝 Draw! "${r.question}"`, body: `${r.winners.join(' vs ')}: family meeting needed!`, go: 'votes|' } : { title: isYesNo(r) ? `🏆 The answer is ${r.winners[0]}!` : `🏆 Vote result: ${r.winners[0]} wins!`, body: r.question, go: 'votes|' };
     if (col === 'teascore') return { title: `⭐ ${n(r.by)} gave your ${r.dinner} ${r.v}/10`, body: r.v >= 8 ? 'Top marks! 👨‍🍳' : r.v >= 5 ? 'Not bad at all' : 'Tough crowd…', go: 'meals|' };
     if (col === 'reminders') return { title: `✅ ${n(r.by)} did it: ${r.text}${remTurn(r, today()) ? ' (' + remTurn(r, today()) + ')' : ''}`, body: 'Reminder ticked off', go: 'reminders|' };
     if (col === 'chorechk') return r.kind2 === 'ask' ? { title: `🧹 ${n(r.by)} says done: ${r.on}`, body: 'Tap to check it', go: 'chorechk|' + r.id + '~' + r.d }
@@ -733,6 +738,29 @@ function shiftRow(x, ds){
 
 /* ---------- family votes ---------- */
 const openPolls = () => S.data.polls.filter(x => !x.closed).sort((a, b) => b.createdAt - a.createdAt);
+function pollResult(x){
+  const votes = x.votes || {}, counts = (x.options || []).map((_, i) => Object.values(votes).filter(v => v === i).length);
+  const top = Math.max(0, ...counts), winners = (x.options || []).filter((_, i) => counts[i] === top && top > 0);
+  return { top, winners, draw: winners.length > 1 };
+}
+const isYesNo = x => (x.options || []).length === 2 && x.options.every(o => /^(yes|no)$/i.test(o.trim()));
+const allVoted = x => PEOPLE.every(p => p.id in (x.votes || {}));
+async function closeIfDone(x, announce){
+  if (!x || x.closed || !allVoted(x)) return;
+  const r = pollResult(x);
+  await S.store.update('polls', x.id, { closed: true, closedAt: now(), winner: r.draw ? '' : r.winners[0], draw: r.draw, drawBetween: r.draw ? r.winners : [] });
+  if (announce) queuePush('pollresult', { ...x, ...r, id: x.id, by: S.me });
+  toast(r.draw ? `🤝 It's a draw! Family meeting needed` : isYesNo(x) ? `🏆 The answer is ${r.winners[0]}!` : `🏆 ${r.winners[0]} wins!`);
+}
+function pollBanner(x){
+  if (!x.closed) return '';
+  const r = pollResult(x);
+  if (!r.top) return `<div class="pbanner">Closed with no votes</div>`;
+  return r.draw
+    ? `<div class="pbanner draw">🤝 <b>It's a draw</b> between ${esc(r.winners.join(' and '))}<div class="small">Time for a family meeting to decide!</div>
+        <button class="btn" style="margin-top:8px" data-act="pollMeeting" data-id="${x.id}">📅 Arrange the family meeting</button></div>`
+    : `<div class="pbanner win">🏆 ${isYesNo(x) ? `The answer is: <b>${esc(r.winners[0])}</b>` : `<b>${esc(r.winners[0])}</b> wins`}<div class="small">${r.top} of ${Object.keys(x.votes || {}).length} votes</div></div>`;
+}
 function pollCard(x){
   const votes = x.votes || {}, total = Object.keys(votes).length, mine = votes[S.me];
   const counts = (x.options || []).map((_, i) => Object.values(votes).filter(v => v === i).length);
@@ -740,7 +768,7 @@ function pollCard(x){
   const waiting = PEOPLE.filter(p => !(p.id in votes));
   return `<section class="card poll ${x.closed ? 'closed' : ''}">
     <div class="small muted" style="display:flex;align-items:center;gap:6px">${av(x.by,'sm')} ${esc(P(x.by).name)} · ${stamp(x.createdAt)}${x.closed ? ' · <b>Closed</b>' : ''}</div>
-    <h3 style="margin:8px 0 10px;font-size:18px">${esc(x.question)}</h3>
+    <h3 style="margin:8px 0 10px;font-size:18px">${esc(x.question)}</h3>${pollBanner(x)}
     ${(x.options || []).map((o, i) => `<button class="popt ${mine === i ? 'on' : ''} ${x.closed && counts[i] === top && top ? 'win' : ''}" data-act="pollVote" data-id="${x.id}|${i}" ${x.closed ? 'disabled' : ''}>
       <span class="pbar" style="width:${total ? Math.round(counts[i] / PEOPLE.length * 100) : 0}%"></span>
       <span class="ptxt">${mine === i ? '✓ ' : ''}${esc(o)}</span><span class="pwho">${miniAvs(Object.keys(votes).filter(k => votes[k] === i))}<b>${counts[i] || ''}</b></span></button>`).join('')}
@@ -1057,6 +1085,10 @@ const VIEWS = {
       const lc = locOf(p.id), fresh = lc && Date.now() - lc.at < 6 * 3600e3;
       return `<button class="who ${stale ? 'stale' : ''}" data-act="status" data-id="${p.id}">${avOn(p.id)}<div><b>${esc(P(p.id).name)}${fresh ? ' 📍' : ''}</b><span>${esc(line)}</span></div></button>`;
     }).join('')}</div>`, `<button class="link" data-act="famMap">📍 Map</button>`);
+
+    // vote results from the last two days
+    { const res = S.data.polls.filter(x => x.closed && (x.closedAt || 0) > Date.now() - 2 * 864e5).sort((a, b) => b.closedAt - a.closedAt);
+      if (res.length) html += section('🗳️ Vote results', res.slice(0, 3).map(x => `<div style="margin-bottom:8px"><div class="small muted">${esc(x.question)}</div>${pollBanner(x)}</div>`).join(''), `<button class="link" data-act="goList" data-id="votes">Votes</button>`); }
 
     // reminders for today
     { const rt = S.data.reminders.filter(r => remOn(r, t)).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
@@ -2167,7 +2199,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v5.2</p>`);
+    <p class="muted small">Doughty HQ v5.3</p>`);
 }
 
 function sheetChangePin(){
@@ -2581,7 +2613,13 @@ const ACT = {
     const votes = { ...(x.votes || {}) }, n = Number(i);
     if (votes[S.me] === n) delete votes[S.me]; else votes[S.me] = n;
     await S.store.update('polls', pid, { votes });
+    await closeIfDone({ ...x, votes }, true);
   }),
+  pollMeeting(id){
+    const x = S.data.polls.find(z => z.id === id); if (!x) return;
+    const r = pollResult(x);
+    sheetEvent(null, { title: 'Family meeting: ' + x.question, type: 'general', who: PEOPLE.map(p => p.id), notes: "It's a draw: " + r.winners.join(' vs '), askRsvp: true });
+  },
   pollClose: guard(async id => { await S.store.update('polls', id, { closed: true, closedAt: now() }); }),
   pollReopen: guard(async id => { await S.store.update('polls', id, { closed: false }); }),
   pollDelete: guard(async id => { if (!await ask('Delete this vote?')) return; await S.store.remove('polls', id); }),
