@@ -92,7 +92,12 @@
             "who is cooking tonight",
             "who's cooking",
             "who's cooking tonight",
-            "who's cooking {day}"
+            "who's cooking {day}",
+            "tea",
+            "dinner",
+            "about tea",
+            "about tea {day}",
+            "tea {day}"
           ]
         },
         {
@@ -239,7 +244,21 @@
             "run me through {day}",
             "brief me",
             "give me a briefing",
-            "what's the rundown"
+            "what's the rundown",
+            "a summary",
+            "the summary",
+            "summary",
+            "today's summary",
+            "my summary",
+            "a summary for {day}",
+            "the summary for {day}",
+            "a briefing",
+            "the plan",
+            "the plan for {day}",
+            "a rundown",
+            "for a summary",
+            "for the summary",
+            "for today's summary"
           ]
         },
         {
@@ -369,7 +388,11 @@
             "who's working",
             "who's at work {day}",
             "who's at work",
-            "who is at work"
+            "who is at work",
+            "about work",
+            "about work {day}",
+            "work {day}",
+            "who's working this week"
           ]
         },
         {
@@ -391,7 +414,11 @@
             "what are {person}'s chores",
             "has {person} done their chores",
             "whose turn is it for chores",
-            "what jobs has {person} got to do today"
+            "what jobs has {person} got to do today",
+            "the chores",
+            "about the chores",
+            "chores",
+            "chores for {person}"
           ]
         },
         {
@@ -409,7 +436,11 @@
             "car reminders",
             "any car reminders",
             "what's due on the cars",
-            "when are the cars due"
+            "when are the cars due",
+            "the m. o. t.",
+            "about the cars",
+            "about the m. o. t.",
+            "car dates"
           ]
         },
         {
@@ -427,7 +458,12 @@
             "when do the bins go out",
             "is it the brown bin",
             "is it the black bin",
-            "bin day"
+            "bin day",
+            "what bin",
+            "which bin",
+            "the bins",
+            "about the bins",
+            "bins this week"
           ]
         },
         {
@@ -441,7 +477,11 @@
             "how long till christmas",
             "how long until christmas",
             "what's the countdown",
-            "countdown"
+            "countdown",
+            "sleeps till christmas",
+            "sleeps until christmas",
+            "the countdown",
+            "for the countdown"
           ]
         }
       ],
