@@ -46,6 +46,8 @@ function fromValue(v) {
 }
 function fromFields(f) { const o = {}; for (const k in f) o[k] = fromValue(f[k]); return o; }
 function toValue(x) {
+  if (Array.isArray(x)) return { arrayValue: { values: x.map(toValue) } };
+  if (x && typeof x === 'object') { const f = {}; for (const k in x) f[k] = toValue(x[k]); return { mapValue: { fields: f } }; }
   if (typeof x === 'string') return { stringValue: x };
   if (typeof x === 'boolean') return { booleanValue: x };
   if (Number.isInteger(x)) return { integerValue: String(x) };
@@ -72,6 +74,17 @@ async function add(env, col, data) {
     body: JSON.stringify({ fields }),
   });
   if (!r.ok) throw new Error('add ' + col + ' failed: ' + r.status + ' ' + await r.text());
+}
+
+// update some fields of a document (creates it if it isn't there)
+async function patch(env, col, id, data) {
+  const t = await getToken(env);
+  const fields = {}; for (const k in data) fields[k] = toValue(data[k]);
+  const mask = Object.keys(data).map(k => 'updateMask.fieldPaths=' + encodeURIComponent(k)).join('&');
+  const r = await fetch(`${BASE}/${col}/${encodeURIComponent(id)}?${mask}`, {
+    method: 'PATCH', headers: { authorization: 'Bearer ' + t, 'content-type': 'application/json' }, body: JSON.stringify({ fields }),
+  });
+  if (!r.ok) throw new Error('patch ' + col + ' failed: ' + r.status + ' ' + await r.text());
 }
 
 // ---------- dates (UK time) ----------
@@ -246,16 +259,226 @@ async function addHomework(env, raw) {
 }
 const isSchoolThing = raw => /\b(jessica|jess|timetable|homework|school)\b/i.test(String(raw || ''));
 
+
+// =====================================================================
+//  More voice commands: summary, calendar, notes, announcements, tea,
+//  work hours, chores, cars, bins and the countdown
+// =====================================================================
+const PEOPLE_WORDS = [[/\b(dad|daddy|mathew|matthew|matt)\b/i, 'mathew'], [/\b(mum|mummy|mom|natalie|nat)\b/i, 'natalie'], [/\b(jessica|jess|jessie)\b/i, 'jessica'], [/\b(daniel|dan|danny)\b/i, 'daniel']];
+const personIn = t => (PEOPLE_WORDS.find(([re]) => re.test(t)) || [])[1] || '';
+const peopleIn = t => PEOPLE_WORDS.filter(([re]) => re.test(t)).map(x => x[1]);
+const slotPerson = slot => {
+  const r = slot?.resolutions?.resolutionsPerAuthority?.find(a => a.status?.code === 'ER_SUCCESS_MATCH');
+  return r?.values?.[0]?.value?.id || personIn(slot?.value || '');
+};
+const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 10 > 3 || [11, 12, 13].includes(n % 100)) ? 0 : n % 10]);
+const dayName = ds => ds === ukDate() ? 'today' : ds === ukDate(1) ? 'tomorrow' : `${DAYS[parse(ds).getUTCDay()]} the ${ord(parse(ds).getUTCDate())}`;
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const NUMWORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+// pull a day and a time out of what was said ("dentist for jessica on friday at 3 30 pm")
+function parseWhen(raw) {
+  let t = ' ' + String(raw || '').toLowerCase().replace(/[.,]/g, ' ').replace(/\s+/g, ' ') + ' ', date = '', start = '';
+  const cut = m => { t = t.replace(m, ' '); };
+  let m;
+  if ((m = t.match(/\b(?:on |this )?(today|tonight|this evening|this morning|this afternoon)\b/))) { date = ukDate(); cut(m[0]); }
+  else if ((m = t.match(/\b(?:on )?(tomorrow)( morning| night| evening| afternoon)?\b/))) { date = ukDate(1); cut(m[0]); }
+  else if ((m = t.match(/\b(?:on |next |this )?(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/))) {
+    const want = DAYS.map(d => d.toLowerCase()).indexOf(m[1]); const next = /next/.test(m[0]);
+    for (let i = 1; i <= 7; i++) if (parse(ukDate(i)).getUTCDay() === want) { date = ukDate(i + (next && i < 7 && false ? 7 : 0)); break; }
+    cut(m[0]);
+  }
+  if ((m = t.match(/\b(?:on )?(?:the )?(\d{1,2})(?:st|nd|rd|th)?(?: of)? (january|february|march|april|may|june|july|august|september|october|november|december)\b/)) ||
+      (m = t.match(/\b(?:on )?(january|february|march|april|may|june|july|august|september|october|november|december) (?:the )?(\d{1,2})(?:st|nd|rd|th)?\b/))) {
+    const d = Number(/\d/.test(m[1]) ? m[1] : m[2]), mon = MONTHS.indexOf(/\d/.test(m[1]) ? m[2] : m[1]);
+    const now = parse(ukDate()); let y = now.getUTCFullYear(); if (Date.UTC(y, mon, d) < Date.UTC(y, now.getUTCMonth(), now.getUTCDate())) y++;
+    date = ymd(new Date(Date.UTC(y, mon, d))); cut(m[0]);
+  } else if (!date && (m = t.match(/\b(?:on )?the (\d{1,2})(?:st|nd|rd|th)\b/))) {
+    const d = Number(m[1]), now = parse(ukDate()); let y = now.getUTCFullYear(), mon = now.getUTCMonth();
+    if (d < now.getUTCDate()) { mon++; if (mon > 11) { mon = 0; y++; } }
+    date = ymd(new Date(Date.UTC(y, mon, d))); cut(m[0]);
+  }
+  // times: "at 3 pm", "at 3:30 p m", "at 3 30 pm", "at half past three", "at quarter to four", "at noon"
+  const num = w => /\d/.test(w) ? Number(w) : NUMWORDS[w];
+  if ((m = t.match(/\bat (noon|midday)\b/))) { start = '12:00'; cut(m[0]); }
+  else if ((m = t.match(/\bat (half|quarter) (past|to) (\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)( ?[ap] ?m| in the morning| in the afternoon| in the evening| at night)?\b/))) {
+    let h = num(m[3]), mm = m[1] === 'half' ? 30 : 15; if (m[2] === 'to') { h = h - 1 || 12; mm = 60 - mm; }
+    const pm = /p|afternoon|evening|night/.test(m[4] || '') || (!m[4] && h < 8); if (pm && h < 12) h += 12;
+    start = `${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`; cut(m[0]);
+  } else if ((m = t.match(/\bat (\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?:[: ](\d{2}))?( ?[ap] ?m| o'?clock| in the morning| in the afternoon| in the evening| at night)?\b/))) {
+    let h = num(m[1]); const mm = m[2] ? Number(m[2]) : 0, suf = m[3] || '';
+    const pm = /p|afternoon|evening|night/.test(suf) || (!/a ?m|morning/.test(suf) && h >= 1 && h < 8);
+    if (pm && h < 12) h += 12; if (/a ?m/.test(suf) && h === 12) h = 0;
+    start = `${String(h).padStart(2, '0')}:${String(mm).padStart(2, '0')}`; cut(m[0]);
+  }
+  return { date, start, rest: t.replace(/\s+/g, ' ').trim() };
+}
+const tidy = t => { t = t.replace(/^(a|an|the)\s+/i, '').trim(); return t ? t[0].toUpperCase() + t.slice(1) : ''; };
+
+// ---- calendar ----
+async function addEvent(env, raw, presetDate) {
+  let txt = String(raw || '').replace(/\b(to|in|on|into) (the|our|my) (calendar|diary|planner)\b/gi, ' ');
+  const w = parseWhen(txt), date = presetDate || w.date;
+  let rest = w.rest;
+  const who = peopleIn(rest);
+  rest = rest.replace(/\bfor (?:(?:dad|daddy|mathew|matthew|matt|mum|mummy|mom|natalie|nat|jessica|jess|jessie|daniel|dan|danny|everyone|all of us)(?: and )?)+/gi, ' ')
+    .replace(/\b(dad|daddy|mathew|matthew|matt|mum|mummy|mom|natalie|nat|jessica|jess|jessie|daniel|dan|danny)'?s\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  const title = tidy(rest);
+  if (!title) return { ask: 'What should I add to the calendar?' };
+  if (!date) return { ask: `What day is ${title}?`, pending: { title, who, start: w.start } };
+  await add(env, 'events', { title, type: 'general', date, allDay: !w.start, start: w.start || '', end: '', who, repeat: 'none', notes: '', by: 'alexa', createdAt: Date.now() });
+  return { said: `Added ${title}${who.length ? ' for ' + join(who.map(name)) : ''} to the calendar, ${dayName(date)}${w.start ? ' at ' + time12(w.start) : ''}.` };
+}
+async function finishPending(env, p, date) {
+  await add(env, 'events', { title: p.title, type: 'general', date, allDay: !p.start, start: p.start || '', end: '', who: p.who || [], repeat: 'none', notes: '', by: 'alexa', createdAt: Date.now() });
+  return `Added ${p.title}${p.who?.length ? ' for ' + join(p.who.map(name)) : ''} to the calendar, ${dayName(date)}${p.start ? ' at ' + time12(p.start) : ''}.`;
+}
+
+// ---- notes and announcements ----
+async function addNote(env, raw) {
+  const text = tidy(String(raw || '').replace(/^(saying|that|to say)\s+/i, ''));
+  if (!text) return null;
+  await add(env, 'notices', { title: '', text, colour: '#fff3b0', pinned: false, expires: '', by: 'alexa', createdAt: Date.now() });
+  return `I've put a note on the board: ${text}.`;
+}
+async function announce(env, raw) {
+  const text = tidy(String(raw || '').replace(/^(that|saying|to)\s+/i, ''));
+  if (!text) return null;
+  await add(env, 'notices', { title: '📢 Announcement', text, colour: '#ffd6e0', pinned: true, expires: ukDate(2), by: 'alexa', createdAt: Date.now() });
+  const tok = await getToken(env);
+  await deliver(env, tok, FAMILY.map(to => ({ to, kind: 'notices', title: '📢 Announcement', body: text, go: 'board|' }))).catch(() => 0);
+  return `Announced to everyone: ${text}.`;
+}
+
+// ---- tea ----
+async function teaSpeech(env, value) {
+  const meals = await list(env, 'meals');
+  const say = (ds, word) => { const m = meals.find(x => x.id === ds); return m?.dinner ? `${word} it's ${m.dinner}${cooksSay(m)}.` : `${word} isn't planned yet.`; };
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))) return say(value, value === ukDate() ? 'Tonight' : value === ukDate(1) ? 'Tomorrow' : 'On ' + dayName(value));
+  return say(ukDate(), 'Tonight') + ' ' + say(ukDate(1), 'Tomorrow');
+}
+async function setTea(env, raw) {
+  const w = parseWhen(raw), date = w.date || ukDate();
+  let rest = w.rest, cooks = [];
+  const P = '(?:dad|daddy|mathew|matthew|matt|mum|mummy|mom|natalie|nat|jessica|jess|jessie|daniel|dan|danny|me)';
+  const cm = rest.match(new RegExp(`\\b(?:and |with )?((?:${P}(?: and | & )?)+) (?:is|are) (?:cooking|making it|doing it)\\s*$`)) || rest.match(new RegExp(`\\b(?:and )?cooked by ((?:${P}(?: and )?)+)\\s*$`));
+  if (cm) { cooks = peopleIn(cm[1]); rest = rest.replace(cm[0], ' '); }
+  rest = rest.replace(/\b(for (tea|dinner|supper)|to the meal plan|on the meal plan|we're having|we are having|tea is|dinner is)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  const dinner = tidy(rest);
+  if (!dinner) return null;
+  const data = { dinner, by: 'alexa', updated: Date.now(), announce: false };
+  if (cooks.length) { data.cooks = cooks; data.cook = cooks[0]; }
+  await patch(env, 'meals', date, data);
+  return `Tea ${date === ukDate() ? 'tonight' : dayName(date)} is ${dinner}${cooks.length ? ', with ' + join(cooks.map(name)) + ' cooking' : ''}.`;
+}
+
+// ---- work hours ----
+const shiftsOn = (shifts, ds) => shifts.filter(x => occursOn(x, ds)).sort((a, b) => (a.start || '99').localeCompare(b.start || '99'));
+const shiftSay = x => x.off ? 'off' : `${x.start ? 'from ' + time12(x.start) : ''}${x.end ? ' till ' + time12(x.end) : ''}`.trim();
+async function workSpeech(env, person, value) {
+  const shifts = await list(env, 'shifts'), v = String(value || '');
+  const wk = v.match(/^(\d{4})-W(\d{2})/);
+  if (wk || (!v && person && false)) {
+    const mon = isoWeekMonday(+wk[1], +wk[2]), out = [];
+    for (let i = 0; i < 7; i++) { const d = addDays(mon, i); const sh = shiftsOn(shifts, d).filter(x => !person || x.who === person); for (const x of sh) out.push(`${DAYS[parse(d).getUTCDay()]}${person ? '' : ', ' + name(x.who)} ${shiftSay(x)}`); }
+    return out.length ? `${person ? name(person) + ' is working' : 'Work that week'}: ${join(out)}.` : `${person ? name(person) + " isn't" : "Nobody's"} down as working that week.`;
+  }
+  const ds = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ukDate();
+  const sh = shiftsOn(shifts, ds).filter(x => !x.off);
+  if (person) {
+    const mine = sh.filter(x => x.who === person);
+    return mine.length ? `Yes, ${name(person)} is working ${dayName(ds)}, ${join(mine.map(shiftSay))}.` : `No, ${name(person)} isn't working ${dayName(ds)}.`;
+  }
+  return sh.length ? `Working ${dayName(ds)}: ${join(sh.map(x => name(x.who) + ' ' + shiftSay(x)))}.` : `Nobody's down as working ${dayName(ds)}.`;
+}
+async function workWeek(env, person) {
+  const shifts = await list(env, 'shifts'), t = ukDate(), mon = mondayOf(t), out = [];
+  for (let i = 0; i < 7; i++) { const d = addDays(mon, i); if (d < t) continue; for (const x of shiftsOn(shifts, d).filter(x => !x.off && (!person || x.who === person))) out.push(`${d === t ? 'today' : DAYS[parse(d).getUTCDay()]}${person ? '' : ' ' + name(x.who)} ${shiftSay(x)}`); }
+  return out.length ? `${person ? name(person) + ' is working' : 'Work this week'}: ${join(out)}.` : `${person ? name(person) + " isn't" : "Nobody's"} down as working for the rest of this week.`;
+}
+
+// ---- chores ----
+async function choresSpeech(env, person) {
+  const t = ukDate(), ch = (await list(env, 'chores')).filter(c => choreDue(c, t));
+  const todo = ch.filter(c => !c.doneLog?.[t] && (!person || choreWho(c, t) === person || choreWho(c, t) === 'anyone'));
+  if (!ch.length) return 'There are no chores today.';
+  if (!todo.length) return person ? `${name(person)} has done all their chores today. Nice.` : 'All the chores are done today. Nice.';
+  return `${person ? name(person) + "'s chores today" : 'Chores still to do today'}: ${join(todo.map(c => { const w = choreWho(c, t); return c.text + (person || w === 'anyone' ? '' : ' for ' + name(w)); }))}.`;
+}
+
+// ---- cars ----
+const CAR_DATES = [['mot', 'M.O.T.'], ['insurance', 'insurance'], ['tax', 'road tax'], ['service', 'service']];
+async function carsSpeech(env, within = 0) {
+  const cars = await list(env, 'cars'), t = ukDate(), out = [];
+  for (const c of cars) for (const [k, label] of CAR_DATES) if (c[k]) {
+    const days = Math.round((parse(c[k]) - parse(t)) / 864e5);
+    if (within && (days > within || days < -30)) continue;
+    out.push({ days, s: `the ${c.name || 'car'} ${label} ${days < 0 ? 'was due ' + dayName(c[k]) + ', that\'s overdue' : days === 0 ? 'is due today' : days === 1 ? 'is due tomorrow' : days <= 60 ? 'is due in ' + days + ' days' : 'is due on ' + dayName(c[k])}` });
+  }
+  if (!out.length) return within ? '' : "There aren't any car dates in the app yet.";
+  out.sort((a, b) => a.days - b.days);
+  const t2 = join(out.slice(0, 6).map(x => x.s)) + '.';
+  return within ? 'Car reminder: ' + t2 : t2[0].toUpperCase() + t2.slice(1);
+}
+
+// ---- bins ----
+function remTurnB(r, ds) { const c = r.cycle || []; if (c.length < 2 || !r.cycleFrom) return ''; const days = Math.round((parse(ds) - parse(r.cycleFrom)) / 864e5), steps = r.repeat === 'daily' ? days : Math.floor(days / 7); return c[(((Number(r.cycleIdx) || 0) + steps) % c.length + c.length) % c.length]; }
+const remOnB = (r, ds) => !r.paused && (r.repeat === 'daily' ? true : r.repeat === 'weekly' ? (r.days || []).map(Number).includes(parse(ds).getUTCDay()) && (!r.date || ds >= r.date) : r.date === ds);
+async function binsSpeech(env) {
+  const rs = (await list(env, 'reminders')).filter(r => /bin/i.test(r.text || '') || (r.cycle || []).some(c => /bin/i.test(c)));
+  if (!rs.length) return "I don't know the bin days yet. Add a bins reminder in the app.";
+  const t = ukDate(), r = rs[0];
+  for (let i = 0; i <= 14; i++) { const d = addDays(t, i); if (remOnB(r, d)) { const turn = remTurnB(r, d); return `${turn ? 'It\'s the ' + turn.toLowerCase() : 'The bins go out'} ${d === t ? 'tonight' : dayName(d)}${r.time ? ' at ' + time12(r.time) : ''}${turn && remTurnB(r, addDays(d, 7)) ? ', then the ' + remTurnB(r, addDays(d, 7)).toLowerCase() + ' the week after' : ''}.${r.doneLog?.[d] ? ' And it\'s already been done.' : ''}`; } }
+  return "I couldn't find the next bin day.";
+}
+
+// ---- countdown ----
+async function countdownSpeech(env) {
+  const t = ukDate(), now = parse(t), out = [];
+  let x = Date.UTC(now.getUTCFullYear(), 11, 25); if (x < now) x = Date.UTC(now.getUTCFullYear() + 1, 11, 25);
+  const sleeps = Math.round((x - now) / 864e5);
+  out.push(sleeps === 0 ? "It's Christmas Day! Merry Christmas!" : `${plural(sleeps, 'One more sleep', '# sleeps')} till Christmas.`);
+  const ev = (await list(env, 'events')).filter(e => (e.countdown === true || (e.countdown !== false && ['holiday', 'party'].includes(e.type))) && e.date > t && Math.round((parse(e.date) - now) / 864e5) <= 120)
+    .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3);
+  for (const e of ev) { const d = Math.round((parse(e.date) - now) / 864e5); out.push(`${e.title} is in ${plural(d, 'one day', '# days')}.`); }
+  return out.join(' ');
+}
+
+// ---- the daily summary ----
+async function summary(env, value) {
+  const ds = /^\d{4}-\d{2}-\d{2}$/.test(String(value || '')) ? value : ukDate();
+  const [events, meals, shifts, chores, reminders, polls, cars] = await Promise.all(['events', 'meals', 'shifts', 'chores', 'reminders', 'polls', 'cars'].map(c => list(env, c).catch(() => [])));
+  const isToday = ds === ukDate(), word = isToday ? 'today' : dayName(ds), out = [];
+  out.push(`Here's ${isToday ? 'your summary for today' : 'the summary for ' + word}, ${DAYS[parse(ds).getUTCDay()]} the ${ord(parse(ds).getUTCDate())}.`);
+  const ev = eventsOn(events, ds);
+  out.push(ev.length ? `In the calendar: ${join(ev.map(evLine))}.` : 'Nothing in the calendar.');
+  const sh = shiftsOn(shifts, ds).filter(x => !x.off);
+  if (sh.length) out.push(`Working: ${join(sh.map(x => name(x.who) + ' ' + shiftSay(x)))}.`);
+  const m = meals.find(x => x.id === ds);
+  out.push(m?.dinner ? `Tea is ${m.dinner}${cooksSay(m)}.` : "Tea isn't planned yet.");
+  const rem = reminders.filter(r => remOnB(r, ds)).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+  if (rem.length) out.push(`Reminders: ${join(rem.map(r => r.text + (remTurnB(r, ds) ? ', the ' + remTurnB(r, ds).toLowerCase() : '') + (r.time ? ' at ' + time12(r.time) : '') + (r.doneLog?.[ds] ? ', already done' : '')))}.`);
+  const ch = chores.filter(c => choreDue(c, ds) && !c.doneLog?.[ds]);
+  if (ch.length) out.push(`Chores: ${join(ch.slice(0, 5).map(c => { const w = choreWho(c, ds); return c.text + (w === 'anyone' ? '' : ' for ' + name(w)); }))}.`);
+  const bdays = events.filter(e => e.bdayOf || e.type === 'birthday').map(e => { for (let i = 0; i <= 7; i++) { const d = addDays(ds, i); if (occursOn(e, d)) return { e, i }; } return null; }).filter(Boolean);
+  for (const { e, i } of bdays.slice(0, 2)) out.push(`${i === 0 ? 'It\'s ' : ''}${e.title}${i === 0 ? ' today! 🎂' : i === 1 ? ' is tomorrow.' : ' is in ' + i + ' days.'}`.replace(' 🎂', ''));
+  const openV = polls.filter(p => !p.closed);
+  if (openV.length) out.push(`${plural(openV.length, 'One vote is', '# votes are')} still open: ${join(openV.slice(0, 2).map(p => p.question))}.`);
+  if (isToday) { const c = await carsSpeech(env, 14); if (c) out.push(c); }
+  const now = parse(ds); let x = Date.UTC(now.getUTCFullYear(), 11, 25); const sl = Math.round((x - now) / 864e5);
+  if (sl > 0 && sl <= 30) out.push(`And ${plural(sl, 'one more sleep', '# sleeps')} till Christmas!`); else if (sl === 0) out.push('And Merry Christmas!');
+  return out.join(' ');
+}
+
 // ---------- Alexa plumbing ----------
-const speak = (text, end = true, reprompt) => ({
-  version: '1.0',
+const speak = (text, end = true, reprompt, attrs) => ({
+  version: '1.0', ...(attrs ? { sessionAttributes: attrs } : {}),
   response: {
-    outputSpeech: { type: 'PlainText', text },
+    outputSpeech: { type: 'PlainText', text: String(text).replace(/([?!])\./g, '$1') },
     ...(reprompt ? { reprompt: { outputSpeech: { type: 'PlainText', text: reprompt } } } : {}),
     shouldEndSession: end,
   },
 });
-const HELP = "You can ask what's on today, what lessons Jessica has, what homework she's got, what's on tomorrow, what's for tea, what's on the shopping list, what jobs need doing, or read the notices. Or say add milk to the shopping list.";
+const HELP = "You can ask for today's summary, what's on tomorrow, what's for tea, who's working, whose chores are left, which bin it is, or how many sleeps till Christmas. You can also say add dentist for Jessica on Friday at 3pm to the calendar, put a note up, make an announcement, we're having lasagne for tea, or add milk to the shopping list.";
 
 async function handle(body, env) {
   const req = body.request;
@@ -267,11 +490,33 @@ async function handle(body, env) {
   if (req.type !== 'IntentRequest') return speak('Okay.');
 
   switch (req.intent.name) {
-    case 'TodayIntent': return reply(await today(env));
+    case 'TodayIntent': return reply(await summary(env));
     case 'TomorrowIntent': return reply(await tomorrow(env));
     case 'WeekIntent': return reply(await week(env));
-    case 'DayIntent': return reply(await daySpeech(env, req.intent.slots?.day?.value));
-    case 'TeaIntent': return reply(await tea(env));
+    case 'TeaIntent': return reply(await teaSpeech(env, req.intent.slots?.day?.value));
+    case 'SummaryIntent': return reply(await summary(env, req.intent.slots?.day?.value));
+    case 'AddEventIntent': {
+      const r = await addEvent(env, req.intent.slots?.event?.value);
+      if (r.said) return reply(r.said);
+      return speak(r.ask, false, r.ask, r.pending ? { pendingEvent: r.pending } : undefined);
+    }
+    case 'AnswerDayIntent': case 'DayIntent': {
+      const p = body.session?.attributes?.pendingEvent, v = req.intent.slots?.day?.value;
+      if (p && /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''))) return reply(await finishPending(env, p, v));
+      return reply(await daySpeech(env, v));
+    }
+    case 'AddNoteIntent': { const r = await addNote(env, req.intent.slots?.note?.value); return r ? reply(r) : speak('What should the note say?', false, 'Say something like, put a note up saying back at six.'); }
+    case 'AnnounceIntent': { const r = await announce(env, req.intent.slots?.message?.value); return r ? reply(r) : speak('What should I tell everyone?', false, 'Say something like, announce tea is ready.'); }
+    case 'SetTeaIntent': { const r = await setTea(env, req.intent.slots?.meal?.value); return r ? reply(r) : speak("What's for tea?", false, "Say something like, we're having lasagne for tea."); }
+    case 'WorkIntent': {
+      const person = slotPerson(req.intent.slots?.person), v = req.intent.slots?.day?.value;
+      if (!v && person) return reply(await workWeek(env, person));
+      return reply(await workSpeech(env, person, v));
+    }
+    case 'ChoresIntent': return reply(await choresSpeech(env, slotPerson(req.intent.slots?.person)));
+    case 'CarsIntent': return reply(await carsSpeech(env, 0));
+    case 'BinsIntent': return reply(await binsSpeech(env));
+    case 'CountdownIntent': return reply(await countdownSpeech(env));
     case 'ShoppingListIntent': return reply(await shoppingList(env));
     case 'JobsIntent': return reply(await jobs(env));
     case 'NoticesIntent': return reply(await noticesSpeech(env));

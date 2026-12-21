@@ -39,6 +39,16 @@ service cloud.firestore {
     match /requests/{job} {
       allow create: if isFamily() && me() in ['mathew', 'natalie'];
     }
+    // Alexa can add calendar entries, notes and announcements, and set tea
+    match /events/{item} {
+      allow create: if isAlexa();
+    }
+    match /notices/{item} {
+      allow create: if isAlexa();
+    }
+    match /meals/{day} {
+      allow read, create, update: if isAlexa();
+    }
     match /homework/{item} {
       allow create: if isAlexa();
     }

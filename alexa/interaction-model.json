@@ -72,13 +72,27 @@
         },
         {
           "name": "TeaIntent",
-          "slots": [],
+          "slots": [
+            {
+              "name": "day",
+              "type": "AMAZON.DATE"
+            }
+          ],
           "samples": [
-            "what's for tea",
-            "what's for tea tonight",
-            "what's for dinner",
+            "what are we having for dinner {day}",
             "what are we having for tea",
-            "who's cooking tonight"
+            "what are we having for tea {day}",
+            "what's for dinner",
+            "what's for dinner tonight",
+            "what's for dinner {day}",
+            "what's for tea",
+            "what's for tea tomorrow",
+            "what's for tea tonight",
+            "what's for tea {day}",
+            "who is cooking tonight",
+            "who's cooking",
+            "who's cooking tonight",
+            "who's cooking {day}"
           ]
         },
         {
@@ -201,9 +215,288 @@
             "anything on {day}",
             "what are we doing {day}"
           ]
+        },
+        {
+          "name": "SummaryIntent",
+          "slots": [
+            {
+              "name": "day",
+              "type": "AMAZON.DATE"
+            }
+          ],
+          "samples": [
+            "give me a summary",
+            "give me the summary",
+            "give me a summary for {day}",
+            "what's the summary",
+            "what's the summary for {day}",
+            "daily summary",
+            "summary of the day",
+            "what's the plan",
+            "what should we expect today",
+            "what can we expect {day}",
+            "run me through the day",
+            "run me through {day}",
+            "brief me",
+            "give me a briefing",
+            "what's the rundown"
+          ]
+        },
+        {
+          "name": "AddEventIntent",
+          "slots": [
+            {
+              "name": "event",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "add {event} to the calendar",
+            "put {event} in the calendar",
+            "add {event} to the diary",
+            "put {event} in the diary",
+            "add {event} to the planner",
+            "add an event {event}",
+            "add an appointment {event}",
+            "book in {event}",
+            "put in the calendar {event}",
+            "add to the calendar {event}",
+            "schedule {event}"
+          ]
+        },
+        {
+          "name": "AnswerDayIntent",
+          "slots": [
+            {
+              "name": "day",
+              "type": "AMAZON.DATE"
+            }
+          ],
+          "samples": [
+            "{day}",
+            "on {day}",
+            "it's on {day}",
+            "it's {day}",
+            "that's {day}"
+          ]
+        },
+        {
+          "name": "AddNoteIntent",
+          "slots": [
+            {
+              "name": "note",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "add a note {note}",
+            "add a note saying {note}",
+            "put a note up saying {note}",
+            "put a note up {note}",
+            "add a notice {note}",
+            "add a notice saying {note}",
+            "put a notice up {note}",
+            "leave a note {note}",
+            "leave a note saying {note}",
+            "pin a note {note}"
+          ]
+        },
+        {
+          "name": "AnnounceIntent",
+          "slots": [
+            {
+              "name": "message",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "make an announcement {message}",
+            "make an announcement saying {message}",
+            "announce {message}",
+            "tell everyone {message}",
+            "let everyone know {message}",
+            "send an announcement {message}",
+            "announcement {message}"
+          ]
+        },
+        {
+          "name": "SetTeaIntent",
+          "slots": [
+            {
+              "name": "meal",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "we're having {meal}",
+            "we are having {meal}",
+            "tea is {meal}",
+            "dinner is {meal}",
+            "set tea to {meal}",
+            "add {meal} to the meal plan",
+            "put {meal} on the meal plan",
+            "plan {meal} for tea",
+            "for tea we're having {meal}",
+            "change tea to {meal}"
+          ]
+        },
+        {
+          "name": "WorkIntent",
+          "slots": [
+            {
+              "name": "person",
+              "type": "PERSON"
+            },
+            {
+              "name": "day",
+              "type": "AMAZON.DATE"
+            }
+          ],
+          "samples": [
+            "is {person} working {day}",
+            "is {person} working",
+            "is {person} at work {day}",
+            "is {person} at work",
+            "what days is {person} working",
+            "what days is {person} working {day}",
+            "when is {person} working",
+            "when is {person} working {day}",
+            "when does {person} work {day}",
+            "what time is {person} working {day}",
+            "what time does {person} start {day}",
+            "who's working {day}",
+            "who is working {day}",
+            "who's working",
+            "who's at work {day}",
+            "who's at work",
+            "who is at work"
+          ]
+        },
+        {
+          "name": "ChoresIntent",
+          "slots": [
+            {
+              "name": "person",
+              "type": "PERSON"
+            }
+          ],
+          "samples": [
+            "what chores are there",
+            "what chores need doing",
+            "what chores are left",
+            "list the chores",
+            "read the chores",
+            "what chores has {person} got",
+            "what chores does {person} have",
+            "what are {person}'s chores",
+            "has {person} done their chores",
+            "whose turn is it for chores",
+            "what jobs has {person} got to do today"
+          ]
+        },
+        {
+          "name": "CarsIntent",
+          "slots": [],
+          "samples": [
+            "when is the m. o. t. due",
+            "when's the m. o. t. due",
+            "when is the m. o. t.",
+            "when is the car service due",
+            "when's the service due",
+            "when is the insurance due",
+            "when's the car insurance due",
+            "when is the car tax due",
+            "car reminders",
+            "any car reminders",
+            "what's due on the cars",
+            "when are the cars due"
+          ]
+        },
+        {
+          "name": "BinsIntent",
+          "slots": [],
+          "samples": [
+            "which bin is it",
+            "which bin is it this week",
+            "what bin is it",
+            "what bin goes out",
+            "which bin goes out",
+            "which bin goes out this week",
+            "which bins go out",
+            "when are the bins",
+            "when do the bins go out",
+            "is it the brown bin",
+            "is it the black bin",
+            "bin day"
+          ]
+        },
+        {
+          "name": "CountdownIntent",
+          "slots": [],
+          "samples": [
+            "how many sleeps till christmas",
+            "how many sleeps until christmas",
+            "how many days till christmas",
+            "how many days until christmas",
+            "how long till christmas",
+            "how long until christmas",
+            "what's the countdown",
+            "countdown"
+          ]
         }
       ],
-      "types": []
+      "types": [
+        {
+          "name": "PERSON",
+          "values": [
+            {
+              "id": "mathew",
+              "name": {
+                "value": "mathew",
+                "synonyms": [
+                  "dad",
+                  "daddy",
+                  "matthew",
+                  "matt",
+                  "me"
+                ]
+              }
+            },
+            {
+              "id": "natalie",
+              "name": {
+                "value": "natalie",
+                "synonyms": [
+                  "mum",
+                  "mummy",
+                  "mom",
+                  "nat"
+                ]
+              }
+            },
+            {
+              "id": "jessica",
+              "name": {
+                "value": "jessica",
+                "synonyms": [
+                  "jess",
+                  "jessie"
+                ]
+              }
+            },
+            {
+              "id": "daniel",
+              "name": {
+                "value": "daniel",
+                "synonyms": [
+                  "dan",
+                  "danny"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   }
 }
