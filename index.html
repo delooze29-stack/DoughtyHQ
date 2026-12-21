@@ -129,6 +129,11 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
   #printArea .nl{height:8mm;border-bottom:1px solid #bbb}
 }
 .shoplink{display:block;width:calc(100% - 96px);margin:-4px 0 10px 96px;padding:8px 12px;border-radius:10px;border:0;background:var(--soft);color:var(--ink);font:inherit;font-size:14px;font-weight:600;text-align:left}
+.rem{margin:6px 0;border-radius:12px;background:rgba(255,255,255,.55);overflow:hidden}
+.rem .row{padding:8px 10px}.rem.done{opacity:.85}
+.remdone{display:block;width:100%;padding:10px;border:0;border-top:1px solid var(--line);background:var(--accent);color:#fff;font:inherit;font-weight:700}
+.remdone.on{background:transparent;color:var(--good,#1f9a6a)}
+.remadd{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:20px;border:1px dashed currentColor;background:transparent;color:inherit;font:inherit;font-size:13px;opacity:.8}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -425,7 +430,7 @@ const SHOP_CATS = [
 ];
 const guessCat = t => { const s = t.toLowerCase(); for (const c of SHOP_CATS) if (c[2] && c[2].test(s)) return c[0]; return 'other'; };
 const NOTICE_COLOURS = ['#fff3b0','#ffd6e0','#cfe8ff','#d4f5dd','#eadcff','#ffe1c2'];
-const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls','profiles','delreqs','presence'];
+const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls','profiles','delreqs','presence','reminders'];
 
 /* =====================================================================
    DATA LAYER — same API for Firebase (live) and localStorage (demo)
@@ -550,8 +555,8 @@ function scheduleRender(){ if (rq) return; rq = requestAnimationFrame(() => { rq
 
 /* ---------- alerts for new things while the app is open in the background ---------- */
 const NOTIFY_KINDS = [['messages','💬 Chat messages'],['requests','🙋 Jobs asked of me'],['notices','📌 New notices'],['events','📅 New things in the calendar'],
-  ['polls','🗳️ New family votes'],['delreqs','🗑️ Requests to delete things'],['comments','💬 Comments on jobs, chores & calendar'],['rsvp',"✅ Replies to things I've arranged"],['chorechk','🧹 Chores to check, and checked'],['meals',"🍽️ What's for tea"],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
-const notifyPrefs = () => ({ chorechk: true, rsvp: true, delreqs: true, comments: true, meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
+  ['polls','🗳️ New family votes'],['delreqs','🗑️ Requests to delete things'],['comments','💬 Comments on jobs, chores & calendar'],['rsvp',"✅ Replies to things I've arranged"],['chorechk','🧹 Chores to check, and checked'],['reminders','⏰ Reminders, and who did them'],['meals',"🍽️ What's for tea"],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
+const notifyPrefs = () => ({ reminders: true, chorechk: true, rsvp: true, delreqs: true, comments: true, meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
 const shiftTxt = r => `${niceDate(r.date)}${r.off ? ' · day off' : ' · ' + time12(r.start) + (r.end ? '–' + time12(r.end) : '')}`;
 function alertNew(col, prev, rows){
   if (!NOTIFY_KINDS.some(k => k[0] === col) || !notifyPrefs()[col] || (col === 'delreqs' && !canSetJobs())) return;
@@ -632,6 +637,7 @@ function describe(col, r, viewer){
     if (col === 'shopping') return { title: `🛒 ${n(r.by)} added to shopping`, body: r.text, go: 'shopping|' };
     if (col === 'delreqs') return { title: `🗑️ ${n(r.by)} asks to delete ${COL_NAME[r.col] || 'something'}`, body: r.label || '', go: 'delreq|' + r.id };
     if (col === 'comments') return { title: `💬 ${n(r.by)} commented on "${String(r.on).slice(0, 40)}"`, body: r.text, go: r.go || r.where + '|' };
+    if (col === 'reminders') return { title: `✅ ${n(r.by)} did it: ${r.text}`, body: 'Reminder ticked off', go: 'reminders|' };
     if (col === 'chorechk') return r.kind2 === 'ask' ? { title: `🧹 ${n(r.by)} says done: ${r.on}`, body: 'Tap to check it', go: 'chorechk|' + r.id + '~' + r.d }
       : r.kind2 === 'ok' ? { title: `⭐ ${n(r.by)} checked it: ${r.on}`, body: 'Well done, that counts towards your stars', go: 'chores|' }
       : { title: `🧹 ${n(r.by)} says not done yet: ${r.on}`, body: 'Have another go', go: 'chores|' };
@@ -646,6 +652,7 @@ function recipients(col, r){
   if (col === 'requests') return r.to === 'anyone' ? others : others.filter(id => id === r.to);
   if (col === 'delreqs') return others.filter(id => JOB_SETTERS.includes(id));
   if (col === 'rsvp') return others.filter(id => id === r.owner);
+  if (col === 'reminders') return others.filter(id => !r.who?.length || r.who.includes(id) || JOB_SETTERS.includes(id));
   if (col === 'chorechk') return r.kind2 === 'ask' ? others.filter(id => checkersFor(r.by).includes(id)) : others.filter(id => id === r.to);
   return others;
 }
@@ -784,6 +791,8 @@ function waitingForMe(){
     const who = c.doneLog?.[d]; if (ck?.s !== 'pending' || !who || who === me || !checkersFor(who).includes(me) || d < addDays(t, -7)) continue;
     out.push({ icon: '🧹', text: `${esc(P(who).name)} says done: <b>${esc(c.text)}</b>`, sub: (d === t ? 'Today' : niceDate(d)) + ' · tap to check', go: 'chorechk|' + c.id + '~' + d });
   }
+  for (const r of S.data.reminders) if (remDue(r) && !r.doneLog?.[t] && (!r.who?.length || r.who.includes(me)))
+    out.push({ icon: '⏰', text: `<b>${esc(r.text)}</b>`, sub: 'Reminder for ' + time12(r.time) + ' · not done yet', go: 'reminders|' });
   if (canSetJobs()) for (const r of S.data.delreqs.filter(x => x.status === 'open'))
     out.push({ icon: '🗑️', text: `${esc(P(r.by).name)} asks to delete ${esc(COL_NAME[r.col] || 'something')}: <b>${esc(r.label || '')}</b>`, sub: stamp(r.createdAt) + ' · tap to decide', go: 'delreq|' + r.id });
   for (const h of S.data.homework) if (h.who === me && !h.done && h.due && h.due <= addDays(t, 2)) out.push({ icon: '📚', text: `Homework: <b>${esc(h.text)}</b>`, sub: h.due < t ? 'Overdue!' : 'Due ' + niceDate(h.due), go: 'school|' });
@@ -1030,6 +1039,10 @@ const VIEWS = {
       return `<button class="who ${stale ? 'stale' : ''}" data-act="status" data-id="${p.id}">${avOn(p.id)}<div><b>${esc(P(p.id).name)}${fresh ? ' 📍' : ''}</b><span>${esc(line)}</span></div></button>`;
     }).join('')}</div>`, `<button class="link" data-act="famMap">📍 Map</button>`);
 
+    // reminders for today
+    { const rt = S.data.reminders.filter(r => remOn(r, t)).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+      if (rt.length) html += section('⏰ Reminders today', rt.map(r => remRow(r, t)).join(''), `<button class="link" data-act="goList" data-id="reminders">All</button>`); }
+
     // today / tomorrow
     const tEv = eventsOn(t), mEv = eventsOn(addDays(t,1));
     const dayBlock = (ds, evs, none) => {
@@ -1151,7 +1164,7 @@ const VIEWS = {
   },
 
   lists(){
-    const segs = [['requests','Jobs'],['shopping','Shopping'],['work','Work'],['votes','Votes'],['chores','Chores'],['meals','Meals'],['cars','Cars'],['info','Info']];
+    const segs = [['requests','Jobs'],['shopping','Shopping'],['reminders','Reminders'],['work','Work'],['votes','Votes'],['chores','Chores'],['meals','Meals'],['cars','Cars'],['info','Info']];
     return `<div class="seg scroll">${segs.map(([id,l]) => `<button class="${S.listTab === id ? 'on' : ''}" data-act="goList" data-id="${id}">${l}</button>`).join('')}</div>` + LISTS[S.listTab]();
   },
 
@@ -1236,14 +1249,51 @@ function choreRow(c, ds){
 }
 const activeNotices = () => S.data.notices.filter(n => !n.expires || n.expires >= today())
   .sort((a,b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.createdAt - a.createdAt);
+/* ---------- reminders ---------- */
+const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const remOn = (r, ds) => !r.paused && (r.repeat === 'daily' ? (!r.date || ds >= r.date) : r.repeat === 'weekly' ? (r.days || []).map(Number).includes(parse(ds).getDay()) && (!r.date || ds >= r.date) : r.date === ds);
+const remWhen = r => (r.repeat === 'daily' ? 'Every day' : r.repeat === 'weekly' ? 'Every ' + (r.days || []).map(d => WD[d]).join(', ') : niceDate(r.date)) + ' at ' + time12(r.time);
+const remFor = r => !r.who?.length || r.who.length === PEOPLE.length ? 'Everyone' : r.who.map(x => P(x).name).join(', ');
+const remsFor = (col, id) => S.data.reminders.filter(r => r.link?.col === col && r.link?.id === id);
+const remDue = (r, ds = today()) => remOn(r, ds) && ds === today() && new Date().toTimeString().slice(0, 5) >= r.time;
+function remRow(r, ds = today()){
+  const on = remOn(r, ds), done = r.doneLog?.[ds];
+  return `<div class="rem ${done ? 'done' : ''}"><button class="row" data-act="remEdit" data-id="${r.id}"><span class="ev-main"><b>⏰ ${esc(r.text)}</b><span class="muted">${esc(remWhen(r))} · ${esc(remFor(r))}${r.paused ? ' · paused' : ''}</span></span></button>
+    ${on ? (done ? `<button class="remdone on" data-act="remDone" data-id="${r.id}">✓ ${esc(P(done.by).name)} did it · ${clock(done.at)}</button>` : `<button class="remdone" data-act="remDone" data-id="${r.id}">✓ Done${remDue(r, ds) ? '' : ' (due ' + time12(r.time) + ')'}</button>`) : ''}</div>`;
+}
+function sheetReminder(id, preset = {}){
+  const x = id ? S.data.reminders.find(r => r.id === id) : null; if (id && !x) return;
+  const v = x || { text: '', who: [], repeat: 'once', date: today(), time: '19:00', days: [parse(today()).getDay()], ...preset };
+  openSheet(x ? 'Edit reminder' : '⏰ New reminder', `
+    <div class="field"><label>Remind us to…</label><input name="text" value="${esc(v.text)}" placeholder="e.g. Take the bins out"></div>
+    <div class="field"><label>Who to remind</label>${personChips(v.who || [], true)}</div>
+    <div class="field"><label>How often</label><div class="seg" id="remRep">${[['once','Once'],['weekly','Every week'],['daily','Every day']].map(([k, l]) => `<button type="button" class="${v.repeat === k ? 'on' : ''}" data-act="remRep" data-id="${k}">${l}</button>`).join('')}</div></div>
+    <div class="field rem-once" ${v.repeat === 'once' ? '' : 'hidden'}><label>Day</label><input type="date" name="date" value="${v.date || today()}"></div>
+    <div class="field rem-week" ${v.repeat === 'weekly' ? '' : 'hidden'}><label>Which days</label><div class="chips">${[1,2,3,4,5,6,0].map(d => `<button type="button" class="chip wday ${(v.days || []).map(Number).includes(d) ? 'on' : ''}" data-act="wday" data-id="${d}">${WD[d]}</button>`).join('')}</div></div>
+    <div class="field"><label>Time</label><input type="time" name="time" value="${v.time || '19:00'}"></div>
+    <p class="small muted">Everyone picked gets an alert at that time (within 15 minutes), and it stays on Home until someone taps <b>Done</b>.</p>
+    ${x ? `<label class="switch" style="color:var(--ink)"><input type="checkbox" name="paused" ${x.paused ? 'checked' : ''}> Pause this reminder</label>` : ''}
+    <div class="sheet-acts">${x ? `<button class="btn danger" data-act="remDelete" data-id="${x.id}">Delete</button>` : ''}<button class="btn primary" data-act="remSave" data-id="${x ? x.id : ''}" ${v.link ? `data-link="${v.link.col}|${v.link.id}"` : ''}>Save</button></div>`,
+  r => { r.dataset.rep = v.repeat; if (!x) $('[name="text"]', r).focus(); });
+}
 function noticeCard(n){
   return `<div class="notice" style="background:${n.colour || NOTICE_COLOURS[0]}">
     <div class="tools"><button data-act="noticePin" data-id="${n.id}" aria-label="Pin">${n.pinned ? '📌' : '📍'}</button><button data-act="editNotice" data-id="${n.id}" aria-label="Edit">✎</button></div>
     ${n.title ? `<h3>${esc(n.title)}</h3>` : ''}<p>${esc(n.text)}</p>
-    <div class="meta">${av(n.by,'sm')} ${esc(P(n.by).name)} · ${ago(n.createdAt)}${n.expires ? ' · until ' + niceDate(n.expires) : ''}</div></div>`;
+    <div class="meta">${av(n.by,'sm')} ${esc(P(n.by).name)} · ${ago(n.createdAt)}${n.expires ? ' · until ' + niceDate(n.expires) : ''}</div>
+    ${remsFor('notices', n.id).map(r => remRow(r)).join('')}
+    ${remsFor('notices', n.id).length ? '' : `<button class="remadd" data-act="remAdd" data-id="notices|${n.id}">⏰ Add a reminder</button>`}</div>`;
 }
 
 const LISTS = {
+  reminders(){
+    const t = today(), rs = [...S.data.reminders].sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+    const todays = rs.filter(r => remOn(r, t)), other = rs.filter(r => !remOn(r, t));
+    let html = `<button class="btn primary" style="width:100%;margin-bottom:12px;padding:13px" data-act="remAdd" data-id="">⏰ New reminder</button>`;
+    html += section('Today', todays.length ? todays.map(r => remRow(r, t)).join('') : empty('No reminders today.'));
+    if (other.length) html += section('Other reminders', other.map(r => remRow(r, t)).join(''));
+    return html;
+  },
   work(){
     const mon = S.workWeek || mondayOf(today()), t = today();
     const only = S.workWho || 'all';
@@ -1411,6 +1461,7 @@ function sheetEvent(id, preset){
   if (id && !e) return;
   const v = e || { title:'', type:'general', date:S.calDay, allDay:false, start:'', end:'', who:[S.me], repeat:'none', notes:'', ...(preset || {}) };
   openSheet(e ? 'Edit event' : 'New event', `
+    ${e && !String(e.id).startsWith('car:') ? (remsFor('events', e.id).map(r => remRow(r, e.date)).join('') || `<button class="remadd" style="margin-bottom:12px" data-act="remAdd" data-id="events|${e.id}">⏰ Add a reminder</button>`) : ''}
     ${e && !String(e.id).startsWith('car:') ? (wantsRsvp(e) ? rsvpBlock(e) : commentStrip('events', e).replace('class="cmt"', 'class="cmt" style="margin:0 0 14px;max-width:100%"')) : ''}
     <div class="field"><label>What</label><input name="title" value="${esc(v.title)}" placeholder="e.g. Dentist, Jess's parents' evening"></div>
     <div class="two">
@@ -2067,7 +2118,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v4.7</p>`);
+    <p class="muted small">Doughty HQ v4.8</p>`);
 }
 
 function sheetChangePin(){
@@ -2120,6 +2171,7 @@ const ACT = {
       if (S.listTab === 'info') return sheetInfo();
       if (S.listTab === 'work') return sheetShift(null, S.workWeek && S.workWeek !== mondayOf(today()) ? S.workWeek : today());
       if (S.listTab === 'votes') return sheetPoll();
+      if (S.listTab === 'reminders') return sheetReminder();
       if (S.listTab === 'shopping') { $('#shopInput')?.focus(); return; }
     }
     sheetQuickAdd();
@@ -2304,6 +2356,37 @@ const ACT = {
   photoSource(src){ closeSheet(); const inp = $(src === 'camera' ? '#photoCam' : '#photoIn'); inp.value = ''; inp.click(); },
 
   hwAdd: () => sheetHomework(),
+  remAdd(id){
+    const [col, lid] = (id || '').split('|'); closeSheet();
+    if (!col) return sheetReminder();
+    const d = (S.data[col] || []).find(x => x.id === lid); if (!d) return sheetReminder();
+    if (col === 'events') { let tm = '09:00'; if (d.start && !d.allDay) { const [h, m] = d.start.split(':').map(Number); const mm = Math.max(0, h * 60 + m - 60); tm = `${pad(Math.floor(mm / 60))}:${pad(mm % 60)}`; }
+      return sheetReminder(null, { text: d.title, date: d.date, time: tm, who: d.who || [], link: { col, id: lid } }); }
+    const wd = /monday|tuesday|wednesday|thursday|friday|saturday|sunday/i.exec((d.title || '') + ' ' + (d.text || ''));
+    return sheetReminder(null, { text: d.title && !(d.text || '').toLowerCase().includes(d.title.toLowerCase()) ? d.title[0] + d.title.slice(1).toLowerCase() + ': ' + d.text : d.text, repeat: wd ? 'weekly' : 'once', days: wd ? [['sunday','monday','tuesday','wednesday','thursday','friday','saturday'].indexOf(wd[0].toLowerCase())] : [parse(today()).getDay()], time: /night|evening/i.test(d.text) ? '19:00' : '09:00', link: { col, id: lid } });
+  },
+  remEdit(id){ closeSheet(); sheetReminder(id); },
+  remRep(k, el){ const r = sheetRoot(); r.dataset.rep = k; $$('#remRep button', r).forEach(b => b.classList.toggle('on', b === el)); $('.rem-once', r).hidden = k !== 'once'; $('.rem-week', r).hidden = k !== 'weekly'; },
+  remSave: guard(async (id, el) => {
+    const r = sheetRoot(), text = val(r, 'text'), repeat = r.dataset.rep || 'once', time = val(r, 'time');
+    if (!text) { toast('Say what to remind about'); return; }
+    if (!time) { toast('Pick a time'); return; }
+    const days = $$('.chip.wday.on', r).map(c => Number(c.dataset.id));
+    if (repeat === 'weekly' && !days.length) { toast('Tick at least one day'); return; }
+    const data = clean({ text, who: pickedPeople(r), repeat, time, days: repeat === 'weekly' ? days : [], date: repeat === 'once' ? (val(r, 'date') || today()) : today(), paused: $('[name="paused"]', r)?.checked || false });
+    const ln = el?.dataset.link; if (ln) { const [col, lid] = ln.split('|'); data.link = { col, id: lid }; }
+    closeSheet();
+    if (id) await S.store.update('reminders', id, data); else await S.store.add('reminders', { ...data, doneLog: {}, by: S.me, createdAt: now() });
+    toast('⏰ Reminder saved');
+  }),
+  remDone: guard(async id => {
+    const r = S.data.reminders.find(x => x.id === id); if (!r) return;
+    const t = today(), log = { ...(r.doneLog || {}) }; for (const d in log) if (d < addDays(t, -35)) delete log[d];
+    if (log[t]) { if (log[t].by !== S.me && !canSetJobs()) { toast(P(log[t].by).name + ' already did it'); return; } delete log[t]; }
+    else { log[t] = { by: S.me, at: now() }; queuePush('reminders', { ...r, by: S.me }); toast('✓ Thanks!'); }
+    await S.store.update('reminders', id, { doneLog: log });
+  }),
+  remDelete: guard(async id => { if (!await ask('Delete this reminder?')) return; closeSheet(); await S.store.remove('reminders', id); }),
   askDelete: guard(async (id, el) => {
     const [col, docId] = id.split('|'), d = (S.data[col] || []).find(x => x.id === docId);
     if (S.data.delreqs.some(r => r.col === col && r.docId === docId && r.status === 'open')) { toast('Already asked'); return; }
@@ -2365,7 +2448,7 @@ const ACT = {
     if (where === 'delreq') return sheetDelReq(x);
     if (where === 'board') return ACT.tab('board');
     if (where === 'home') return ACT.tab('home');
-    if (where === 'shopping' || where === 'work') return ACT.goList(where);
+    if (where === 'shopping' || where === 'work' || where === 'reminders') return ACT.goList(where);
     if (where === 'cal') { if (x) { S.calDay = x; S.calMonth = x.slice(0, 7) + '-01'; } return ACT.tab('calendar'); }
     if (where === 'requests') S.reqFilter = 'open';
     ACT.goList(where);
@@ -2682,7 +2765,7 @@ applyTheme();
     app.innerHTML = `<div class="login"><img src="icon.svg" class="login-logo" alt=""><h1>Doughty HQ</h1><p>Couldn't connect. Check your internet and try again.</p><button class="btn primary" onclick="location.reload()">Try again</button></div>`;
     return;
   }
-  { const add0 = S.store.add.bind(S.store); S.store.add = async (col, data) => { const id = await add0(col, data); try { queuePush(col, { ...data, id }); } catch {} return id; }; }
+  { const add0 = S.store.add.bind(S.store); S.store.add = async (col, data) => { const id = await add0(col, data); try { if (col !== 'reminders') queuePush(col, { ...data, id }); } catch {} return id; }; }
   S.store.onAuth(user => {
     if (user && !PEOPLE.some(p => p.id === user)) { S.store.signOut(); user = null; }
     if (user === S.me && (user || app.innerHTML)) return;

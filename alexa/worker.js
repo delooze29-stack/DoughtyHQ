@@ -377,6 +377,31 @@ async function handleNotify(request, env) {
   return new Response(JSON.stringify({ sent }), { headers: { ...CORS, 'content-type': 'application/json' } });
 }
 // every morning: remind whoever is cooking tonight
+// UK time now, as minutes since midnight
+function ukClock() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  return { mins: Number(p.hour) % 24 * 60 + Number(p.minute) };
+}
+// reminders: runs every 15 minutes, sends the ones whose time has just come round
+function reminderOn(r, ds) {
+  if (r.paused) return false;
+  if (r.repeat === 'daily') return !r.date || ds >= r.date;
+  if (r.repeat === 'weekly') return (r.days || []).map(Number).includes(parse(ds).getUTCDay()) && (!r.date || ds >= r.date);
+  return r.date === ds;
+}
+async function reminderTick(env) {
+  const tok = await getToken(env), t = ukDate(), { mins } = ukClock();
+  const rs = (await listWith(tok, 'reminders')).filter(r => {
+    if (!r.time || !reminderOn(r, t) || (r.doneLog || {})[t]) return false;
+    const [h, m] = r.time.split(':').map(Number), at = h * 60 + m;
+    return at <= mins && at > mins - 15;
+  });
+  if (!rs.length) return 0;
+  const items = [];
+  for (const r of rs) for (const to of (r.who && r.who.length ? r.who : FAMILY))
+    items.push({ to, kind: 'reminders', title: '⏰ ' + r.text, body: 'Tap Done in Doughty HQ when it\'s sorted', go: 'reminders|' });
+  return deliver(env, tok, items);
+}
 async function morning(env) {
   const tok = await getToken(env), t = ukDate();
   const meals = await listWith(tok, 'meals'), m = meals.find(x => x.id === t);
@@ -386,7 +411,11 @@ async function morning(env) {
 }
 
 export default {
-  async scheduled(event, env, ctx) { ctx.waitUntil(morning(env).catch(e => console.log('morning', e.message))); },
+  async scheduled(event, env, ctx) {
+    const { mins } = ukClock();
+    if (mins >= 8 * 60 && mins < 8 * 60 + 15) ctx.waitUntil(morning(env).catch(e => console.log('morning', e.message)));
+    ctx.waitUntil(reminderTick(env).catch(e => console.log('reminders', e.message)));
+  },
   async fetch(request, env) {
     if (new URL(request.url).pathname === '/notify') return handleNotify(request, env).catch(e => new Response('Error: ' + e.message, { status: 500, headers: CORS }));
     if (request.method !== 'POST') return new Response('Doughty HQ Alexa skill is running.');
