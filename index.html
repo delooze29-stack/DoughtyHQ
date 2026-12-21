@@ -109,6 +109,7 @@ html[data-theme="xmas"] #snow{display:block}
 html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[data-act="delInfo"],[data-act="delMeal"],[data-act="delMyBirthday"],[data-act="delNotice"],[data-act="delTimetable"],[data-act="hwDelete"],[data-act="reqDelete"]){display:none!important}
 .av-wrap{position:relative;display:inline-flex;flex:none}.on-dot{position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;background:#2ecc71;border:2px solid var(--card)}
 .rsvp-line{display:block;margin-top:3px;color:var(--ink);font-size:13px}
+.check.pend{border-color:var(--accent);background:transparent;font-size:16px}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -530,8 +531,8 @@ function scheduleRender(){ if (rq) return; rq = requestAnimationFrame(() => { rq
 
 /* ---------- alerts for new things while the app is open in the background ---------- */
 const NOTIFY_KINDS = [['messages','💬 Chat messages'],['requests','🙋 Jobs asked of me'],['notices','📌 New notices'],['events','📅 New things in the calendar'],
-  ['polls','🗳️ New family votes'],['delreqs','🗑️ Requests to delete things'],['comments','💬 Comments on jobs, chores & calendar'],['rsvp',"✅ Replies to things I've arranged"],['meals',"🍽️ What's for tea"],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
-const notifyPrefs = () => ({ rsvp: true, delreqs: true, comments: true, meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
+  ['polls','🗳️ New family votes'],['delreqs','🗑️ Requests to delete things'],['comments','💬 Comments on jobs, chores & calendar'],['rsvp',"✅ Replies to things I've arranged"],['chorechk','🧹 Chores to check, and checked'],['meals',"🍽️ What's for tea"],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
+const notifyPrefs = () => ({ chorechk: true, rsvp: true, delreqs: true, comments: true, meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
 const shiftTxt = r => `${niceDate(r.date)}${r.off ? ' · day off' : ' · ' + time12(r.start) + (r.end ? '–' + time12(r.end) : '')}`;
 function alertNew(col, prev, rows){
   if (!NOTIFY_KINDS.some(k => k[0] === col) || !notifyPrefs()[col] || (col === 'delreqs' && !canSetJobs())) return;
@@ -612,6 +613,9 @@ function describe(col, r, viewer){
     if (col === 'shopping') return { title: `🛒 ${n(r.by)} added to shopping`, body: r.text, go: 'shopping|' };
     if (col === 'delreqs') return { title: `🗑️ ${n(r.by)} asks to delete ${COL_NAME[r.col] || 'something'}`, body: r.label || '', go: 'delreq|' + r.id };
     if (col === 'comments') return { title: `💬 ${n(r.by)} commented on "${String(r.on).slice(0, 40)}"`, body: r.text, go: r.go || r.where + '|' };
+    if (col === 'chorechk') return r.kind2 === 'ask' ? { title: `🧹 ${n(r.by)} says done: ${r.on}`, body: 'Tap to check it', go: 'chorechk|' + r.id + '~' + r.d }
+      : r.kind2 === 'ok' ? { title: `⭐ ${n(r.by)} checked it: ${r.on}`, body: 'Well done, that counts towards your stars', go: 'chores|' }
+      : { title: `🧹 ${n(r.by)} says not done yet: ${r.on}`, body: 'Have another go', go: 'chores|' };
     if (col === 'rsvp') { const w = RSVP.find(x => x[0] === r.v); return { title: `${w[1]} ${n(r.by)}: ${w[2].replace("I'm", 'is')}`, body: `${r.on} · ${niceDate(r.date)}`, go: 'cal|' + r.date }; }
     if (col === 'meals') return { title: `🍽️ ${r.id === today() ? "Tonight's tea" : 'Tea ' + niceDate(r.id)}: ${r.dinner}`, body: `${cookLine(r) || n(r.by) + ' planned it'}. Tap to 👍 or 👎`, go: 'meal|' + r.id };
   } finally { S.me = saved; }
@@ -623,6 +627,7 @@ function recipients(col, r){
   if (col === 'requests') return r.to === 'anyone' ? others : others.filter(id => id === r.to);
   if (col === 'delreqs') return others.filter(id => JOB_SETTERS.includes(id));
   if (col === 'rsvp') return others.filter(id => id === r.owner);
+  if (col === 'chorechk') return r.kind2 === 'ask' ? others.filter(id => checkersFor(r.by).includes(id)) : others.filter(id => id === r.to);
   return others;
 }
 let pushQ = [], pushT = 0;
@@ -756,6 +761,10 @@ function waitingForMe(){
   { const m = S.data.meals.find(x => x.id === t); if (cooksOf(m).includes(me)) out.push({ icon: '🍳', text: m.dinner ? `You're cooking tonight: <b>${esc(m.dinner)}</b>` : `You're cooking tonight. <b>Tell everyone what's for tea</b>`, sub: cooksOf(m).length > 1 ? 'With ' + esc(namesList(cooksOf(m).filter(x => x !== me))) : '', go: 'meal|' + t }); }
   for (const e of S.data.events) if (e.askRsvp && e.by !== me && e.date >= t && (!e.who?.length || e.who.includes(me)) && !(me in (e.rsvp || {})))
     out.push({ icon: '📩', text: `${esc(P(e.by).name)} invited you: <b>${esc(e.title)}</b>`, sub: niceDate(e.date) + (e.allDay || !e.start ? '' : ' ' + time12(e.start)) + ' · can you come?', go: 'ev|' + e.id });
+  for (const c of S.data.chores) for (const [d, ck] of Object.entries(c.checkLog || {})) {
+    const who = c.doneLog?.[d]; if (ck?.s !== 'pending' || !who || who === me || !checkersFor(who).includes(me) || d < addDays(t, -7)) continue;
+    out.push({ icon: '🧹', text: `${esc(P(who).name)} says done: <b>${esc(c.text)}</b>`, sub: (d === t ? 'Today' : niceDate(d)) + ' · tap to check', go: 'chorechk|' + c.id + '~' + d });
+  }
   if (canSetJobs()) for (const r of S.data.delreqs.filter(x => x.status === 'open'))
     out.push({ icon: '🗑️', text: `${esc(P(r.by).name)} asks to delete ${esc(COL_NAME[r.col] || 'something')}: <b>${esc(r.label || '')}</b>`, sub: stamp(r.createdAt) + ' · tap to decide', go: 'delreq|' + r.id });
   for (const h of S.data.homework) if (h.who === me && !h.done && h.due && h.due <= addDays(t, 2)) out.push({ icon: '📚', text: `Homework: <b>${esc(h.text)}</b>`, sub: h.due < t ? 'Overdue!' : 'Due ' + niceDate(h.due), go: 'school|' });
@@ -1187,10 +1196,21 @@ function sheetComments(col, id){
     <div class="addbar" style="margin-top:12px"><input id="cmtText" placeholder="Add a comment…" enterkeyhint="send" autocomplete="off"><button class="btn primary" data-act="cmtAdd" data-id="${col}|${id}">Send</button></div>`,
   r => $('#cmtText', r).focus());
 }
+// chores need checking: kids by Mum or Dad, Mum by Dad and Dad by Mum
+const checkersFor = who => JOB_SETTERS.filter(x => x !== who);
+const choreCheck = (c, d) => (c.checkLog || {})[d];            // undefined = older tick (counts), {s:'pending'|'ok'}
+const choreCounts = (c, d) => !!c.doneLog?.[d] && (!choreCheck(c, d) || choreCheck(c, d).s === 'ok');
+const checkerNames = who => checkersFor(who).map(x => P(x).name).join(' or ');
+function sheetChoreCheck(id, d){
+  const c = S.data.chores.find(x => x.id === id), who = c?.doneLog?.[d]; if (!c || !who) return;
+  openSheet('🧹 Check a chore', `<div style="display:flex;gap:12px;align-items:center">${av(who,'lg')}<div><b>${esc(P(who).name)}</b> says they've done<div style="font-size:18px;font-weight:700">${esc(c.text)}</div><div class="small muted">${d === today() ? 'Today' : niceDate(d)}</div></div></div>
+    <div class="sheet-acts" style="margin-top:16px"><button class="btn danger" data-act="choreNo" data-id="${id}|${d}">Not done yet</button><button class="btn primary" data-act="choreOk" data-id="${id}|${d}">✓ Yes, it's done</button></div>`);
+}
 function choreRow(c, ds){
-  const who = choreWho(c, ds), done = c.doneLog?.[ds];
-  return `<div class="chore"><button class="check ${done ? 'on' : ''}" data-act="choreTick" data-id="${c.id}" aria-label="Tick">${done ? '✓' : ''}</button>
-    <div class="name"><b>${esc(c.text)}</b><span class="small muted">${who === 'anyone' ? 'Anyone' : esc(P(who).name)}${done ? ' · done by ' + esc(P(done).name) : ''}${c.who?.length > 1 ? ' · rota' : ''}</span></div>
+  const who = choreWho(c, ds), done = c.doneLog?.[ds], ck = done && choreCheck(c, ds), pend = ck?.s === 'pending';
+  const canCheck = pend && done !== S.me && checkersFor(done).includes(S.me);
+  return `<div class="chore"><button class="check ${done && !pend ? 'on' : ''} ${pend ? 'pend' : ''}" data-act="${canCheck ? 'choreCheck' : 'choreTick'}" data-id="${canCheck ? c.id + '|' + ds : c.id}" aria-label="Tick">${pend ? '⏳' : done ? '✓' : ''}</button>
+    <div class="name"><b>${esc(c.text)}</b><span class="small muted">${who === 'anyone' ? 'Anyone' : esc(P(who).name)}${done ? ' · done by ' + esc(P(done).name) : ''}${pend ? (canCheck ? ' · <b style="color:var(--accent)">tap ⏳ to check it</b>' : ` · waiting for ${esc(checkerNames(done))} to check`) : ck?.s === 'ok' ? ` · ✓ checked by ${esc(P(ck.by).name)}` : ''}${c.who?.length > 1 ? ' · rota' : ''}</span></div>
     ${av(who === 'anyone' ? '' : who, 'sm')}</div>${commentStrip('chores', c)}`;
 }
 const activeNotices = () => S.data.notices.filter(n => !n.expires || n.expires >= today())
@@ -1303,7 +1323,7 @@ const LISTS = {
     const t = today(), due = S.data.chores.filter(c => choreDue(c, t));
     // this week's scores
     const mon = mondayOf(t), score = Object.fromEntries(PEOPLE.map(p => [p.id, 0]));
-    for (const c of S.data.chores) for (const [d, who] of Object.entries(c.doneLog || {})) if (d >= mon && d <= addDays(mon,6) && score[who] !== undefined) score[who]++;
+    for (const c of S.data.chores) for (const [d, who] of Object.entries(c.doneLog || {})) if (d >= mon && d <= addDays(mon,6) && score[who] !== undefined && choreCounts(c, d)) score[who]++;
     let html = section("This week's chore stars ⭐", `<div class="score">${PEOPLE.map(p => `<div>${av(p.id,'sm')}<b>${score[p.id]}</b><span class="small muted">${esc(P(p.id).name)}</span></div>`).join('')}</div>`);
     html += section('Today', due.length ? due.map(c => choreRow(c, t)).join('') : empty('No chores today.'));
     const all = [...S.data.chores].sort((a,b) => a.text.localeCompare(b.text));
@@ -2007,7 +2027,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v4.4</p>`);
+    <p class="muted small">Doughty HQ v4.5</p>`);
 }
 
 function sheetChangePin(){
@@ -2168,11 +2188,31 @@ const ACT = {
   }),
   choreTick: guard(async id => {
     const c = S.data.chores.find(x => x.id === id); if (!c) return;
-    const t = today(), log = { ...(c.doneLog || {}) };
+    const t = today(), log = { ...(c.doneLog || {}) }, chk = { ...(c.checkLog || {}) };
     // keep the log small: only the last ~5 weeks
-    const cutoff = addDays(t, -35); for (const d in log) if (d < cutoff) delete log[d];
-    if (log[t]) delete log[t]; else log[t] = S.me;
-    await S.store.update('chores', id, { doneLog: log });
+    const cutoff = addDays(t, -35); for (const d in log) if (d < cutoff) delete log[d]; for (const d in chk) if (d < cutoff) delete chk[d];
+    if (log[t]) {
+      if (log[t] !== S.me && !JOB_SETTERS.includes(S.me)) { toast(`${P(log[t]).name} already did this`); return; }
+      if (chk[t]?.s === 'ok' && !JOB_SETTERS.includes(S.me)) { toast('Already checked by ' + P(chk[t].by).name); return; }
+      delete log[t]; delete chk[t];
+    } else {
+      log[t] = S.me; chk[t] = { s: 'pending', at: now() };
+      queuePush('chorechk', { by: S.me, kind2: 'ask', on: c.text, id, d: t });
+      toast(`✓ Done! ${checkerNames(S.me)} will check it`);
+    }
+    await S.store.update('chores', id, { doneLog: log, checkLog: chk });
+  }),
+  choreCheck(id){ const [cid, d] = id.split('|'); sheetChoreCheck(cid, d); },
+  choreOk: guard(async id => {
+    const [cid, d] = id.split('|'), c = S.data.chores.find(x => x.id === cid); if (!c) return;
+    closeSheet(); await S.store.update('chores', cid, { checkLog: { ...(c.checkLog || {}), [d]: { s: 'ok', by: S.me, at: now() } } });
+    queuePush('chorechk', { by: S.me, kind2: 'ok', to: c.doneLog?.[d], on: c.text, id: cid, d }); toast('⭐ Checked');
+  }),
+  choreNo: guard(async id => {
+    const [cid, d] = id.split('|'), c = S.data.chores.find(x => x.id === cid); if (!c) return;
+    const who = c.doneLog?.[d], log = { ...(c.doneLog || {}) }, chk = { ...(c.checkLog || {}) }; delete log[d]; delete chk[d];
+    closeSheet(); await S.store.update('chores', cid, { doneLog: log, checkLog: chk });
+    queuePush('chorechk', { by: S.me, kind2: 'no', to: who, on: c.text, id: cid, d });
   }),
   delChore: guard(async id => { if (!await ask('Delete this chore?')) return; closeSheet(); await S.store.remove('chores', id); }),
 
@@ -2280,6 +2320,7 @@ const ACT = {
     if (where === 'chat') { S.chatId = x; return ACT.tab('chat'); }
     if (where === 'school') return ACT.tab('school');
     if (where === 'meal') return sheetMeal(x);
+    if (where === 'chorechk') { const [cid, d] = x.split('~'); return sheetChoreCheck(cid, d); }
     if (where === 'ev') { const e = S.data.events.find(z => z.id === x); if (e) { S.calDay = e.date; S.calMonth = e.date.slice(0, 7) + '-01'; ACT.tab('calendar'); return sheetEvent(x); } return ACT.tab('calendar'); }
     if (where === 'delreq') return sheetDelReq(x);
     if (where === 'board') return ACT.tab('board');
