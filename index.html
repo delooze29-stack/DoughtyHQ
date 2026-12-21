@@ -107,6 +107,7 @@ html[data-theme="xmas"] #snow{display:block}
 .cmt{display:flex;gap:6px;align-items:flex-start;width:100%;text-align:left;margin:2px 0 8px 44px;padding:6px 10px;border-radius:10px;background:var(--soft);color:inherit;font-size:13px;border:0;max-width:calc(100% - 44px)}
 .item .cmt{margin-left:0;max-width:100%;margin-top:8px}
 html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[data-act="delInfo"],[data-act="delMeal"],[data-act="delMyBirthday"],[data-act="delNotice"],[data-act="delTimetable"],[data-act="hwDelete"],[data-act="reqDelete"]){display:none!important}
+.av-wrap{position:relative;display:inline-flex;flex:none}.on-dot{position:absolute;right:-2px;bottom:-2px;width:12px;height:12px;border-radius:50%;background:#2ecc71;border:2px solid var(--card)}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -403,7 +404,7 @@ const SHOP_CATS = [
 ];
 const guessCat = t => { const s = t.toLowerCase(); for (const c of SHOP_CATS) if (c[2] && c[2].test(s)) return c[0]; return 'other'; };
 const NOTICE_COLOURS = ['#fff3b0','#ffd6e0','#cfe8ff','#d4f5dd','#eadcff','#ffe1c2'];
-const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls','profiles','delreqs'];
+const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls','profiles','delreqs','presence'];
 
 /* =====================================================================
    DATA LAYER — same API for Firebase (live) and localStorage (demo)
@@ -910,6 +911,19 @@ function xmasLeft(){
   return d ? and([u(d, 'day'), u(h, 'hour'), u(m, 'minute')]) : and([u(h, 'hour'), u(m, 'minute'), u(sec, 'second')]);
 }
 setInterval(() => { const el = document.getElementById('xmasCd'); if (el && !document.hidden) el.textContent = xmasLeft(); }, 1000);
+/* ---------- who's online (app open right now) ---------- */
+const seenAt = id => S.data.presence.find(x => x.id === id);
+const isOnline = id => { if (id === S.me) return !document.hidden; const p = seenAt(id); return !!p && !p.away && Date.now() - (p.at || 0) < 150e3; };
+const seenText = id => { if (isOnline(id)) return '🟢 Online now'; const p = seenAt(id); return p?.at ? 'Last on ' + ago(p.at) : ''; };
+const avOn = (id, cls = '') => `<span class="av-wrap">${av(id, cls)}${isOnline(id) ? '<i class="on-dot" title="Online"></i>' : ''}</span>`;
+let beatT = 0;
+function heartbeat(away){
+  if (!S.me || S.store?.mode !== 'live' && S.store?.mode !== 'demo') return;
+  S.store.put('presence', S.me, { at: now(), away: !!away }).catch(() => {});
+}
+function startBeat(){ clearInterval(beatT); heartbeat(false); beatT = setInterval(() => { if (!document.hidden) heartbeat(false); scheduleRender(); }, 60e3); }
+document.addEventListener('visibilitychange', () => { if (S.me) heartbeat(document.hidden); });
+addEventListener('pagehide', () => { if (S.me) heartbeat(true); });
 const inCountdown = e => e.countdown === true || (e.countdown !== false && ['holiday','party'].includes(e.type));
 const evTitle = e => e.bdayOf ? `${P(e.bdayOf).name}'s birthday` : e.title;
 function evRow(e, ds){
@@ -961,7 +975,7 @@ const VIEWS = {
       const stale = !st || Date.now() - (st.updated || 0) > 18 * 3600e3;
       const line = so ? statusLine(st) : (p.id === me ? 'Tap to set' : 'Not set');
       const lc = locOf(p.id), fresh = lc && Date.now() - lc.at < 6 * 3600e3;
-      return `<button class="who ${stale ? 'stale' : ''}" data-act="status" data-id="${p.id}">${av(p.id)}<div><b>${esc(P(p.id).name)}${fresh ? ' 📍' : ''}</b><span>${esc(line)}</span></div></button>`;
+      return `<button class="who ${stale ? 'stale' : ''}" data-act="status" data-id="${p.id}">${avOn(p.id)}<div><b>${esc(P(p.id).name)}${fresh ? ' 📍' : ''}</b><span>${esc(line)}</span></div></button>`;
     }).join('')}</div>`, `<button class="link" data-act="famMap">📍 Map</button>`);
 
     // today / tomorrow
@@ -1097,7 +1111,7 @@ const VIEWS = {
       const others = PEOPLE.filter(p => p.id !== S.me);
       return `<div class="card-h" style="margin:4px 4px 10px"><h2 style="font-size:20px">Chats</h2></div>` +
         `<section class="card" style="padding:6px 14px">${list.map(({ c, last }) => {
-          const n = unreadIn(c.id), icon = c.id === 'family' ? '<img src="icon.svg" class="av" alt="">' : c.dm ? av(c.members.find(m => m !== S.me) || S.me) : `<span class="avs">${c.members.filter(m => m !== S.me).slice(0,3).map(m => av(m,'sm')).join('')}</span>`;
+          const n = unreadIn(c.id), icon = c.id === 'family' ? '<img src="icon.svg" class="av" alt="">' : c.dm ? avOn(c.members.find(m => m !== S.me) || S.me) : `<span class="avs">${c.members.filter(m => m !== S.me).slice(0,3).map(m => av(m,'sm')).join('')}</span>`;
           return `<button class="chatrow" data-act="openChat" data-id="${c.id}">${icon}<span class="cr-main"><b>${esc(chatName(c))}${c.id === 'family' ? '' : ' 🔒'}</b>
             <span class="muted small">${last ? esc((last.by === S.me ? 'You' : P(last.by).name) + ': ' + last.text).slice(0, 60) : c.id === 'family' ? 'Everyone' : 'Only ' + esc(c.members.map(m => m === S.me ? 'you' : P(m).name).join(', '))}</span></span>
             <span class="cr-r">${last ? `<span class="small muted">${ymd(new Date(last.createdAt)) === today() ? clock(last.createdAt) : niceDate(ymd(new Date(last.createdAt)))}</span>` : ''}${n ? `<span class="badge" style="position:static">${n}</span>` : ''}</span></button>`;
@@ -1108,7 +1122,9 @@ const VIEWS = {
     }
     const c = getChat(S.chatId), msgs = msgsIn(S.chatId);
     let html = `<div class="chat-h"><button class="cal-nav" data-act="closeChat" aria-label="Back to chats">‹</button>
-      <div style="flex:1;min-width:0"><b>${esc(chatName(c))}</b><div class="small muted">${c.id === 'family' ? 'Everyone' : '🔒 Only ' + esc(c.members.map(m => m === S.me ? 'you' : P(m).name).join(', '))}</div></div>
+      <div style="flex:1;min-width:0"><b>${esc(chatName(c))}</b><div class="small muted">${(() => { const ms = (c.id === 'family' ? PEOPLE.map(p => p.id) : c.members).filter(m => m !== S.me);
+        if (c.dm) return '🔒 Private · ' + (seenText(ms[0]) || 'not on yet');
+        const on = ms.filter(isOnline); return (c.id === 'family' ? 'Everyone' : '🔒 Only ' + esc(c.members.map(m => m === S.me ? 'you' : P(m).name).join(', '))) + (on.length ? ' · 🟢 ' + esc(on.map(m => P(m).name).join(', ')) + ' online' : ''); })()}</div></div>
       ${c.dm || c.id === 'family' ? '' : `<button class="cal-nav" data-act="groupSettings" aria-label="Group settings">⋯</button>`}</div>`;
     if (!msgs.length) return html + empty('No messages yet. Say hello 👋');
     let lastDay = '', lastBy = '', lastTs = 0;
@@ -1422,7 +1438,8 @@ function sheetStatus(id){
     openSheet(P(id).name, `<div style="display:flex;gap:14px;align-items:center">${av(id,'lg')}<div>
       <b style="font-size:18px">${so ? esc(statusLine({ ...st, back: '' })) : 'No status set'}</b>
       ${st?.back ? `<div>Back about ${time12(st.back)}</div>` : ''}
-      ${st?.updated ? `<div class="muted small">Updated ${ago(st.updated)}</div>` : ''}</div></div>
+      ${st?.updated ? `<div class="muted small">Updated ${ago(st.updated)}</div>` : ''}
+      ${seenText(id) ? `<div class="small" style="margin-top:4px">${seenText(id)}</div>` : ''}</div></div>
       ${st?.loc ? `<button class="btn" style="width:100%;margin-top:12px" data-act="famMap">📍 On the map · shared ${ago(st.loc.at)}</button>` : ''}
       ${canSetJobs() && id !== S.me ? `<div class="sheet-acts"><button class="btn" data-act="askPerson" data-id="${id}">Give ${esc(P(id).name)} a job</button></div>` : ''}`);
     return;
@@ -1966,7 +1983,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v4.1</p>`);
+    <p class="muted small">Doughty HQ v4.2</p>`);
 }
 
 function sheetChangePin(){
@@ -2516,7 +2533,7 @@ const ACT = {
     const j = await r.json().catch(() => ({}));
     toast(r.ok ? (j.sent ? 'Sent! Close the app and it should pop up' : 'Sent, but no phone of yours is signed up yet') : 'Alert server said ' + r.status);
   }),
-  signOut: guard(async () => { if (!await ask('Sign out of Doughty HQ?')) return; closeSheet(); await pushOff(); await S.store.signOut(); }),
+  signOut: guard(async () => { if (!await ask('Sign out of Doughty HQ?')) return; closeSheet(); heartbeat(true); clearInterval(beatT); await pushOff(); await S.store.signOut(); }),
 };
 
 /* ---------- one listener for every button ---------- */
@@ -2556,7 +2573,7 @@ applyTheme();
     if (user === S.me && (user || app.innerHTML)) return;
     S.me = user;
     closeSheet();
-    if (user) { startWatching(); pushSetup(false).then(() => scheduleRender()); if (ls.get('dhq-loc-auto-' + user)) setTimeout(() => shareHere(true), 3000);
+    if (user) { startWatching(); setTimeout(startBeat, 500); pushSetup(false).then(() => scheduleRender()); if (ls.get('dhq-loc-auto-' + user)) setTimeout(() => shareHere(true), 3000);
       const g = decodeURIComponent((location.hash.match(/go=([^&]+)/) || [])[1] || ''); if (g) { history.replaceState(null, '', location.pathname); setTimeout(() => ACT.waitGo(g), 600); } if (S.store.migrate && !ls.get('dhq-mig1')) S.store.migrate().then(() => ls.set('dhq-mig1', true)); } else { stopWatching(); S.login = null; S.chatId = null; }
     render();
   });
