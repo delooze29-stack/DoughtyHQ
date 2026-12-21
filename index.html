@@ -57,7 +57,7 @@ main.chatpad{padding-bottom:calc(150px + var(--safe-b))}
 .popt.on{border-color:var(--accent)}.popt.win{border-color:#1f9a6a}
 .pbar{position:absolute;left:0;top:0;bottom:0;background:var(--accent);opacity:.18;transition:width .3s}
 .ptxt{position:relative;flex:1;font-weight:600}.pwho{position:relative;display:flex;align-items:center;gap:6px}
-.poll.closed{opacity:.8}
+.poll.closed .popt{opacity:.8}
 .act-row{width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit;display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line, #eee)}.act-row:last-child{border-bottom:0}
 .wkday{padding:6px 0;border-bottom:1px solid var(--line, #eee)}.wkday:last-child{border-bottom:0}
 .wkday.today>.wkd{color:var(--accent)}
@@ -142,7 +142,8 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .s10 button.lit{background:#ffe9a8;border-color:#e8c15a;color:#5a4500}.s10 button.on{background:#f0a92e;border-color:#f0a92e;color:#fff}
 .turn{display:flex!important;align-items:center;gap:8px;margin:6px 0 4px;font-size:15px;color:var(--ink)}.turn span,.turn b{display:inline!important}.turn .muted{font-size:13px}.bin-ico{flex:none;vertical-align:middle}.turn .muted .bin-ico{vertical-align:-4px}
 .pbanner{margin:0 0 10px;padding:12px;border-radius:12px;font-size:16px;background:var(--soft)}
-.pbanner.win{background:linear-gradient(135deg,#f6d365,#f0a92e);color:#3d2a00}.pbanner.draw{background:#e8e1ff;color:#2d1f63}
+.pbanner.win{background:linear-gradient(135deg,#f6d365,#f0a92e);color:#3d2a00}.pbanner.draw{background:linear-gradient(135deg,#6a55e0,#4b37c2);color:#fff}
+.pbanner.draw .btn{background:#fff;color:#3b2a9a;border:0;font-weight:700}
 .pbanner .small{opacity:.85;margin-top:2px}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
@@ -2199,7 +2200,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v5.3</p>`);
+    <p class="muted small">Doughty HQ v5.4</p>`);
 }
 
 function sheetChangePin(){
