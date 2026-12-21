@@ -1066,6 +1066,7 @@ function rsvpBlock(e){
   const r = e.rsvp || {};
   return `<div class="field"><label>Can you come?</label><div class="chips">${RSVP.map(([k, i, t]) => `<button type="button" class="chip ${r[S.me] === k ? 'on' : ''}" data-act="rsvp" data-id="${e.id}|${k}">${i} ${t}</button>`).join('')}</div>
     ${Object.keys(r).length ? `<div class="small" style="margin-top:8px">${RSVP.map(([k, i]) => { const w = Object.keys(r).filter(x => r[x] === k); return w.length ? `${i} ${esc(w.map(x => x === S.me ? 'You' : P(x).name).join(', '))}` : ''; }).filter(Boolean).join(' &nbsp; ')}</div>` : ''}</div>
+    ${elfSeason() && canSetJobs() ? `<div class="field"><label>🧝 Elves' replies (only Mum and Dad see these buttons)</label><div class="chips">${ELVES.map(x => `<button type="button" class="chip ${r[x.id] === 'yes' ? 'on' : ''}" data-act="elfRsvp" data-id="${e.id}|${x.id}">${x.emoji} ${x.name} ${r[x.id] === 'yes' ? 'is coming ✓' : 'wants to come'}</button>`).join('')}</div></div>` : ''}
     ${commentStrip('events', e).replace('class="cmt"', 'class="cmt" style="margin:0 0 14px;max-width:100%"')}`;
 }
 function evRow(e, ds){
@@ -1599,7 +1600,7 @@ function sheetEvent(id, preset){
   const v = e || { title:'', type:'general', date:S.calDay, allDay:false, start:'', end:'', who:[S.me], repeat:'none', notes:'', ...(preset || {}) };
   openSheet(e ? 'Edit event' : 'New event', `
     ${e && !String(e.id).startsWith('car:') ? (remsFor('events', e.id).map(r => remRow(r, e.date)).join('') || `<button class="remadd" style="margin-bottom:12px" data-act="remAdd" data-id="events|${e.id}">⏰ Add a reminder</button>`) : ''}
-    ${e && !String(e.id).startsWith('car:') ? (wantsRsvp(e) ? rsvpBlock(e) : commentStrip('events', e).replace('class="cmt"', 'class="cmt" style="margin:0 0 14px;max-width:100%"')) : ''}
+    ${e && !String(e.id).startsWith('car:') ? (wantsRsvp(e) || (elfSeason() && canSetJobs()) ? rsvpBlock(e) : commentStrip('events', e).replace('class="cmt"', 'class="cmt" style="margin:0 0 14px;max-width:100%"')) : ''}
     <div class="field"><label>What</label><input name="title" value="${esc(v.title)}" placeholder="e.g. Dentist, Jess's parents' evening"></div>
     <div class="two">
       <div class="field"><label>Type</label><select name="type">${EVENT_TYPES.map(t => `<option value="${t[0]}" ${v.type === t[0] ? 'selected' : ''}>${t[1]} ${t[2]}</option>`).join('')}</select></div>
@@ -2333,7 +2334,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v5.7</p>`);
+    <p class="muted small">Doughty HQ v5.8</p>`);
 }
 
 function sheetChangePin(){
@@ -2642,6 +2643,13 @@ const ACT = {
     toast('Deleted');
   }),
   delReqNo: guard(async id => { closeSheet(); await S.store.update('delreqs', id, { status: 'kept', doneBy: S.me, doneAt: now() }); }),
+  elfRsvp: guard(async id => {
+    const [eid, elf] = id.split('|'), e = S.data.events.find(x => x.id === eid); if (!e) return;
+    const r = { ...(e.rsvp || {}) }; const off = r[elf] === 'yes'; if (off) delete r[elf]; else r[elf] = 'yes';
+    await S.store.update('events', eid, { rsvp: r });
+    if (!off) { if (e.by && e.by !== S.me) queuePush('rsvp', { by: elf, v: 'yes', owner: e.by, on: e.title, date: e.date }); toast(`${P(elf).emoji} ${P(elf).name} is coming!`); }
+    setTimeout(() => sheetEvent(eid), 150);
+  }),
   rsvp: guard(async (id, el) => {
     const [eid, v] = id.split('|'), e = S.data.events.find(x => x.id === eid); if (!e) return;
     const r = { ...(e.rsvp || {}) }; const off = r[S.me] === v; if (off) delete r[S.me]; else r[S.me] = v;
