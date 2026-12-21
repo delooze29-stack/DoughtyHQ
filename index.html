@@ -106,6 +106,7 @@ html[data-theme="xmas"] #snow{display:block}
 .map-pin .av{border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .cmt{display:flex;gap:6px;align-items:flex-start;width:100%;text-align:left;margin:2px 0 8px 44px;padding:6px 10px;border-radius:10px;background:var(--soft);color:inherit;font-size:13px;border:0;max-width:calc(100% - 44px)}
 .item .cmt{margin-left:0;max-width:100%;margin-top:8px}
+html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[data-act="delInfo"],[data-act="delLesson"],[data-act="delMeal"],[data-act="delMyBirthday"],[data-act="delNotice"],[data-act="delTimetable"],[data-act="hwDelete"],[data-act="reqDelete"]){display:none!important}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -789,6 +790,7 @@ const TABS = [['home','Home'],['calendar','Calendar'],['school','School'],['list
 function render(){
   if (!S.me) { $('#shell')?.remove(); renderLogin(); return; }
   if (!$('#shell')) { buildShell(); applyTheme(); }
+  document.documentElement.classList.toggle('kid', !canSetJobs());
 
   // keep anything half-typed in the page while live data refreshes it
   const keep = {}; $$('#main [data-keep]').forEach(el => keep[el.dataset.keep] = el.value);
@@ -1936,7 +1938,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v3.9</p>`);
+    <p class="muted small">Doughty HQ v4.0</p>`);
 }
 
 function sheetChangePin(){
