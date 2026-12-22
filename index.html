@@ -2422,7 +2422,7 @@ function sheetSettings(){
       <button data-act="changePin"><span class="ic">🔑</span>Change my PIN</button>
       <button data-act="myLook"><span class="ic">🎨</span>My colour & badge</button>
       <button data-act="alexaHelp"><span class="ic">🔊</span>What Alexa can do</button>
-      ${canSetJobs() ? (() => { const u = photoUsage(); return `<button data-act="togglePhotos"><span class="ic">📷</span>Photos in chat: <b>${photosOn() ? 'on' : 'off'}</b> · ${u.count} kept, ${u.mb}MB (${u.pct}% of the photo space)${ls.get('dhq-limit-hit') === today() ? ' · ⚠️ limit hit today' : ''}</button>`; })() : ''}
+      ${S.me === 'mathew' ? `<button data-act="photoAdmin"><span class="ic">📷</span>Photos in chat <span class="pill" style="margin-left:auto;padding:2px 10px;border-radius:20px;font-weight:700;color:#fff;background:${photosOn() ? '#2e7d32' : '#b3261e'}">${photosOn() ? 'ON' : 'OFF'}</span></button>` : ''}
       <button data-act="theme"><span class="ic">🎄</span>Theme</button>
       <button data-act="whatsNew"><span class="ic">🕒</span>What's new (who added what)</button>
       ${perm === 'granted' || perm === 'default' ? `<button data-act="notifyPrefs"><span class="ic">🔔</span>What to alert me about</button>` : ''}
@@ -2434,7 +2434,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v6.2</p>`);
+    <p class="muted small">Doughty HQ v6.3</p>`);
 }
 
 function sheetChangePin(){
@@ -3025,6 +3025,19 @@ const ACT = {
   openChat(id){ S.chatId = id; render(); },
   viewPhoto(id){ showPhoto(id); },
   alexaHelp(){ sheetAlexaHelp(); },
+  photoAdmin(){
+    const u = photoUsage(), on = photosOn(), hit = ls.get('dhq-limit-hit') === today();
+    const col = u.pct >= 80 ? '#b3261e' : u.pct >= 50 ? '#e08a00' : '#2e7d32';
+    openSheet('📷 Photos in chat', `
+      <div style="text-align:center;padding:10px;border-radius:12px;color:#fff;font-weight:800;font-size:18px;background:${on ? '#2e7d32' : '#b3261e'}">Photos are ${on ? 'ON for everyone' : 'OFF for everyone'}</div>
+      <p class="small muted">Only you can see this and switch it. It changes it for the whole family.</p>
+      <b>Photo space used</b>
+      <div style="height:14px;border-radius:7px;background:var(--line);margin:6px 0;overflow:hidden"><div style="height:100%;width:${Math.min(100, Math.max(2, u.pct))}%;background:${col}"></div></div>
+      <div class="small">${u.pct}% · ${u.mb}MB · ${u.count} photo${u.count === 1 ? '' : 's'} kept (each is kept for ${PHOTO_DAYS} days)</div>
+      <div class="small muted" style="margin-top:4px">Daily limit: Jessica ${PHOTO_CAP('jessica')}, everyone else ${PHOTO_CAP('mathew')}</div>
+      ${hit ? '<p style="color:#b3261e;font-weight:700">⚠️ The free daily limit was hit today. It resets tomorrow; nothing is charged.</p>' : ''}
+      <div class="sheet-acts" style="margin-top:14px"><button class="btn${on ? '' : ' primary'}" data-act="togglePhotos">${on ? 'Turn photos OFF' : 'Turn photos ON'}</button></div>`);
+  },
   chatPhoto(){
     if (!photosOn()) { toast('Photos are switched off at the moment'); return; }
     const left = PHOTO_CAP(S.me) - myPhotosToday();
@@ -3034,7 +3047,7 @@ const ACT = {
       <button class="btn" style="width:100%" data-act="photoPick" data-id="chatPhotoIn">🖼️ Choose from gallery</button>`);
   },
   photoPick(id){ closeSheet(); const inp = $('#' + id); inp.value = ''; inp.click(); },
-  togglePhotos: guard(async () => { await S.store.put('config', 'app', { ...(S.data.config.find(x => x.id === 'app') || {}), photos: !photosOn() }); toast(photosOn() ? 'Photos switched off' : 'Photos switched on'); closeSheet(); }),
+  togglePhotos: guard(async () => { if (S.me !== 'mathew') return; const next = !photosOn(); await S.store.put('config', 'app', { ...(S.data.config.find(x => x.id === 'app') || {}), photos: next }); toast(next ? '📷 Photos switched ON for everyone' : '📷 Photos switched OFF for everyone'); closeSheet(); }),
   sendAs(){ const order = ['', 'elfie', 'snowflake'], i = (order.indexOf(S.sendAs || '') + 1) % order.length; S.sendAs = order[i]; updateSendAs();
     toast(S.sendAs ? `Now sending as ${P(S.sendAs).name} ${P(S.sendAs).emoji}` : 'Sending as you again'); },
   closeChat(){ S.chatId = null; render(); scrollTo(0,0); },
