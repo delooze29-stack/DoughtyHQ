@@ -442,7 +442,7 @@ const EVENT_TYPES = [
   ['general','📅','General'],['birthday','🎂','Birthday'],['appointment','🏥','Appointment'],['school','🏫','School'],
   ['work','💼','Work'],['bins','🗑️','Bins'],['holiday','✈️','Holiday'],['sport','⚽','Sport / club'],['party','🎉','Party / night out'],['car','🚗','Car'],
 ];
-const evIcon = t => (EVENT_TYPES.find(e => e[0]===t) || EVENT_TYPES[0])[1];
+const evIcon = t => t === 'elf' ? '' : (EVENT_TYPES.find(e => e[0]===t) || EVENT_TYPES[0])[1];
 const STATUSES = [
   ['home','🏠','Home'],['out','🚶','Out'],['work','💼','At work'],['school','🏫','At school'],
   ['omw','🚗','On my way home'],['friends','👋',"At a mate's"],['away','✈️','Away'],['bed','😴','Gone to bed'],['other','📍','Other…'],
@@ -753,7 +753,9 @@ function occursOn(ev, ds){
 }
 const carEvents = () => S.data.cars.flatMap(c => CAR_DATES.filter(([k]) => c[k]).map(([k, label]) => ({
   id: `car:${c.id}`, title: `${c.name || 'Car'} ${k === 'insurance' ? 'insurance renewal' : label + ' due'}`, date: c[k], allDay: true, type: 'car', who: PEOPLE.map(p => p.id), repeat: 'none' })));
-const eventsOn = ds => [...S.data.events, ...carEvents()].filter(e => occursOn(e, ds))
+// the elves pop their own going-home entry into the calendar
+const elfEvents = () => (elfSeason() || elfDay() === '12-24') ? [{ id: 'elf:home', title: '🛷 Elfie & Snowflake fly home with Santa!', date: new Date().getFullYear() + '-12-24', start: '23:30', allDay: false, type: 'elf', who: PEOPLE.map(p => p.id), repeat: 'none', notes: "Added by Elfie 🧝 Don't be sad, we'll be back next year!", elfBy: 'elfie' }] : [];
+const eventsOn = ds => [...S.data.events, ...carEvents(), ...elfEvents()].filter(e => occursOn(e, ds))
   .sort((a,b) => (a.allDay ? '' : a.start || '99').localeCompare(b.allDay ? '' : b.start || '99'));
 const evColour = e => (!e.who || !e.who.length || e.who.length === PEOPLE.length) ? 'var(--accent)' : P(e.who[0]).color;
 
@@ -2585,7 +2587,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v6.5</p>`);
+    <p class="muted small">Doughty HQ v6.6</p>`);
 }
 
 function sheetChangePin(){
@@ -2678,7 +2680,7 @@ const ACT = {
   calMove(n){ const d = parse(S.calMonth); d.setMonth(d.getMonth() + Number(n)); S.calMonth = ymd(d); const t = today(); S.calDay = S.calMonth.slice(0,7) === t.slice(0,7) ? t : S.calMonth; render(); },
   calToday(){ S.calDay = today(); S.calMonth = today().slice(0,7) + '-01'; render(); },
   addBirthday(){ sheetEvent(null, { type: 'birthday', allDay: true, repeat: 'yearly', who: PEOPLE.map(p => p.id), title: '' }); $('[name="title"]', sheetRoot())?.setAttribute('placeholder', "e.g. Natalie's birthday, Nan's birthday"); },
-  editEvent: id => id.startsWith('car:') ? sheetCar(id.slice(4)) : sheetEvent(id),
+  editEvent: id => id === 'elf:home' ? openSheet('🛷 Flying home! 🧝', `<p style="font-size:18px">On Christmas Eve at half past eleven, we're hopping on Santa's sleigh and flying back to the North Pole! 🎅</p><p>Thank you for having us, Doughty HQ. You've all been on the <b>nice list</b> (even Daddy, mostly 😉).</p><p>Leave a carrot out for the reindeer! 🥕</p><p style="text-align:right;font-weight:700">Love, Elfie 🧝 & Snowflake ❄️</p><p class="small muted">Added by Elfie</p>`) : id.startsWith('car:') ? sheetCar(id.slice(4)) : sheetEvent(id),
   saveEvent: guard(async id => {
     const r = sheetRoot(), title = val(r, 'title');
     if (!title) { toast('Give it a name'); return; }
