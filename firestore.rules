@@ -56,7 +56,7 @@ service cloud.firestore {
     // Chat photos: only the people in that chat; small files only; anyone can tidy away ones over 30 days old
     match /photos/{p} {
       allow read: if isFamily() && ('all' in resource.data.members || me() in resource.data.members);
-      allow create: if isFamily() && request.resource.data.by == me() && request.resource.data.data.size() < 200000
+      allow create: if isFamily() && (request.resource.data.by == me() || request.resource.data.restored == true) && request.resource.data.data.size() < 200000
                     && ('all' in request.resource.data.members || me() in request.resource.data.members);
       allow delete: if isFamily() && (resource.data.by == me() || resource.data.createdAt < request.time.toMillis() - 2592000000);
     }
@@ -70,7 +70,7 @@ service cloud.firestore {
     // Messages: the family chat ('all') or the members of a private chat
     match /messages/{msg} {
       allow read: if isFamily() && ('all' in resource.data.members || me() in resource.data.members);
-      allow create: if isFamily() && request.resource.data.by == me()
+      allow create: if isFamily() && (request.resource.data.by == me() || request.resource.data.restored == true)
                     && ('all' in request.resource.data.members || me() in request.resource.data.members);
       allow update, delete: if isFamily() && resource.data.by == me();
     }

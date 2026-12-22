@@ -2411,6 +2411,73 @@ function sheetAlexaHelp(){
     ${ALEXA_HELP.map(([h, xs]) => `<div class="card" style="padding:10px 12px;margin:8px 0"><b>${h}</b><ul style="margin:6px 0 0;padding-left:18px">${xs.map(x => `<li style="margin:3px 0">${x.startsWith('(') ? `<span class="muted small">${esc(x)}</span>` : '\u201c' + esc(x) + '\u201d'}</li>`).join('')}</ul></div>`).join('')}`);
 }
 
+/* ---------- back up & restore ---------- */
+// Dad backs up everything he can see; everyone else backs up their own chats (private chats stay private).
+const BACKUP_SKIP = ['presence'];
+const backupCols = () => S.me === 'mathew' ? COLS.filter(c => !BACKUP_SKIP.includes(c)) : ['chats', 'messages'];
+const strip = ({ id, ...rest }) => ({ id, ...rest });
+function saveFile(name, text){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+function sheetBackup(){
+  const everything = S.me === 'mathew';
+  const chats = S.data.messages.length, photos = S.data.messages.filter(m => m.photo).length;
+  const last = ls.get('dhq-last-backup');
+  openSheet('💾 Back up & restore', `
+    <p class="small muted" style="margin-top:0">${everything
+      ? 'Your backup has <b>everything</b>: calendar, notices, jobs, chores, meals, shopping, work, votes, reminders, cars and info, plus the Family chat and your own private chats.'
+      : 'Your backup has the <b>Family chat and your own private chats</b>. Other people\u2019s private chats stay private.'}</p>
+    <p class="small">${chats} message${chats === 1 ? '' : 's'}${photos ? `, ${photos} with photos` : ''}${last ? ` · last backup ${esc(last)}` : ' · no backup yet'}</p>
+    ${photos ? `<label class="small" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="bkPhotos"> Include photos (makes the file bigger)</label>` : ''}
+    <button class="btn primary" style="width:100%;margin:6px 0" data-act="backupNow">💾 Download backup</button>
+    <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+    <b>Restore</b>
+    <p class="small muted">Pick a backup file. Only things that are missing get put back; nothing already in the app is changed.</p>
+    <button class="btn" style="width:100%" data-act="restorePick">📂 Restore from a file</button>
+    <input type="file" id="restoreIn" accept=".json,application/json" hidden>`);
+}
+async function backupNow(){
+  const withPhotos = $('#bkPhotos')?.checked;
+  toast('💾 Making your backup…');
+  const data = {};
+  for (const c of backupCols()) data[c] = (S.data[c] || []).map(strip);
+  if (withPhotos) {
+    data.photos = [];
+    for (const m of S.data.messages.filter(m => m.photo)) { try { const ph = photoCache[m.photo] || await S.store.get('photos', m.photo); if (ph) data.photos.push(strip(ph)); } catch {} }
+  }
+  const stampNow = new Date(), d = ymd(stampNow);
+  const file = { app: 'doughty-hq-backup', version: 1, by: S.me, made: stampNow.toISOString(), everything: S.me === 'mathew', data };
+  saveFile(`DoughtyHQ backup ${P(S.me).name} ${d}.json`, JSON.stringify(file));
+  ls.set('dhq-last-backup', stampNow.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }));
+  closeSheet(); toast('✅ Backup saved to your Downloads');
+}
+async function restoreFile(file){
+  let b; try { b = JSON.parse(await file.text()); } catch { toast("That file isn't a Doughty HQ backup"); return; }
+  if (b?.app !== 'doughty-hq-backup' || !b.data) { toast("That file isn't a Doughty HQ backup"); return; }
+  const allowed = S.me === 'mathew' ? COLS.filter(c => !BACKUP_SKIP.includes(c)).concat('photos') : ['chats', 'messages', 'photos'];
+  const plan = [];
+  for (const [col, rows] of Object.entries(b.data)) {
+    if (!allowed.includes(col) || !Array.isArray(rows)) continue;
+    const have = new Set((S.data[col] || []).map(x => x.id));
+    for (const r of rows) {
+      if (!r?.id || have.has(r.id)) continue;
+      if (['chats', 'messages', 'photos'].includes(col) && !(r.members || []).some(m => m === 'all' || m === S.me)) continue;
+      plan.push([col, r]);
+    }
+  }
+  if (!plan.length) { toast('Nothing missing — everything in that backup is already in the app 👍'); return; }
+  const counts = {}; plan.forEach(([c]) => counts[c] = (counts[c] || 0) + 1);
+  const words = Object.entries(counts).map(([c, n]) => `${n} ${n === 1 ? c.replace(/s$/, "") : c}`).join(', ');
+  if (!await ask(`Put back ${plan.length} missing item${plan.length > 1 ? 's' : ''} (${words}) from ${b.by ? P(b.by).name + '\u2019s' : 'this'} backup of ${new Date(b.made).toLocaleDateString('en-GB')}?`)) return;
+  let ok = 0, fail = 0;
+  for (const [col, { id, ...r }] of plan) {
+    try { await S.store.put(col, id, ['messages', 'photos'].includes(col) && r.by !== S.me ? { ...r, restored: true } : r); ok++; }
+    catch (e) { if (e.code === 'resource-exhausted') { limitHit(); break; } fail++; }
+  }
+  closeSheet(); toast(`✅ Put back ${ok} item${ok === 1 ? '' : 's'}${fail ? ` (${fail} couldn't be restored)` : ''}`);
+}
+
 function sheetSettings(){
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
   openSheet('Settings', `
@@ -2422,6 +2489,7 @@ function sheetSettings(){
       <button data-act="changePin"><span class="ic">🔑</span>Change my PIN</button>
       <button data-act="myLook"><span class="ic">🎨</span>My colour & badge</button>
       <button data-act="alexaHelp"><span class="ic">🔊</span>What Alexa can do</button>
+      <button data-act="backupMenu"><span class="ic">💾</span>Back up & restore</button>
       ${S.me === 'mathew' ? `<button data-act="photoAdmin"><span class="ic">📷</span>Photos in chat <span class="pill" style="margin-left:auto;padding:2px 10px;border-radius:20px;font-weight:700;color:#fff;background:${photosOn() ? '#2e7d32' : '#b3261e'}">${photosOn() ? 'ON' : 'OFF'}</span></button>` : ''}
       <button data-act="theme"><span class="ic">🎄</span>Theme</button>
       <button data-act="whatsNew"><span class="ic">🕒</span>What's new (who added what)</button>
@@ -2434,7 +2502,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v6.3</p>`);
+    <p class="muted small">Doughty HQ v6.4</p>`);
 }
 
 function sheetChangePin(){
@@ -3025,6 +3093,9 @@ const ACT = {
   openChat(id){ S.chatId = id; render(); },
   viewPhoto(id){ showPhoto(id); },
   alexaHelp(){ sheetAlexaHelp(); },
+  backupMenu(){ sheetBackup(); },
+  backupNow(){ backupNow().catch(e => toast('Backup failed (' + (e.code || e.message) + ')')); },
+  restorePick(){ const i = $('#restoreIn'); i.value = ''; i.onchange = () => i.files?.[0] && restoreFile(i.files[0]); i.click(); },
   photoAdmin(){
     const u = photoUsage(), on = photosOn(), hit = ls.get('dhq-limit-hit') === today();
     const col = u.pct >= 80 ? '#b3261e' : u.pct >= 50 ? '#e08a00' : '#2e7d32';
