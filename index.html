@@ -163,6 +163,8 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .photo-chip{display:grid;place-items:center;width:200px;max-width:100%;max-height:260px;min-height:110px;border:0;border-radius:12px;margin:2px 0 4px;background:#888 center/cover;color:#fff;font:inherit;font-weight:700;overflow:hidden}
 .photo-chip span{background:rgba(0,0,0,.45);padding:6px 12px;border-radius:20px;backdrop-filter:blur(2px)}
 #limitBanner{position:fixed;left:10px;right:10px;top:calc(70px + env(safe-area-inset-top));z-index:90;padding:12px 14px;border-radius:12px;background:#b3261e;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.3);font-size:14px}
+@keyframes burstfall{0%{transform:translateY(-10vh) rotate(0);opacity:1}100%{transform:translateY(90vh) rotate(360deg);opacity:0}}
+.burst{position:fixed;top:0;z-index:200;font-size:26px;pointer-events:none;animation:burstfall 2s ease-in forwards}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -881,6 +883,7 @@ function waitingForMe(){
   }
   for (const r of S.data.reminders) if (remDue(r) && !r.doneLog?.[t] && (!r.who?.length || r.who.includes(me)))
     out.push({ icon: '⏰', text: `<b>${esc(r.text)}</b>`, sub: 'Reminder for ' + time12(r.time) + ' · not done yet', go: 'reminders|' });
+  if (elfSeason() && elfHunter() && !quizDone() && new Date().getHours() >= 10) out.push({ icon: '🎄', text: `<b>The elves have made you a Christmas quiz!</b>`, sub: 'Tap to play', go: 'elfquiz|' });
   if (elfSeason() && elfHunter() && !riddleSeen() && new Date().getHours() >= 15) out.push({ icon: '🧩', text: `<b>${riddleFrom().name} ${riddleFrom().emoji} sent you a Christmas riddle!</b>`, sub: 'Tap to read it', go: 'riddle|' });
   if (canSetJobs()) for (const r of S.data.delreqs.filter(x => x.status === 'open'))
     out.push({ icon: '🗑️', text: `${esc(P(r.by).name)} asks to delete ${esc(COL_NAME[r.col] || 'something')}: <b>${esc(r.label || '')}</b>`, sub: stamp(r.createdAt) + ' · tap to decide', go: 'delreq|' + r.id });
@@ -1160,14 +1163,15 @@ const VIEWS = {
     if (elfSeason()) {
       const found = ELVES.filter(e => elfFound(e.id)).length, d = elfDay(), hunter = elfHunter();
       const mischief = { '12-21': "🧝 Elfie and Snowflake have moved into Doughty HQ! They're on the shelf in Where's everyone.",
-        '12-22': "❄️ Snowflake has made it snow all over the app. Every theme, all day!",
+        '12-22': "❄️ The elves have made it SNOW! Snowflake sprinkled it over every theme in the app, all day long!",
         '12-23': "🙃 Elfie has turned the greeting upside down. Cheeky elf!",
         '12-24': "🎅 Last day! The elves fly home with Santa tonight." }[d] || '🧝 The elves are up to mischief somewhere in the app…';
       html += `<section class="card elfcard"><div class="card-h"><h2>🧝 Elf watch</h2><span class="muted small">${d === '12-24' ? 'leaving tonight!' : ''}</span></div>
         <p style="margin:4px 0 8px">${mischief}</p>
         ${hunter ? `<p class="small muted" style="margin:0 0 8px">Elfie and Snowflake hide somewhere different every day: on any tab, inside the lists, even in Settings! ${found === 2 ? '<b>You found both today! 🎉</b>' : `Found today: <b>${found} of 2</b> 👀`}</p>
-          <button class="btn" style="background:#fff;color:#0f5b32;border:0;font-weight:700" data-act="riddle">🧩 Today's riddle from ${riddleFrom().name}</button>`
-        : `<p class="small muted" style="margin:0">Jessica has found <b>${found} of 2</b> today.${found < 2 ? ` Where they are: ${ELVES.filter(e => !elfFound(e.id)).map(e => `${e.name}, ${elfSpot(e.id).hint}`).join(' · ')} (shh 🤫)` : ' 🎉'}</p>`}</section>`;
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" style="background:#fff;color:#0f5b32;border:0;font-weight:700" data-act="riddle">🧩 Riddle from ${riddleFrom().name}</button>
+          <button class="btn" style="background:#fff;color:#b3261e;border:0;font-weight:700" data-act="elfQuiz">🎄 ${quizDone() ? `Quiz again (best ⭐${quizDone().best})` : 'Christmas quiz!'}</button></div>`
+        : `<p class="small muted" style="margin:0">${quizDone() ? `🎄 Quiz: best <b>${quizDone().best} of ${QUIZ_N}</b> (${quizDone().plays} go${quizDone().plays > 1 ? 'es' : ''}). ` : ''}Jessica has found <b>${found} of 2</b> today.${found < 2 ? ` Where they are: ${ELVES.filter(e => !elfFound(e.id)).map(e => `${e.name}, ${elfSpot(e.id).hint}`).join(' · ')} (shh 🤫)` : ' 🎉'}</p>`}</section>`;
     } else if (elfGone()) {
       html += `<section class="card elfcard"><div class="card-h"><h2>🧝 The elves have gone home</h2></div><p style="margin:4px 0 0">Elfie and Snowflake flew back to the North Pole with Santa on Christmas Eve. They said you were all on the <b>nice list</b> 🎅 See you next year!</p></section>`;
     }
@@ -2298,7 +2302,78 @@ const RIDDLES = [
   ['What do elves learn at school?', 'The elf-abet! 🔤'], ['Where does a snowman keep his money?', 'In a snow bank! 🏦'],
   ['Why did the Christmas tree go to the hairdresser?', 'It needed a trim! ✂️'], ['What goes "Oh oh oh"?', 'Santa walking backwards! 🎅'],
   ['How does a sheep say Merry Christmas?', 'Fleece Navidad! 🐑'], ['What did one snowman say to the other?', 'Can you smell carrots? 🥕'],
-  ['Why is Santa so good at karate?', 'He has a black belt! 🥋'], ["What do you call a reindeer with no eyes?", 'No idea! (no-eye deer) 🦌']];
+  ['Why is Santa so good at karate?', 'He has a black belt! 🥋'], ["What do you call a reindeer with no eyes?", 'No idea! (no-eye deer) 🦌'],
+  ["What do you call an elf who sings?", 'A wrapper! 🎤'], ['Why did Rudolph get a bad report card?', 'He went down in history! 📜'],
+  ['What do you get if you cross a snowman with a vampire?', 'Frostbite! 🧛'], ["What's Santa's favourite snack?", 'Crisp-mas crisps! 🥔'],
+  ['What did the stamp say to the Christmas card?', 'Stick with me and we\'ll go places! ✉️'], ['Why are Christmas trees bad at knitting?', 'They always drop their needles! 🧶'],
+  ['What do you call a cat on the beach at Christmas?', 'Sandy Claws! 🐱'], ["What's the most popular wine at Christmas?", "\"I don't like sprouts!\" (whine) 🥬"],
+  ['How do snowmen get around?', 'They ride an icicle! 🚲'], ['What do elves do after school?', 'Their gnome-work! 📚'],
+  ['What did Adam say the day before Christmas?', "It's Christmas, Eve! 🍎"], ['Why did the turkey join the band?', 'It had the drumsticks! 🥁'],
+  ['What falls at the North Pole but never gets hurt?', 'Snow! ❄️'], ['Who is never hungry at Christmas?', 'The turkey, it\'s always stuffed! 🦃'],
+  ['What do you call Santa when he stops moving?', 'Santa Pause! ⏸️'], ['What has a bottom at the top?', 'Your legs! (Snowflake laughed for an hour) 🦵'],
+  ['What can you catch but never throw?', 'A cold! Wrap up warm 🧣'], ['What gets wetter the more it dries?', 'A towel! 🛁'],
+  ["Why don't penguins fly?", "They can't afford plane tickets! 🐧"], ['What do reindeer hang on their Christmas trees?', 'Horn-aments! 🦌']];
+const QUIZ = [
+  ['How many reindeer pull Santa\'s sleigh (with Rudolph)?', ['9', '6', '12', '4'], 0],
+  ['What colour is Rudolph\'s nose?', ['Red', 'Blue', 'Gold', 'Pink'], 0],
+  ['Where does Santa live?', ['The North Pole', 'The South Pole', 'Lapland Airport', 'Manchester'], 0],
+  ['What do we leave out for Santa\'s reindeer?', ['Carrots', 'Chocolate', 'Pizza', 'Crisps'], 0],
+  ['What do you put on top of a Christmas tree?', ['A star or an angel', 'A sock', 'A football', 'A teapot'], 0],
+  ['What is a baby reindeer called?', ['A calf', 'A kitten', 'A cub', 'A puppy'], 0],
+  ['What goes "pop" at Christmas dinner and has a joke inside?', ['A cracker', 'A balloon', 'A sprout', 'A candle'], 0],
+  ['What are elves best at making?', ['Toys', 'Pizzas', 'Cars', 'Rain'], 0],
+  ['Which snowman comes to life in a famous film?', ['Olaf', 'Gary', 'Steve', 'Bob'], 0],
+  ['What do people hang over the fireplace for Santa to fill?', ['Stockings', 'Hats', 'Gloves', 'Scarves'], 0],
+  ['Which green plant do people kiss under?', ['Mistletoe', 'Cactus', 'Lettuce', 'Ivy'], 0],
+  ['What day is Boxing Day?', ['26th December', '24th December', '1st January', '31st December'], 0],
+  ['What does Santa say?', ['Ho ho ho!', 'Ha ha ha!', 'Hee hee hee!', 'Moo moo moo!'], 0],
+  ['What is the Grinch\'s colour?', ['Green', 'Purple', 'Orange', 'Blue'], 0],
+  ['How many days of Christmas are there in the song?', ['12', '7', '25', '3'], 0],
+  ['What is gingerbread usually shaped like?', ['A little man', 'A fish', 'A car', 'A shoe'], 0],
+  ['What do snowmen usually have for a nose?', ['A carrot', 'A banana', 'A button', 'A sock'], 0],
+  ['Which reindeer has the same name as a thunder sound?', ['Donner', 'Dasher', 'Cupid', 'Prancer'], 0],
+  ['What are candy canes shaped like?', ['A walking stick', 'A circle', 'A star', 'A square'], 0],
+  ['What do you call the night before Christmas Day?', ['Christmas Eve', 'Christmas Night', 'Snow Day', 'Elf Day'], 0],
+  ['What is Elfie\'s favourite food? (Look at the chat!)', ['Mince pies', 'Sprouts', 'Broccoli', 'Cabbage'], 0],
+  ['What does Snowflake love most?', ['Snow', 'Sunshine', 'Mud', 'Rain'], 0],
+  ['Which country did Santa\'s story start in, as St Nicholas?', ['Turkey', 'France', 'Brazil', 'Japan'], 0],
+  ['What does a Christmas pudding often have hidden inside?', ['A coin', 'A key', 'A marble', 'A sweet'], 0],
+  ['What do people sing door to door at Christmas?', ['Carols', 'Rap', 'Football songs', 'Lullabies'], 0],
+];
+const QUIZ_N = 5;
+function quizSet(round){ const idx = QUIZ.map((_, i) => i); let h = dayHash('quiz' + round);
+  for (let i = idx.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+  return idx.slice(0, QUIZ_N).map(i => { const [q, opts, c] = QUIZ[i]; let k = dayHash(q + round); const o = opts.map((t, n) => ({ t, ok: n === c }));
+    for (let a = o.length - 1; a > 0; a--) { k = (k * 1103515245 + 12345) >>> 0; const b = k % (a + 1); [o[a], o[b]] = [o[b], o[a]]; } return { q, o }; }); }
+const quizDone = () => elfLog().quiz;
+function burst(emojis = ['🎄', '⭐', '❄️', '🎁', '🧝']){
+  for (let i = 0; i < 18; i++) { const e = document.createElement('div'); e.className = 'burst'; e.textContent = emojis[i % emojis.length];
+    e.style.left = (10 + Math.random() * 80) + '%'; e.style.animationDelay = (Math.random() * .4) + 's'; document.body.appendChild(e); setTimeout(() => e.remove(), 2200); }
+}
+let QZ = null;
+function sheetQuiz(round = 0){
+  QZ = { round, set: quizSet(round), i: 0, score: 0 };
+  quizStep();
+}
+function quizStep(){
+  const e = ELVES[QZ.round % 2], qq = QZ.set[QZ.i];
+  if (!qq) return quizEnd();
+  openSheet(`🎄 ${e.name}'s Christmas quiz ${e.emoji}`, `<div class="small muted">Question ${QZ.i + 1} of ${QUIZ_N} · ⭐ ${QZ.score}</div>
+    <p style="font-size:20px;font-weight:800;margin:10px 0 14px">${esc(qq.q)}</p>
+    ${qq.o.map((o, n) => `<button class="btn quizopt" style="width:100%;margin:5px 0;text-align:left;font-size:17px" data-act="quizPick" data-id="${n}">${['🎁','🎄','⭐','🔔'][n]} ${esc(o.t)}</button>`).join('')}
+    <p id="quizSay" style="font-weight:700;text-align:center;min-height:24px"></p>`);
+}
+async function quizEnd(){
+  const e = ELVES[QZ.round % 2], sc = QZ.score;
+  const say = sc === QUIZ_N ? `PERFECT! ${sc} out of ${QUIZ_N}! Santa is putting you at the very top of the nice list! 🎅⭐` : sc >= 3 ? `${sc} out of ${QUIZ_N}! Brilliant, you're a proper Christmas expert! 🎄` : `${sc} out of ${QUIZ_N}! Not bad! Even Elfie only got 1 once 😂`;
+  if (sc >= 3) burst();
+  try { const log = { ...elfLog() }; const best = Math.max(sc, log.quiz?.best || 0); log.quiz = { score: sc, best, plays: (log.quiz?.plays || 0) + 1, at: now() }; await S.store.put('elfgame', today(), log); } catch {}
+  openSheet(`🎄 Quiz over! ${e.emoji}`, `<p style="font-size:22px;font-weight:800;text-align:center">${'⭐'.repeat(sc)}${'☆'.repeat(QUIZ_N - sc)}</p>
+    <p style="font-size:18px;text-align:center">${e.name} says: ${say}</p>
+    <button class="btn primary" style="width:100%;margin-top:8px" data-act="quizAgain">🔁 Play again with new questions</button>`);
+}
+
+function sheetElfQuizMenu(){ sheetQuiz((elfLog().quiz?.plays || 0)); }
 function dayHash(k){ let h = 7; for (const ch of today() + k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
 function elfSpot(id){
   const a = dayHash('elfie') % ELF_SPOTS.length; let b = dayHash('snow') % ELF_SPOTS.length;
@@ -2310,7 +2385,14 @@ const elfFound = id => !!elfLog()[id];
 const todaysRiddle = () => RIDDLES[dayHash('riddle') % RIDDLES.length];
 const riddleFrom = () => (dayHash('riddle') % 2 ? ELVES[0] : ELVES[1]);
 const riddleSeen = () => ls.get(`dhq-riddle-${S.me}-${today()}`, false);
+function elfMischiefToast(){
+  if (!elfSeason() || !S.me || ls.get('dhq-mischief-' + today())) return;
+  const m = { '12-22': '❄️ The elves have made it snow on every theme today!', '12-23': '🙃 Elfie has turned the greeting upside down!', '12-24': '🎅 Last day for Elfie and Snowflake! They fly home tonight.' }[elfDay()];
+  if (!m) return; ls.set('dhq-mischief-' + today(), true);
+  setTimeout(() => { toast(m); if (elfDay() === '12-22') burst(['❄️','❄️','⛄','🧝']); }, 1500);
+}
 function placeElves(){
+  elfMischiefToast();
   $$('.elf-peek').forEach(x => x.remove());
   if (!elfSeason() || !S.me || !elfHunter()) return;
   const sheetOpen = !!$('#sheet.open'), sheetTitle = $('#sheet.open .sheet-head h3')?.textContent || '';
@@ -2325,11 +2407,12 @@ function placeElves(){
     document.body.appendChild(b);
   }
 }
-function sheetRiddle(){
-  const [q, a] = todaysRiddle(), e = riddleFrom(); ls.set(`dhq-riddle-${S.me}-${today()}`, true);
+function sheetRiddle(n = 0){
+  const [q, a] = n ? RIDDLES[(dayHash('riddle') + n * 7) % RIDDLES.length] : todaysRiddle(), e = n ? ELVES[n % 2] : riddleFrom(); ls.set(`dhq-riddle-${S.me}-${today()}`, true); S.riddleN = n;
   openSheet(`🧩 A riddle from ${e.name} ${e.emoji}`, `<p style="font-size:20px;font-weight:700">${esc(q)}</p>
     <button class="btn" style="width:100%" data-act="riddleShow">Show the answer</button>
-    <p id="riddleA" hidden style="font-size:20px;text-align:center;margin-top:14px">${esc(a)}</p>`);
+    <p id="riddleA" hidden style="font-size:20px;text-align:center;margin-top:14px">${esc(a)}</p>
+    <button class="btn" style="width:100%;margin-top:8px" data-act="riddleMore">🧩 Another riddle please!</button>`);
   render();
 }
 // the elves' own (silly) shopping list, a couple more each day
@@ -2502,7 +2585,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v6.4</p>`);
+    <p class="muted small">Doughty HQ v6.5</p>`);
 }
 
 function sheetChangePin(){
@@ -2761,7 +2844,19 @@ const ACT = {
       <div class="sheet-acts"><button class="btn primary" data-act="closeSheet">${left.length ? 'Keep looking' : 'Yay!'}</button></div>`);
     queuePush('elffound', { by: S.me, elf: id, n: ELVES.length - left.length });
   }),
-  riddleShow(){ const a = $('#riddleA'); if (a) a.hidden = false; },
+  riddleShow(){ const a = $('#riddleA'); if (a && a.hidden) { a.hidden = false; burst(['😂','🎄','❄️']); } },
+  riddleMore(){ sheetRiddle((S.riddleN || 0) + 1); },
+  elfQuiz(){ sheetElfQuizMenu(); },
+  quizAgain(){ sheetQuiz((elfLog().quiz?.plays || 0)); },
+  quizPick(n){
+    if (QZ.locked) return; QZ.locked = true;
+    const qq = QZ.set[QZ.i], pick = qq.o[+n], btns = $$('.quizopt');
+    btns.forEach((b, k) => { if (qq.o[k].ok) { b.style.background = '#2e7d32'; b.style.color = '#fff'; } else if (k === +n) { b.style.background = '#b3261e'; b.style.color = '#fff'; } });
+    const yes = ['Yes! 🎉', 'Correct! ⭐', 'Spot on! 🎄', 'Elf-tastic! 🧝', 'Ho ho YES! 🎅'], no = ['Oops! ❄️', 'Not quite! 🎁', 'Nearly! 🦌'];
+    if (pick.ok) { QZ.score++; burst(['⭐','🎄','✨']); }
+    $('#quizSay').textContent = pick.ok ? yes[QZ.i % yes.length] : no[QZ.i % no.length];
+    setTimeout(() => { QZ.locked = false; QZ.i++; quizStep(); }, 1300);
+  },
   riddle(){ closeSheet(); sheetRiddle(); },
   elfTick(i){ const t = ls.get('dhq-elfshop-' + S.me, {}); t[i] = !t[i]; ls.set('dhq-elfshop-' + S.me, t); if (t[i]) toast(['Elfie says thanks! 🧝', 'Snowflake is very pleased ❄️'][i % 2]); render(); },
 
@@ -2864,6 +2959,7 @@ const ACT = {
     if (where === 'school') return ACT.tab('school');
     if (where === 'meal') return sheetMeal(x);
     if (where === 'riddle') return sheetRiddle();
+    if (where === 'elfquiz') return sheetElfQuizMenu();
     if (where === 'chorechk') { const [cid, d] = x.split('~'); return sheetChoreCheck(cid, d); }
     if (where === 'ev') { const e = S.data.events.find(z => z.id === x); if (e) { S.calDay = e.date; S.calMonth = e.date.slice(0, 7) + '-01'; ACT.tab('calendar'); return sheetEvent(x); } return ACT.tab('calendar'); }
     if (where === 'delreq') return sheetDelReq(x);
