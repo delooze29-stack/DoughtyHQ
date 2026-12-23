@@ -2459,6 +2459,7 @@ function placeElves(){
   const sheetOpen = !!$('#sheet.open'), sheetTitle = $('#sheet.open .sheet-head h3')?.textContent || '';
   for (const e of ELVES) {
     const sp = elfSpot(e.id); if (elfFound(e.id)) continue;
+    if (e.id === 'elfie' && elfDay() === '12-24' && new Date().getHours() < 9) continue;  // Elfie is 'missing' for the candy cane hunt
     if (sp.sheet ? !(sheetOpen && sheetTitle.includes(sp.sheet)) : (sheetOpen || S.tab !== sp.tab || (sp.list && S.listTab !== sp.list) || (sp.tab === 'chat' && S.chatId))) continue;
     const h = dayHash(e.id), b = document.createElement('button');
     b.className = 'elf-peek ' + sp.pos; b.dataset.act = 'elfFound'; b.dataset.id = e.id; b.setAttribute('aria-label', 'Something is hiding here');
@@ -2657,7 +2658,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v7.3</p>`);
+    <p class="muted small">Doughty HQ v7.4</p>`);
 }
 
 function sheetChangePin(){
