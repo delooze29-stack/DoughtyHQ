@@ -165,6 +165,21 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 #limitBanner{position:fixed;left:10px;right:10px;top:calc(70px + env(safe-area-inset-top));z-index:90;padding:12px 14px;border-radius:12px;background:#b3261e;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.3);font-size:14px}
 @keyframes burstfall{0%{transform:translateY(-10vh) rotate(0);opacity:1}100%{transform:translateY(90vh) rotate(360deg);opacity:0}}
 .burst{position:fixed;top:0;z-index:200;font-size:26px;pointer-events:none;animation:burstfall 2s ease-in forwards}
+#replyBar{position:absolute;left:0;right:0;bottom:100%;display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--card);border-top:1px solid var(--line)}
+#replyBar[hidden]{display:none}
+.bwrap{display:flex;flex-direction:column;max-width:76%;min-width:0}
+.msg.mine .bwrap{align-items:flex-end}
+.bwrap .bubble{max-width:100%}
+.rq{display:block;border-left:3px solid;padding:3px 8px;margin:2px 0 6px;border-radius:6px;background:rgba(127,127,127,.13);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.rq b{display:block;font-size:12px}
+.msg.mine .rq{background:rgba(255,255,255,.22);border-color:#fff!important}
+.msg.mine .rq b{color:#fff!important}
+.replybtn,.replycount{align-self:flex-start;margin:3px 4px 0;padding:3px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:13px;font-weight:700;color:var(--brand)}
+.msg.mine .replybtn,.msg.mine .replycount{align-self:flex-end}
+.replycount{border:0;background:none;padding:2px 6px;color:var(--muted)}
+.msg.sel .bubble{outline:2px solid var(--accent)}
+@keyframes msgflash{0%,60%{background:rgba(255,200,0,.35)}100%{background:transparent}}
+.msg.flash{animation:msgflash 1.6s ease;border-radius:14px}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -933,7 +948,45 @@ function elfChat(){
   return ELF_CHAT.map(([at, who, text], i) => ({ id: 'elfchat-' + i, text, by: '_elves', as: who, createdAt: new Date(at).getTime(), chat: 'family', members: ['all'], scripted: true }))
     .filter(m => m.createdAt <= t && t - m.createdAt < 14 * 864e5);
 }
-const msgsIn = id => S.data.messages.filter(m => chatOf(m) === id).concat(id === 'family' ? elfChat() : []).sort((a, b) => a.createdAt - b.createdAt);
+const ELF_ANS = [
+  [/nice list|naughty/i, { snowflake: ["{n}, I checked the list twice… you're on the NICE list! ⭐ (Elfie says only just 😜)", "Nice list! ✅ I wrote your name in my very best glitter pen, {n} ✨"],
+                           elfie: ["NICE list, {n}! I checked. Then I checked again. Then I ate a mince pie. Still nice! 🧝", "Santa showed me the list… {n} is on the NICE side! 🎅⭐"] }],
+  [/where|hid(e|ing)|find|found/i, { snowflake: ["We're not telling, {n}! 🤫 …but have a look in the Lists tab 👀", "Hiding is our favourite game! Keep looking, {n} ❄️"],
+                                     elfie: ["Somewhere SUPER sneaky, {n} 🤫 I'm not saying the Calendar… oops 😬", "You'll never find me, {n}! (Please find me, it's lonely in here) 🧝"] }],
+  [/santa|present|gift|bring|get me|sack/i, { snowflake: ["Santa's sack is TOP secret, {n} 🎅🎁 but I saw something with your name on it…", "Santa is very busy, {n}! I'll pass your message on tonight 📜"],
+                                              elfie: ["I peeked in Santa's sack and… I'M NOT ALLOWED TO SAY 🙊🎁", "Santa says be good and go to sleep early on Christmas Eve, {n}! 🎅"] }],
+  [/reindeer|rudolph|sleigh/i, { snowflake: ["Rudolph says hello, {n}! His nose is extra shiny this year 🦌🔴"], elfie: ["I fed the reindeer, {n}! Dasher burped 😂🦌"] }],
+  [/love|miss|thank|cute|best/i, { snowflake: ["Aww! We love you too, {n} 💚❄️"], elfie: ["You're the best, {n}! Big elf hug 🤗🧝"] }],
+  [/snow/i, { snowflake: ["Did you like the snow, {n}? I made every flake myself ❄️"], elfie: ["That snow was Snowflake! I just threw snowballs ⛄"] }],
+  [/mince|pie|biscuit|cookie|eat|food|choc/i, { snowflake: ["Elfie ate it. I saw him 👀🥧"], elfie: ["I promise I didn't eat it, {n}… 🥧😇 (I did)"] }],
+  [/sleep|bed|night|tired/i, { snowflake: ["Elves only sleep in the daytime, {n}! Night time is mischief time 🌙"], elfie: ["Sleep?! There's mischief to do, {n}! 🌙🧝"] }],
+  [/hello|hiya|^hi\b|hey|morning/i, { snowflake: ["Hello {n}! 👋 We're very busy getting ready for Christmas ❄️"], elfie: ["Hiya {n}! 👋 Don't tell anyone you saw me 🤫"] }],
+];
+const ELF_DEFAULT = { snowflake: ["Ooh good question, {n}! I'll ask Santa tonight 🎅❄️", "Hee hee, {n} said my name! ❄️"], elfie: ["Ooh, I'll find out from Santa tonight, {n} 🎅", "{n} is talking to me! Best day ever 🧝"] };
+const isElfName = t => /\b(elfie|snowflake|elves|elf)\b/i.test(t || '');
+function elfReplies(){
+  const out = [], yr = new Date().getFullYear(), human = S.data.messages.filter(m => chatOf(m) === 'family' && !m.as);
+  const elfPosts = S.data.messages.filter(m => chatOf(m) === 'family' && isElf(m.as));
+  for (const m of human) {
+    const d = new Date(m.createdAt), md = ymd(d).slice(5);
+    if (d.getFullYear() !== yr || md < '12-01' || md > '12-24') continue;
+    const toElf = isElf(m.replyTo?.who) ? m.replyTo.who : null;
+    if (!toElf && !isElfName(m.text)) continue;
+    const t = m.text || '', h = [...(m.id + t)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+    const elf = toElf || (/snowflake/i.test(t) && !/elfie/i.test(t) ? 'snowflake' : /elfie/i.test(t) && !/snowflake/i.test(t) ? 'elfie' : ['elfie', 'snowflake'][h % 2]);
+    let at;
+    if (d.getHours() < 5) at = m.createdAt + (15 + h % 30) * 60e3;
+    else if (md === '12-24') { if (d.getHours() >= 23) continue; at = new Date(d.getFullYear(), 11, 24, 23, h % 25).getTime(); }
+    else { const n = new Date(d); n.setDate(n.getDate() + 1); n.setHours(0, 30, 0, 0); at = n.getTime() + (h % 300) * 60e3; }
+    if (elfPosts.some(e => e.createdAt > m.createdAt && e.createdAt < at && (e.replyTo?.id === m.id || e.as === elf))) continue;  // Mum or Dad already answered as that elf
+    const set = (ELF_ANS.find(([re]) => re.test(t))?.[1] || ELF_DEFAULT)[elf];
+    out.push({ id: 'elfreply-' + m.id, tpl: set[h % set.length], to: m.by, by: '_elves', as: elf, createdAt: at, chat: 'family', members: ['all'], scripted: true,
+      replyTo: { id: m.id, who: m.by, text: t.slice(0, 80) } });
+  }
+  const now = Date.now();
+  return out.filter(r => r.createdAt <= now).map(r => ({ ...r, text: r.tpl.replace(/\{n\}/g, P(r.to).name) }));
+}
+const msgsIn = id => S.data.messages.filter(m => chatOf(m) === id).concat(id === 'family' ? [...elfChat(), ...elfReplies()] : []).sort((a, b) => a.createdAt - b.createdAt);
 const unreadIn = id => msgsIn(id).filter(m => m.by !== S.me && m.createdAt > lastRead(id)).length;
 const unreadChat = () => myChats().reduce((n, c) => n + unreadIn(c.id), 0);
 const dmId = other => 'dm_' + [S.me, other].sort().join('_');
@@ -997,6 +1050,7 @@ function buildShell(){
       <button id="sendAs" data-act="sendAs" aria-label="Send as" hidden>🙂</button>
       <button id="photoBtn" data-act="chatPhoto" aria-label="Send a photo">📷</button>
       <input type="file" id="chatPhotoIn" accept="image/*" hidden><input type="file" id="chatCamIn" accept="image/*" capture="environment" hidden>
+      <div id="replyBar" hidden></div>
       <textarea id="chatText" rows="1" placeholder="Message the family…" enterkeyhint="send"></textarea>
       <button data-act="send" aria-label="Send">➤</button>
     </div>
@@ -1338,8 +1392,9 @@ const VIEWS = {
       const day = ymd(new Date(m.createdAt));
       if (day !== lastDay) { html += `<div class="daysep">${niceDate(day)}</div>`; lastDay = day; lastBy = ''; }
       const w = whoOf(m), elfMsg = w !== m.by, mine = m.by === S.me && !elfMsg, cont = w === lastBy && m.createdAt - lastTs < 5*60e3;
-      html += `<div class="msg ${mine ? 'mine' : ''} ${cont ? 'cont' : ''} ${elfMsg ? 'elfmsg' : ''}">${av(w,'sm')}
-        <div class="bubble" ${mine ? `style="background:${P(w).color}"` : ''}>${!mine && !cont ? `<span class="who" style="color:${P(w).color}">${esc(P(w).name)}${elfMsg ? ' ' + P(w).emoji : ''}</span>` : ''}${m.photo ? `<button class="photo-chip" data-act="viewPhoto" data-id="${m.photo}" style="${m.w ? `aspect-ratio:${m.w}/${m.h};` : ''}${m.thumb ? `background-image:url(${m.thumb})` : ''}"><span>📷 Tap to view</span></button>` : ''}${esc(m.text)}<span class="t">${clock(m.createdAt)}${elfMsg && m.by === S.me ? ' · sent by you' : ''}${m.scripted && canSetJobs() ? ' · automatic' : ''}</span></div></div>`;
+      const rq = m.replyTo, nRep = msgs.filter(x => x.replyTo?.id === m.id).length;
+      html += `<div class="msg ${mine ? 'mine' : ''} ${cont && !rq ? 'cont' : ''} ${elfMsg ? 'elfmsg' : ''} ${S.msgSel === m.id ? 'sel' : ''}" id="m-${m.id}">${av(w,'sm')}
+        <div class="bwrap"><div class="bubble" data-act="msgTap" data-id="${m.id}" ${mine ? `style="background:${P(w).color}"` : ''}>${!mine && (!cont || rq) ? `<span class="who" style="color:${P(w).color}">${esc(P(w).name)}${elfMsg ? ' ' + P(w).emoji : ''}</span>` : ''}${rq ? `<span class="rq" data-act="jumpMsg" data-id="${rq.id}" style="border-color:${P(rq.who).color}"><b style="color:${P(rq.who).color}">${esc(P(rq.who).name)}</b>${esc(rq.text || '📷 Photo')}</span>` : ''}${m.photo ? `<button class="photo-chip" data-act="viewPhoto" data-id="${m.photo}" style="${m.w ? `aspect-ratio:${m.w}/${m.h};` : ''}${m.thumb ? `background-image:url(${m.thumb})` : ''}"><span>📷 Tap to view</span></button>` : ''}${esc(m.text)}<span class="t">${clock(m.createdAt)}${elfMsg && m.by === S.me ? ' · sent by you' : ''}${m.scripted && canSetJobs() ? ' · automatic' : ''}</span></div>${S.msgSel === m.id ? `<button class="replybtn" data-act="replyTo" data-id="${m.id}">↩ Reply</button>` : ''}${nRep ? `<button class="replycount" data-act="jumpReplies" data-id="${m.id}">💬 ${nRep} repl${nRep > 1 ? 'ies' : 'y'}</button>` : ''}</div></div>`;
       lastBy = w; lastTs = m.createdAt;
     }
     return html;
@@ -2561,6 +2616,17 @@ async function restoreFile(file){
   closeSheet(); toast(`✅ Put back ${ok} item${ok === 1 ? '' : 's'}${fail ? ` (${fail} couldn't be restored)` : ''}`);
 }
 
+function showReplyBar(){
+  const b = $('#replyBar'); if (!b) return;
+  const r = S.replyTo; b.hidden = !r;
+  b.innerHTML = r ? `<span style="border-left:3px solid ${P(r.who).color};padding-left:8px;flex:1;min-width:0"><b style="color:${P(r.who).color}">↩ Replying to ${esc(P(r.who).name)}</b><span class="small muted" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.text)}</span></span><button data-act="cancelReply" aria-label="Cancel reply" style="width:30px;height:30px;font-size:14px;background:var(--line);color:inherit">✕</button>` : '';
+}
+function flashMsg(id, scroll = true){
+  const el = document.getElementById('m-' + id); if (!el) { toast("That message is too old to show"); return; }
+  if (scroll) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+}
+
 function sheetSettings(){
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
   openSheet('Settings', `
@@ -2585,7 +2651,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v6.7</p>`);
+    <p class="muted small">Doughty HQ v6.8</p>`);
 }
 
 function sheetChangePin(){
@@ -3184,8 +3250,17 @@ const ACT = {
     const c = getChat(S.chatId); if (!c) return;
     ta.value = ''; ta.style.height = 'auto';
     const as = elfSeason() && canSetJobs() && isElf(S.sendAs) ? S.sendAs : '';
-    await S.store.add('messages', clean({ text, by: S.me, as, createdAt: now(), chat: c.id, members: c.id === 'family' ? ['all'] : c.members }));
+    const replyTo = S.replyTo || null; S.replyTo = null; showReplyBar();
+    await S.store.add('messages', clean({ text, by: S.me, as, replyTo, createdAt: now(), chat: c.id, members: c.id === 'family' ? ['all'] : c.members }));
   }),
+  msgTap(id){ S.msgSel = S.msgSel === id ? null : id; render(); },
+  replyTo(id){
+    const m = msgsIn(S.chatId).find(x => x.id === id); if (!m) return;
+    S.replyTo = { id, who: whoOf(m), text: (m.text || (m.photo ? '📷 Photo' : '')).slice(0, 80) }; S.msgSel = null; render(); showReplyBar(); $('#chatText')?.focus();
+  },
+  cancelReply(){ S.replyTo = null; showReplyBar(); },
+  jumpMsg(id){ flashMsg(id); },
+  jumpReplies(id){ const r = msgsIn(S.chatId).filter(x => x.replyTo?.id === id); r.forEach(x => flashMsg(x.id, r[0].id === x.id)); },
   openChat(id){ S.chatId = id; render(); },
   viewPhoto(id){ showPhoto(id); },
   alexaHelp(){ sheetAlexaHelp(); },
