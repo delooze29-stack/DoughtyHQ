@@ -1394,7 +1394,7 @@ const VIEWS = {
       const w = whoOf(m), elfMsg = w !== m.by, mine = m.by === S.me && !elfMsg, cont = w === lastBy && m.createdAt - lastTs < 5*60e3;
       const rq = m.replyTo, nRep = msgs.filter(x => x.replyTo?.id === m.id).length;
       html += `<div class="msg ${mine ? 'mine' : ''} ${cont && !rq ? 'cont' : ''} ${elfMsg ? 'elfmsg' : ''} ${S.msgSel === m.id ? 'sel' : ''}" id="m-${m.id}">${av(w,'sm')}
-        <div class="bwrap"><div class="bubble" data-act="msgTap" data-id="${m.id}" ${mine ? `style="background:${P(w).color}"` : ''}>${!mine && (!cont || rq) ? `<span class="who" style="color:${P(w).color}">${esc(P(w).name)}${elfMsg ? ' ' + P(w).emoji : ''}</span>` : ''}${rq ? `<span class="rq" data-act="jumpMsg" data-id="${rq.id}" style="border-color:${P(rq.who).color}"><b style="color:${P(rq.who).color}">${esc(P(rq.who).name)}</b>${esc(rq.text || '📷 Photo')}</span>` : ''}${m.photo ? `<button class="photo-chip" data-act="viewPhoto" data-id="${m.photo}" style="${m.w ? `aspect-ratio:${m.w}/${m.h};` : ''}${m.thumb ? `background-image:url(${m.thumb})` : ''}"><span>📷 Tap to view</span></button>` : ''}${esc(m.text)}<span class="t">${clock(m.createdAt)}${elfMsg && m.by === S.me ? ' · sent by you' : ''}${m.scripted && canSetJobs() ? ' · automatic' : ''}</span></div>${S.msgSel === m.id ? `<button class="replybtn" data-act="replyTo" data-id="${m.id}">↩ Reply</button>` : ''}${nRep ? `<button class="replycount" data-act="jumpReplies" data-id="${m.id}">💬 ${nRep} repl${nRep > 1 ? 'ies' : 'y'}</button>` : ''}</div></div>`;
+        <div class="bwrap"><div class="bubble" data-act="msgTap" data-id="${m.id}" ${mine ? `style="background:${P(w).color}"` : ''}>${!mine && (!cont || rq) ? `<span class="who" style="color:${P(w).color}">${esc(P(w).name)}${elfMsg ? ' ' + P(w).emoji : ''}</span>` : ''}${rq ? `<span class="rq" data-act="jumpMsg" data-id="${rq.id}" style="border-color:${P(rq.who).color}"><b style="color:${P(rq.who).color}">${esc(P(rq.who).name)}</b>${esc(rq.text || '📷 Photo')}</span>` : ''}${m.photo ? `<button class="photo-chip" data-act="viewPhoto" data-id="${m.photo}" style="${m.w ? `aspect-ratio:${m.w}/${m.h};` : ''}${m.thumb ? `background-image:url(${m.thumb})` : ''}"><span>📷 Tap to view</span></button>` : ''}${esc(m.text)}<span class="t">${m.edited ? 'edited · ' : ''}${clock(m.createdAt)}${elfMsg && m.by === S.me ? ' · sent by you' : ''}${m.scripted && canSetJobs() ? ' · automatic' : ''}</span></div>${nRep ? `<button class="replycount" data-act="jumpReplies" data-id="${m.id}">💬 ${nRep} repl${nRep > 1 ? 'ies' : 'y'}</button>` : ''}</div></div>`;
       lastBy = w; lastTs = m.createdAt;
     }
     return html;
@@ -1644,12 +1644,15 @@ const LISTS = {
   },
 };
 
+addEventListener('scroll', () => { if (S.tab === 'chat' && S.chatId && !$('#sheet.open')) S.chatY = scrollY; }, { passive: true });
 function afterChat(){
   if (!S.chatId) return;
   const latest = msgsIn(S.chatId).reduce((m, x) => Math.max(m, x.createdAt || 0), 0);
   if (!document.hidden && latest > lastRead(S.chatId)) ls.set(readKey(S.chatId), latest);
   setBadge('chat', unreadChat());
-  requestAnimationFrame(() => scrollTo(0, document.body.scrollHeight));
+  const n = msgsIn(S.chatId).length, key = S.chatId + ':' + n;
+  if (S.chatScrollKey !== key) { S.chatScrollKey = key; requestAnimationFrame(() => scrollTo(0, document.body.scrollHeight)); }
+  else requestAnimationFrame(() => scrollTo(0, S.chatY || 0));
 }
 
 /* =====================================================================
@@ -2651,7 +2654,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v6.8</p>`);
+    <p class="muted small">Doughty HQ v6.9</p>`);
 }
 
 function sheetChangePin(){
@@ -3253,10 +3256,34 @@ const ACT = {
     const replyTo = S.replyTo || null; S.replyTo = null; showReplyBar();
     await S.store.add('messages', clean({ text, by: S.me, as, replyTo, createdAt: now(), chat: c.id, members: c.id === 'family' ? ['all'] : c.members }));
   }),
-  msgTap(id){ S.msgSel = S.msgSel === id ? null : id; render(); },
+  msgTap(id){
+    const m = msgsIn(S.chatId).find(x => x.id === id); if (!m) return;
+    const w = whoOf(m), own = m.by === S.me && !m.scripted;
+    openSheet('💬 Message', `<div class="card" style="padding:10px 12px;margin:0 0 12px;border-left:4px solid ${P(w).color}"><b style="color:${P(w).color}">${esc(P(w).name)}</b>
+      <div style="white-space:pre-wrap;margin-top:4px">${m.photo && !m.text ? '📷 Photo' : esc(m.text)}</div><div class="small muted" style="margin-top:4px">${clock(m.createdAt)}</div></div>
+      <button class="btn primary" style="width:100%;margin:4px 0" data-act="replyTo" data-id="${id}">↩ Reply to this</button>
+      ${own && m.text ? `<button class="btn" style="width:100%;margin:4px 0" data-act="msgEdit" data-id="${id}">✏️ Edit</button>` : ''}
+      ${own ? `<button class="btn" style="width:100%;margin:4px 0;color:#b3261e" data-act="msgDelete" data-id="${id}">🗑️ Delete</button>` : ''}`);
+  },
+  msgEdit(id){
+    const m = S.data.messages.find(x => x.id === id); if (!m) return;
+    openSheet('✏️ Edit message', `<textarea id="editMsg" rows="4" style="width:100%">${esc(m.text)}</textarea>
+      <div class="sheet-acts" style="margin-top:10px"><button class="btn primary" data-act="msgEditSave" data-id="${id}">Save</button></div>`);
+    setTimeout(() => $('#editMsg')?.focus(), 100);
+  },
+  msgEditSave: guard(async id => {
+    const t = ($('#editMsg')?.value || '').trim(); if (!t) { toast('Type something, or delete the message instead'); return; }
+    await S.store.update('messages', id, { text: t, edited: now() }); closeSheet(); toast('✏️ Message edited');
+  }),
+  msgDelete: guard(async id => {
+    const m = S.data.messages.find(x => x.id === id); if (!m) return;
+    if (!await ask('Delete this message for everyone?')) return;
+    await S.store.remove('messages', id); if (m.photo) { try { await S.store.remove('photos', m.photo); } catch {} }
+    closeSheet(); toast('🗑️ Message deleted');
+  }),
   replyTo(id){
     const m = msgsIn(S.chatId).find(x => x.id === id); if (!m) return;
-    S.replyTo = { id, who: whoOf(m), text: (m.text || (m.photo ? '📷 Photo' : '')).slice(0, 80) }; S.msgSel = null; render(); showReplyBar(); $('#chatText')?.focus();
+    S.replyTo = { id, who: whoOf(m), text: (m.text || (m.photo ? '📷 Photo' : '')).slice(0, 80) }; closeSheet(); showReplyBar(); $('#chatText')?.focus({ preventScroll: true }); requestAnimationFrame(() => scrollTo(0, S.chatY || 0));
   },
   cancelReply(){ S.replyTo = null; showReplyBar(); },
   jumpMsg(id){ flashMsg(id); },
