@@ -72,7 +72,8 @@ service cloud.firestore {
       allow read: if isFamily() && ('all' in resource.data.members || me() in resource.data.members);
       allow create: if isFamily() && (request.resource.data.by == me() || request.resource.data.restored == true)
                     && ('all' in request.resource.data.members || me() in request.resource.data.members);
-      allow update, delete: if isFamily() && resource.data.by == me();
+      allow update, delete: if isFamily() && (resource.data.by == me()
+                    || (me() in ['mathew', 'natalie'] && resource.data.as in ['elfie', 'snowflake']));
     }
   }
 }

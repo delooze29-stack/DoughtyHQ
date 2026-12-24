@@ -948,7 +948,7 @@ const ELF_CHAT = [
   ['2026-12-24T05:45', 'snowflake', "Tonight we fly home with Santa. We've had the best time at Doughty HQ. Thank you Jessica for finding us every day! 🧝❄️💚 Merry Christmas everyone!"]];
 function elfChat(){
   const t = Date.now();
-  return ELF_CHAT.map(([at, who, text], i) => ({ id: 'elfchat-' + i, text, by: '_elves', as: who, createdAt: new Date(at).getTime(), chat: 'family', members: ['all'], scripted: true }))
+  return ELF_CHAT.map(([at, who, text], i) => ({ id: 'elfchat-' + at + who, text, by: '_elves', as: who, createdAt: new Date(at).getTime(), chat: 'family', members: ['all'], scripted: true }))
     .filter(m => m.createdAt <= t && t - m.createdAt < 14 * 864e5);
 }
 const ELF_ANS = [
@@ -989,7 +989,9 @@ function elfReplies(){
   const now = Date.now();
   return out.filter(r => r.createdAt <= now).map(r => ({ ...r, text: r.tpl.replace(/\{n\}/g, P(r.to).name) }));
 }
-const msgsIn = id => S.data.messages.filter(m => chatOf(m) === id).concat(id === 'family' ? [...elfChat(), ...elfReplies()] : []).sort((a, b) => a.createdAt - b.createdAt);
+const elfEdits = () => (S.data.config.find(x => x.id === 'elfedits') || {}).edits || {};
+const withElfEdits = list => { const ed = elfEdits(); return list.filter(m => ed[m.id] !== null).map(m => typeof ed[m.id] === 'string' ? { ...m, text: ed[m.id] } : m); };
+const msgsIn = id => S.data.messages.filter(m => chatOf(m) === id).concat(id === 'family' ? withElfEdits([...elfChat(), ...elfReplies()]) : []).sort((a, b) => a.createdAt - b.createdAt);
 const unreadIn = id => msgsIn(id).filter(m => m.by !== S.me && m.createdAt > lastRead(id)).length;
 const unreadChat = () => myChats().reduce((n, c) => n + unreadIn(c.id), 0);
 const dmId = other => 'dm_' + [S.me, other].sort().join('_');
@@ -1397,7 +1399,7 @@ const VIEWS = {
       const w = whoOf(m), elfMsg = w !== m.by, mine = m.by === S.me && !elfMsg, cont = w === lastBy && m.createdAt - lastTs < 5*60e3;
       const rq = m.replyTo, nRep = msgs.filter(x => x.replyTo?.id === m.id).length;
       html += `<div class="msg ${mine ? 'mine' : ''} ${cont && !rq ? 'cont' : ''} ${elfMsg ? 'elfmsg' : ''} ${S.msgSel === m.id ? 'sel' : ''}" id="m-${m.id}">${av(w,'sm')}
-        <div class="bwrap"><div class="bubble" data-act="msgTap" data-id="${m.id}" ${mine ? `style="background:${P(w).color}"` : ''}>${!mine && (!cont || rq) ? `<span class="who" style="color:${P(w).color}">${esc(P(w).name)}${elfMsg ? ' ' + P(w).emoji : ''}</span>` : ''}${rq ? `<span class="rq" data-act="jumpMsg" data-id="${rq.id}" style="border-color:${P(rq.who).color}"><b style="color:${P(rq.who).color}">${esc(P(rq.who).name)}</b>${esc(rq.text || '📷 Photo')}</span>` : ''}${m.photo ? `<button class="photo-chip" data-act="viewPhoto" data-id="${m.photo}" style="${m.w ? `aspect-ratio:${m.w}/${m.h};` : ''}${m.thumb ? `background-image:url(${m.thumb})` : ''}"><span>📷 Tap to view</span></button>` : ''}${esc(m.text)}<span class="t">${m.edited ? 'edited · ' : ''}${clock(m.createdAt)}${elfMsg && m.by === S.me ? ' · sent by you' : ''}${m.scripted && canSetJobs() ? ' · automatic' : ''}</span></div>${nRep ? `<button class="replycount" data-act="jumpReplies" data-id="${m.id}">💬 ${nRep} repl${nRep > 1 ? 'ies' : 'y'}</button>` : ''}</div></div>`;
+        <div class="bwrap"><div class="bubble" data-act="msgTap" data-id="${m.id}" ${mine ? `style="background:${P(w).color}"` : ''}>${!mine && (!cont || rq) ? `<span class="who" style="color:${P(w).color}">${esc(P(w).name)}${elfMsg ? ' ' + P(w).emoji : ''}</span>` : ''}${rq ? `<span class="rq" data-act="jumpMsg" data-id="${rq.id}" style="border-color:${P(rq.who).color}"><b style="color:${P(rq.who).color}">${esc(P(rq.who).name)}</b>${esc(rq.text || '📷 Photo')}</span>` : ''}${m.photo ? `<button class="photo-chip" data-act="viewPhoto" data-id="${m.photo}" style="${m.w ? `aspect-ratio:${m.w}/${m.h};` : ''}${m.thumb ? `background-image:url(${m.thumb})` : ''}"><span>📷 Tap to view</span></button>` : ''}${esc(m.text)}<span class="t">${m.edited && !isElf(whoOf(m)) ? 'edited · ' : ''}${clock(m.createdAt)}${elfMsg && m.by === S.me ? ' · sent by you' : ''}${m.scripted && canSetJobs() ? ' · automatic' : ''}</span></div>${nRep ? `<button class="replycount" data-act="jumpReplies" data-id="${m.id}">💬 ${nRep} repl${nRep > 1 ? 'ies' : 'y'}</button>` : ''}</div></div>`;
       lastBy = w; lastTs = m.createdAt;
     }
     return html;
@@ -2658,7 +2660,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v7.4</p>`);
+    <p class="muted small">Doughty HQ v7.5</p>`);
 }
 
 function sheetChangePin(){
@@ -3262,7 +3264,7 @@ const ACT = {
   }),
   msgTap(id){
     const m = msgsIn(S.chatId).find(x => x.id === id); if (!m) return;
-    const w = whoOf(m), own = m.by === S.me && !m.scripted;
+    const w = whoOf(m), elfy = canSetJobs() && isElf(w), own = (m.by === S.me && !m.scripted) || elfy;
     openSheet('💬 Message', `<div class="card" style="padding:10px 12px;margin:0 0 12px;border-left:4px solid ${P(w).color}"><b style="color:${P(w).color}">${esc(P(w).name)}</b>
       <div style="white-space:pre-wrap;margin-top:4px">${m.photo && !m.text ? '📷 Photo' : esc(m.text)}</div><div class="small muted" style="margin-top:4px">${clock(m.createdAt)}</div></div>
       <button class="btn primary" style="width:100%;margin:4px 0" data-act="replyTo" data-id="${id}">↩ Reply to this</button>
@@ -3270,18 +3272,22 @@ const ACT = {
       ${own ? `<button class="btn" style="width:100%;margin:4px 0;color:#b3261e" data-act="msgDelete" data-id="${id}">🗑️ Delete</button>` : ''}`);
   },
   msgEdit(id){
-    const m = S.data.messages.find(x => x.id === id); if (!m) return;
+    const m = msgsIn(S.chatId).find(x => x.id === id); if (!m) return;
     openSheet('✏️ Edit message', `<textarea id="editMsg" rows="4" style="width:100%">${esc(m.text)}</textarea>
       <div class="sheet-acts" style="margin-top:10px"><button class="btn primary" data-act="msgEditSave" data-id="${id}">Save</button></div>`);
     setTimeout(() => $('#editMsg')?.focus(), 100);
   },
   msgEditSave: guard(async id => {
     const t = ($('#editMsg')?.value || '').trim(); if (!t) { toast('Type something, or delete the message instead'); return; }
-    await S.store.update('messages', id, { text: t, edited: now() }); closeSheet(); toast('✏️ Message edited');
+    const m = msgsIn(S.chatId).find(x => x.id === id), elfy = m && isElf(whoOf(m));
+    if (m?.scripted) await S.store.put('config', 'elfedits', { edits: { ...elfEdits(), [id]: t } });
+    else await S.store.update('messages', id, elfy ? { text: t } : { text: t, edited: now() });
+    closeSheet(); toast('✏️ Message edited');
   }),
   msgDelete: guard(async id => {
-    const m = S.data.messages.find(x => x.id === id); if (!m) return;
+    const m = msgsIn(S.chatId).find(x => x.id === id); if (!m) return;
     if (!await ask('Delete this message for everyone?')) return;
+    if (m.scripted) { await S.store.put('config', 'elfedits', { edits: { ...elfEdits(), [id]: null } }); closeSheet(); toast('🗑️ Message deleted'); return; }
     await S.store.remove('messages', id); if (m.photo) { try { await S.store.remove('photos', m.photo); } catch {} }
     closeSheet(); toast('🗑️ Message deleted');
   }),
