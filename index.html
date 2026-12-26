@@ -236,18 +236,18 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .sctable.on .scboard{box-shadow:0 8px 18px #0007,0 0 0 4px #c9b68f}
 .seat{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(3px * var(--z));color:#fff;font:700 calc(9px * var(--z))/1.1 system-ui;text-shadow:0 1px 2px #000a;pointer-events:none}
 .seat.s-top{top:0;left:50%;height:var(--pad);transform:translateX(-50%)}
-.seat.s-bottom{bottom:0;left:50%;height:var(--pad);transform:translateX(-50%)}
+.seat.s-bottom{bottom:0;left:auto;right:calc(var(--pad) * .9);height:var(--pad)}
 .seat.s-left{left:calc(var(--pad) / 2);top:50%;transform:translate(-50%,-50%) rotate(90deg)}
 .seat.s-right{right:calc(var(--pad) / 2);top:50%;transform:translate(50%,-50%) rotate(-90deg)}
 .seatrow{display:flex;align-items:center;gap:calc(6px * var(--z))}
 .seatn{white-space:nowrap;background:#0005;padding:calc(2px * var(--z)) calc(6px * var(--z));border-radius:20px}
 .backrack{display:flex;gap:calc(1.5px * var(--z));padding:calc(2px * var(--z)) calc(3px * var(--z)) calc(4px * var(--z));background:linear-gradient(#a66a33,#6f4019);border-radius:calc(3px * var(--z));box-shadow:0 3px 5px #0006}
 .backrack i{width:calc(11px * var(--z));height:calc(13px * var(--z));border-radius:calc(2px * var(--z));background:linear-gradient(135deg,#e9c77d,#cfa65a);box-shadow:inset 0 -1px 0 #a9823c}
-.drink{width:calc(var(--pad) * .78);height:auto;flex:none}.tthing{width:calc(var(--pad) * 1.05);height:auto;display:block}
+.drink{width:calc(var(--pad) * .78);height:auto;flex:none}.seat:not(.s-bottom) .drink{margin-left:calc(var(--pad) * .5)}.tthing{width:calc(var(--pad) * 1.05);height:auto;display:block}
 .tcorner{position:absolute;display:flex;align-items:center;gap:3px;pointer-events:none}.tcorner b{font-size:calc(9px * var(--z));color:#fff;text-shadow:0 1px 2px #000}
 .tcorner.tl{top:calc(var(--pad) * .12);left:calc(var(--pad) * .12)}.tcorner.bl{bottom:calc(var(--pad) * .12);left:calc(var(--pad) * .12)}.tcorner.tr{top:calc(var(--pad) * .12);right:calc(var(--pad) * .12)}
 .scboard{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:#b9ab8d;padding:2px;border-radius:6px;touch-action:manipulation}
-.sczoom{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:13px;font-weight:700}.sczoom .btn{padding:6px 12px;min-width:0}.sczoom .drinkbtn{margin-left:auto;background:#fff3c4;color:#5c4400;border:2px solid #e7a400;font-weight:800}
+.sczoom{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:13px;font-weight:700}.sczoom .btn{padding:6px 10px;min-width:0;white-space:nowrap}.sczoom{flex-wrap:nowrap}.sczoom .drinkbtn{margin-left:auto;background:#fff3c4;color:#5c4400;border:2px solid #e7a400;font-weight:800}
 .drinkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.drinkgrid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border-radius:14px;background:var(--soft);font-weight:700;border:2px solid transparent}.drinkgrid button span{font-size:34px}.drinkgrid button.on{border-color:var(--accent);background:var(--card)}
 .sq.tile.new{touch-action:none}.sq.tile.selb{outline:3px solid #e08a00;transform:scale(1.12);z-index:2}
 .sq{aspect-ratio:1;border:0;padding:0;background:#e8dfc8;font:700 calc(7px * var(--z, 1))/1 system-ui;color:#fff;display:grid;place-items:center;border-radius:1px;position:relative;min-width:0}
@@ -259,7 +259,7 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 @keyframes lastgo{50%{filter:brightness(1.18);transform:scale(1.08)}}
 .lastgo{font-size:13px;margin:0 0 6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .sccard{margin-top:12px}.sccard summary{font-weight:800;cursor:pointer;padding:6px 0}.scscroll{overflow-x:auto}.sccard table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
-.sccard th{padding:6px 2px;border-bottom:2px solid var(--line);font-weight:700}.sccard th .av{margin:0 auto 2px;display:flex}.sccard th span{display:block;font-size:12px}
+.sccard th{padding:6px 2px;border-bottom:2px solid var(--line);font-weight:700}.sccard th .av{display:grid;margin:0 auto 2px}.sccard th span{display:block;font-size:12px}
 .sccard td{padding:3px;border-bottom:1px solid var(--line);vertical-align:top;text-align:center}
 .scw{display:flex;flex-direction:column;align-items:center;width:100%;padding:4px 2px;border-radius:8px;background:var(--soft);font:inherit;color:inherit}.scw b{font-size:12px;word-break:break-all}.scw span{font-weight:800;color:var(--accent)}.scw small{font-size:10px}
 .scx{display:block;font-size:11px;opacity:.75;padding:4px 0}.scx span{color:#b3261e;font-weight:700}.scaway{font-size:10px}
@@ -1327,7 +1327,7 @@ function render(){
 
   const main = $('#main'), ow = $('#scwrap'); if (ow) G.scScroll = [ow.scrollLeft, ow.scrollTop];
   main.innerHTML = (VIEWS[S.tab] || VIEWS.home)();
-  { const sw = $('#scwrap'); if (sw) { if (!G.scScroll) { const pad = parseFloat(getComputedStyle(sw.firstElementChild).paddingLeft) || 0; G.scScroll = [pad, pad * .6]; } sw.scrollLeft = G.scScroll[0]; sw.scrollTop = G.scScroll[1]; } }
+  { const sw = $('#scwrap.zoomed'); if (sw && G.scScroll) { sw.scrollLeft = G.scScroll[0]; sw.scrollTop = G.scScroll[1]; } }
   main.className = S.tab === 'chat' ? 'chatpad' : '';
   for (const k in keep) { const el = $(`#main [data-keep="${k}"]`); if (el) el.value = keep[k]; }
   if (fk) { const el = $(`#main [data-keep="${fk}"]`); if (el) { el.focus({ preventScroll:true }); try { el.setSelectionRange(...sel); } catch {} } }
@@ -3521,7 +3521,7 @@ function scrabbleEndPatch(g){
 const SC_ZOOMS = [1, 1.4, 1.8, 2.3, 3];
 function scZoomOf(){ if (G.zoom == null) { const z = +(ls.get('dhq-sc-zoom-' + S.me) || 1); G.zoom = z < 1.1 ? 1 : Math.min(3, z); } return G.zoom; }
 // zoomed in, the board sits on a table with room round it, so you can scroll past every edge
-const scPad = z => Math.round(62 * z + 50);   // the table is always there, so you can drag round to see the drinks
+const scPad = z => z > 1 ? Math.round(62 * z + 50) : 0;   // the table only shows once you zoom in
 const scTableStyle = z => `--z:${z};--pad:${scPad(z)}px;width:calc(${z * 100}% + ${2 * scPad(z)}px);padding:${scPad(z)}px`;
 // table things drawn from above. Everyone picks their own drink (saved with their colour and badge)
 const SC_DRINKS = [['tea', '🫖', 'Tea'], ['coffee', '☕', 'Coffee'], ['beer', '🍺', 'Beer'], ['juice', '🧃', 'Juice'], ['milk', '🥛', 'Milk'], ['water', '💧', 'Water']];
@@ -3550,15 +3550,16 @@ function scSeats(g){
   const seat = (p, where) => { const n = gDec(g.racks?.[p], g.id + p).length, go = g.status === 'playing' && curPid(g) === p;
     return `<div class="seat ${where}"><div class="seatn">${go ? '⏳ ' : ''}${esc(P(p).name)} · ${g.scores?.[p] || 0}</div><div class="seatrow"><div class="backrack">${'<i></i>'.repeat(n)}</div>${scDrink(p)}</div></div>`; };
   return others.map((p, i) => seat(p, spots[i])).join('')
-    + `<div class="seat s-bottom"><div class="seatrow">${scDrink(S.me)}<div class="seatn">You${isMyTurn(g) ? ' · your go!' : ''}</div></div></div>`
+    + `<div class="seat s-bottom"><div class="seatrow"><div class="seatn">You${isMyTurn(g) ? ' · your go!' : ''}</div>${scDrink(S.me)}</div></div>`
     + `<div class="tcorner tl">${scPlate()}</div><div class="tcorner tr">${scBag(bagOf(g).length)}</div><div class="tcorner bl">${scPopcorn()}</div>`;
 }
 function setScZoom(z, keep){
   z = Math.min(3, Math.max(1, z)); const w = $('#scwrap'), t = w?.querySelector('.sctable');
   if (t) { const oldW = t.offsetWidth, oldH = t.offsetHeight, mx = keep?.x ?? w.clientWidth / 2, my = keep?.y ?? w.clientHeight / 2, fx = (w.scrollLeft + mx) / oldW, fy = (w.scrollTop + my) / oldH;
-    t.setAttribute('style', scTableStyle(z));
+    t.setAttribute('style', scTableStyle(z)); t.classList.toggle('on', z > 1); w.classList.toggle('zoomed', z > 1); $('.rackwood')?.classList.toggle('stick', z > 1);
     w.scrollLeft = fx * t.offsetWidth - mx; w.scrollTop = fy * t.offsetHeight - my; G.scScroll = [w.scrollLeft, w.scrollTop]; }
   G.zoom = z; ls.set('dhq-sc-zoom-' + S.me, z);
+  if (t && z > 1 && !keep && !G.scScroll) { w.scrollLeft = (w.scrollWidth - w.clientWidth) / 2; w.scrollTop = (w.scrollHeight - w.clientHeight) / 2; G.scScroll = [w.scrollLeft, w.scrollTop]; }
 }
 const scSnap = () => { if (G.zoom > 1 && G.zoom < 1.1) setScZoom(1); };
 // pinch to zoom on the board, and keep your place on it when the screen updates
@@ -3571,7 +3572,7 @@ const scSnap = () => { if (G.zoom > 1 && G.zoom < 1.1) setScZoom(1); };
     const w = e.target.closest?.('#scwrap'); if (!w) return;
     cancelAnimationFrame(inert);
     if (e.touches.length === 2) { pan = null; pin = { d: dist(e.touches), z: scZoomOf() }; return; }
-    if (e.touches.length === 1 && !e.target.closest('.sq.tile.new')) { const t = e.touches[0]; pan = { x: t.clientX, y: t.clientY, sl: w.scrollLeft, st: w.scrollTop, moved: false, lx: t.clientX, ly: t.clientY, lt: performance.now(), vx: 0, vy: 0, wy: 0 }; }
+    if (e.touches.length === 1 && scZoomOf() > 1 && !e.target.closest('.sq.tile.new')) { const t = e.touches[0]; pan = { x: t.clientX, y: t.clientY, sl: w.scrollLeft, st: w.scrollTop, moved: false, lx: t.clientX, ly: t.clientY, lt: performance.now(), vx: 0, vy: 0, wy: 0 }; }
   }, { passive: true });
   document.addEventListener('touchmove', e => {
     if (pan && e.touches.length === 1) {
@@ -3633,10 +3634,10 @@ function viewScrabble(g){
     ${g.status === 'done' ? gameOverBanner(g) : `<div class="gturn">${mine ? '<b>Your go!</b>' : `Waiting for <b>${esc(P(curPid(g)).name)}</b>`} · <span id="gTimer">${timeLeftTxt(g)}</span> · 🎒 ${left} left in the bag · ${scUK(g) ? '🇬🇧 UK words' : '🇬🇧🇺🇸 UK + US words'}</div>`}
     ${lastPlay ? `<div class="lastgo"><span class="pdot" style="background:${lastCol}"></span> Last go: <b>${esc(P(lastPlay.pid).name)}</b> played <b>${lastPlay.words.map(esc).join(', ')}</b> for ${lastPlay.pts}</div>` : ''}
     <div class="sczoom"><button class="btn" data-act="scZoom" data-id="-1" aria-label="Zoom out">➖</button><span>${Math.round(scZoomOf() * 100)}%</span><button class="btn" data-act="scZoom" data-id="1" aria-label="Zoom in">➕</button>${scZoomOf() > 1 ? '<button class="btn" data-act="scZoom" data-id="0">100%</button>' : ''}
-      <button class="btn" data-act="sc3d" aria-label="3D view">🧊 3D</button>${g.players.includes(S.me) ? `<button class="btn drinkbtn" data-act="drinkSheet">${SC_DRINKS.find(d => d[0] === drinkOf(S.me))?.[1] || '🫖'} My drink</button>` : ''}</div>
-    <div class="scwrap zoomed" id="scwrap"><div class="sctable on" style="${scTableStyle(scZoomOf())}">${scSeats(g)}<div class="scboard">${cells}</div></div></div>
+      <button class="btn" data-act="sc3d" aria-label="3D view">🧊3D</button>${g.players.includes(S.me) ? `<button class="btn drinkbtn" data-act="drinkSheet">${SC_DRINKS.find(d => d[0] === drinkOf(S.me))?.[1] || '🫖'} Drink</button>` : ''}</div>
+    <div class="scwrap ${scZoomOf() > 1 ? 'zoomed' : ''}" id="scwrap"><div class="sctable ${scZoomOf() > 1 ? 'on' : ''}" style="${scTableStyle(scZoomOf())}">${scZoomOf() > 1 ? scSeats(g) : ''}<div class="scboard">${cells}</div></div></div>
     ${g.status === 'playing' ? `
-    <div class="rackwood stick"><div class="rack" id="gRackRow">${slots.map((i, pos) => i === null || usedIdx.has(i) ? `<button class="rslot" data-act="gSlot" data-id="${pos}" data-pos="${pos}" aria-label="Empty space"></button>` : `<button class="rt ${G.sel === i ? 'sel' : ''} ${G.swap.has(i) ? 'sw' : ''}" data-act="gRack" data-id="${i}" data-pos="${pos}" data-l="${rackL[i]}">${rackL[i] === '?' ? '' : rackL[i]}<i>${SC_VAL[rackL[i]] || ''}</i></button>`).join('')}</div></div>
+    <div class="rackwood ${scZoomOf() > 1 ? 'stick' : ''}"><div class="rack" id="gRackRow">${slots.map((i, pos) => i === null || usedIdx.has(i) ? `<button class="rslot" data-act="gSlot" data-id="${pos}" data-pos="${pos}" aria-label="Empty space"></button>` : `<button class="rt ${G.sel === i ? 'sel' : ''} ${G.swap.has(i) ? 'sw' : ''}" data-act="gRack" data-id="${i}" data-pos="${pos}" data-l="${rackL[i]}">${rackL[i] === '?' ? '' : rackL[i]}<i>${SC_VAL[rackL[i]] || ''}</i></button>`).join('')}</div></div>
     ${mine ? `${G.selB ? `<div class="gchk ok">✋ Picked up <b>${esc(placedAt[G.selB]?.l || '')}</b>. Tap an empty square to move it, another new letter or a rack letter to swap, or tap it again to put it back on the rack.</div>` : chk ? `<div class="gchk ${chk.err ? 'bad' : 'ok'}">${chk.err ? esc(chk.err) : `${chk.words.map(w => `${w.w} ${w.pts}`).join(' + ')}${chk.bingo ? ' + 50 for using all 7!' : ''} = <b>${chk.total} points</b><div class="bd">${chk.words.map(w => bxHTML(w.bx)).join('')}</div>`}</div>` : `<div class="gchk">Tap a letter, then tap a square. Tap a letter you've put down to move it or swap it.</div>`}
       <div class="gbtns">${G.swapMode ? `<button class="btn primary" data-act="gSwapGo">${G.swap.size ? `Swap ${G.swap.size} tile${G.swap.size > 1 ? 's' : ''}` : 'Pick tiles to swap'}</button><button class="btn" data-act="gSwapCancel">Cancel</button>` : `
         <button class="btn primary" data-act="gPlay" ${chk && !chk.err ? '' : 'aria-disabled="true"'}>Play</button>
@@ -4635,25 +4636,34 @@ function sc3dOpen(){
   const backs = n => '<b class="back"></b>'.repeat(n), mine = myRack(g);
   const racks = g.players.map(p => { const sp = seatOf[p], n = gDec(g.racks?.[p], g.id + p).length;
     return `<div class="s3rack ${sp}"><span class="wood"></span>${p === S.me ? mine.map(l => `<b>${l === '?' ? '' : l}</b>`).join('') : backs(n)}</div><span class="s3name n${sp[1]}">${p === S.me ? 'You' : esc(P(p).name)} · ${g.scores?.[p] || 0}</span>`; }).join('');
-  const cupPos = { r0: [76, 112], r1: [-14, 22], r2: [16, -14], r3: [114, 78] };
+  const cupPos = { r0: [97, 111], r1: [-11, 97], r2: [3, -11], r3: [111, 3] };
   const cups = g.players.map(p => { const [x, y] = cupPos[seatOf[p]]; return `<div class="s3obj" style="left:${x}%;top:${y}%">${drink(p)}</div>`; }).join('');
-  const plate = `<div class="s3obj" style="left:-14%;top:-14%">${cyl(17 * u, u, '#e8e8e8', 3)}${disc(17 * u, u * 1.1, 'radial-gradient(circle,#fafafa 60%,#e6e6e6 62%)')}${[[-3, -2], [3, -1], [0, 3]].map(([x, y]) => disc(5.5 * u, u * 1.6, 'radial-gradient(circle at 40% 40%,#d9a05a,#a86c2e)', `left:${x * u}px;top:${y * u}px`)).join('')}</div>`;
-  const bowl = `<div class="s3obj" style="left:-14%;top:112%">${Array.from({ length: 8 }, (_, i) => disc((10 + i) * u, i * u * .8, i % 2 ? '#fff' : '#e53935')).join('')}${disc(16 * u, 6 * u, 'radial-gradient(circle,#fff8e1 40%,#ffe8a0 70%,#fff3c4)')}</div>`;
-  const bag = `<div class="s3obj" style="left:114%;top:-14%">${Array.from({ length: 9 }, (_, i) => disc(u * (14 - Math.abs(i - 3) * 1.4), i * u, `radial-gradient(circle at 40% 35%,#9c4dcc,#6a1b9a 65%)`)).join('')}<div class="s3bagn" style="transform:translateZ(${10 * u}px)">${bagOf(g).length}</div></div>`;
+  const plate = `<div class="s3obj" style="left:-20%;top:-20%">${cyl(17 * u, u, '#e8e8e8', 3)}${disc(17 * u, u * 1.1, 'radial-gradient(circle,#fafafa 60%,#e6e6e6 62%)')}${[[-3, -2], [3, -1], [0, 3]].map(([x, y]) => disc(5.5 * u, u * 1.6, 'radial-gradient(circle at 40% 40%,#d9a05a,#a86c2e)', `left:${x * u}px;top:${y * u}px`)).join('')}</div>`;
+  const bowl = `<div class="s3obj" style="left:-21%;top:124%">${Array.from({ length: 8 }, (_, i) => disc((10 + i) * u, i * u * .8, i % 2 ? '#fff' : '#e53935')).join('')}${disc(16 * u, 6 * u, 'radial-gradient(circle,#fff8e1 40%,#ffe8a0 70%,#fff3c4)')}</div>`;
+  const bag = `<div class="s3obj" style="left:120%;top:-20%">${Array.from({ length: 9 }, (_, i) => disc(u * (14 - Math.abs(i - 3) * 1.4), i * u, `radial-gradient(circle at 40% 35%,#9c4dcc,#6a1b9a 65%)`)).join('')}<div class="s3bagn" style="transform:translateZ(${10 * u}px)">${bagOf(g).length}</div></div>`;
   const o = document.createElement('div'); o.id = 's3';
-  o.innerHTML = `<div class="s3top"><b>🧊 3D view</b><span>Drag to look around</span><button data-s3="close" aria-label="Close">✕</button></div>
+  o.innerHTML = `<div class="s3top"><b>🧊 3D view</b><span>Drag to look round</span><button data-s3="zout" aria-label="Zoom out">➖</button><button data-s3="zin" aria-label="Zoom in">➕</button><button data-s3="close" aria-label="Close">✕</button></div>
     <div class="s3stage"><div class="s3world" style="width:${W}px;height:${W}px"><div class="s3table"></div><div class="s3board">${cells}</div>${racks}${cups}${plate}${bowl}${bag}</div></div>
     <div class="s3seats"><button data-s3="seat" data-v="0" class="on">My seat</button>${others.map(p => `<button data-s3="seat" data-v="${{ r1: 90, r2: 180, r3: 270 }[seatOf[p]]}">${esc(P(p).name)}</button>`).join('')}</div>
     <p class="s3hint">You play in the normal view. This is just for looking 😄</p>`;
   document.body.appendChild(o);
-  const world = o.querySelector('.s3world'); let tilt = 50, rot = 0, drag = null;
-  const apply = () => { world.style.transform = `rotateX(${tilt}deg) rotateZ(${rot}deg) scale(.66)`; };
+  const world = o.querySelector('.s3world'); let tilt = 50, rot = 0, zoom = .66, drag = null; const pts = new Map(); let pinch = null;
+  const apply = () => { world.style.transform = `rotateX(${tilt}deg) rotateZ(${rot}deg) scale(${zoom})`; };
+  const setZoom = z => { zoom = Math.max(.4, Math.min(1.8, z)); apply(); };
   apply();
-  o.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b) return; drag = { x: e.clientX, y: e.clientY, r: rot, t: tilt }; world.style.transition = 'none'; });
-  o.addEventListener('pointermove', e => { if (!drag) return; rot = drag.r - (e.clientX - drag.x) * .4; tilt = Math.max(12, Math.min(68, drag.t - (e.clientY - drag.y) * .25)); apply(); });
-  const end = () => { drag = null; world.style.transition = ''; }; o.addEventListener('pointerup', end); o.addEventListener('pointercancel', end);
+  const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  o.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); world.style.transition = 'none';
+    if (pts.size === 2) { drag = null; pinch = { d: gap(), z: zoom }; } else drag = { x: e.clientX, y: e.clientY, r: rot, t: tilt }; });
+  o.addEventListener('pointermove', e => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size === 2) { setZoom(pinch.z * gap() / pinch.d); return; }
+    if (!drag) return; rot = drag.r - (e.clientX - drag.x) * .4; tilt = Math.max(12, Math.min(68, drag.t - (e.clientY - drag.y) * .25)); apply(); });
+  const end = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) { drag = null; world.style.transition = ''; } };
+  o.addEventListener('pointerup', end); o.addEventListener('pointercancel', end);
+  o.addEventListener('wheel', e => { e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.1 : .9)); }, { passive: false });
   o.addEventListener('click', e => { const b = e.target.closest('[data-s3]'); if (!b) return;
     if (b.dataset.s3 === 'close') o.remove();
+    if (b.dataset.s3 === 'zin') setZoom(zoom * 1.2);
+    if (b.dataset.s3 === 'zout') setZoom(zoom / 1.2);
     if (b.dataset.s3 === 'seat') { rot = +b.dataset.v; o.querySelectorAll('[data-s3=seat]').forEach(z => z.classList.toggle('on', z === b)); apply(); } });
 }
 
@@ -4853,7 +4863,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v12.9</p>`);
+    <p class="muted small">Doughty HQ v13.0</p>`);
 }
 
 function sheetChangePin(){
@@ -5062,7 +5072,7 @@ const GAME_ACT = {
   pickDrink: guard(async k => { const old = S.data.profiles?.find(x => x.id === S.me) || {}; const { id, ...rest } = old; await S.store.put('profiles', S.me, clean({ ...rest, drink: k, updated: now() })); closeSheet(); toast(`${SC_DRINKS.find(d => d[0] === k)?.[1]} Enjoy your ${SC_DRINKS.find(d => d[0] === k)?.[2].toLowerCase()}!`); }),
   scBd(i){ const g = myGame(), x = g?.log?.[+i]; if (!x?.words) return;
     openSheet(`${esc(P(x.pid).name)} played ${x.words.map(esc).join(', ')}`, `<div class="bd" style="font-size:14px">${x.bx ? x.bx.map(bxHTML).join('') : (x.bd || []).map(b => `<div>${esc(b)}</div>`).join('')}${x.bingo ? '<div>+ 50 bonus for using all 7 tiles</div>' : ''}</div><p style="font-size:18px;margin:10px 0 0"><b>${x.pts} points</b> <span class="muted small">${clock(x.at)}</span></p>${!x.bx && !x.bd ? '<p class="muted small">This go was played before score breakdowns were added.</p>' : ''}`); },
-  scZoom(d){ d = +d; const z = scZoomOf(); setScZoom(d === 0 ? 1 : d > 0 ? (SC_ZOOMS.find(v => v > z + .01) || 3) : ([...SC_ZOOMS].reverse().find(v => v < z - .01) || 1)); render(); },
+  scZoom(d){ d = +d; const z = scZoomOf(); if (z === 1 && d > 0) G.scScroll = null; setScZoom(d === 0 ? 1 : d > 0 ? (SC_ZOOMS.find(v => v > z + .01) || 3) : ([...SC_ZOOMS].reverse().find(v => v < z - .01) || 1)); render(); },
   gPlaced(k){
     const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g)) return;
     if (G.sel !== null) { const i = G.sel; G.placed = G.placed.filter(p => p.r + ',' + p.c !== k); G.selB = null; G.sel = i; ACT.gCell(k); return; }
