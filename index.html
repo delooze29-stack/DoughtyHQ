@@ -3812,7 +3812,7 @@ const BALLS = {
 const BOWL_PINS = (() => { const a = []; for (let k = 0; k < 4; k++) for (let i = 0; i <= k; i++) a.push({ x: 110 + (i - k / 2) * PIN_SP, y: HEAD_Y - ROW_SP * k }); return a; })();
 // physics is worked out flat (top-down); the screen shows it in 3D
 function bowlSim(standing, x0, ang, power, spin = 0, bumpers = false, type = 'medium'){
-  const B = BALLS[type] || BALLS.medium, speed = 6 + power * 7 + B.sp, a = ang * Math.PI / 180;
+  const B = BALLS[type] || BALLS.medium, speed = 6 + power * 5.5 + B.sp * .8, a = ang * Math.PI / 180;
   // spin: -1 big hook left … 0 straight … 1 big hook right. Faster balls hook more and hit harder
   const hook = spin * B.curl * (0.7 + 0.6 * power), punch = 0.85 + 0.35 * power + 0.2 * Math.abs(spin);
   const ball = { x: x0, y: BALL_Y, vx: Math.sin(a) * speed, vy: -Math.cos(a) * speed, r: BALL_R, m: B.m * (1 + 0.25 * Math.abs(spin)), gutter: false, roll: 0, spin, hook, punch };
@@ -3907,6 +3907,7 @@ function bowlSession({ title = '🎳 Bowling', color = '#2b7de9', total = 10, st
     cv.style.width = cssW + 'px'; cv.style.height = cssW * CH / CW + 'px'; cv.width = CW * dpr; cv.height = CH * dpr; ctx.scale(dpr, dpr);
     const frames = start.map(f => ({ r: [...f.r] })), ALL = BOWL_PINS.map((_, i) => i);
     let cur = [], standing = [...ALL], phase = 'pos', t0 = performance.now(), x = 110, ang = 0, pow = 0, spin = 0, sim = null, msg = '', msgSub = '', msgT = 0, done = false, after = null;
+    let fx = [], msgAt = 0, shakeT = 0, streak = 0, msgKind = '';
     let cam = CAM0, reset = null, deckPins = null, needle = 0, acc = 0, accTxt = '';
     let ballType = 'medium'; try { ballType = localStorage.getItem('dhq-bowl-ball') || 'medium'; } catch {}
     if (!BALLS[ballType]) ballType = 'medium';
@@ -3914,7 +3915,7 @@ function bowlSession({ title = '🎳 Bowling', color = '#2b7de9', total = 10, st
     const zoneHalf = () => BB().zone * (1 - 0.5 * Math.abs(spin));
     const hint = o.querySelector('#bwh'), pi = o.querySelector('#bwpi'), card = o.querySelector('#bwcard');
     const ui = () => {
-      hint.textContent = { pos: '👆 Tap the lane to choose where to stand', aim: '👆 Tap to aim', pow: '👆 Tap for power', acc: '🎯 Stop the needle in the green!', roll: accTxt, show: '', reset: '', end: '' }[phase];
+      hint.textContent = { pos: '👆 Tap the lane to choose where to stand', aim: '👈 Drag to aim 👉 then tap to bowl', pow: '👆 Tap for power', acc: '🎯 Stop the needle in the green!', roll: accTxt, show: '', reset: '', end: '' }[phase];
       o.querySelector('.bwpow').style.visibility = phase === 'pow' || phase === 'acc' ? 'visible' : 'hidden';
       o.querySelector('.bwredo').style.visibility = ['aim', 'pow', 'acc'].includes(phase) ? 'visible' : 'hidden';
       const pick = ['pos', 'aim'].includes(phase);
@@ -4004,6 +4005,9 @@ function bowlSession({ title = '🎳 Bowling', color = '#2b7de9', total = 10, st
       BOWL_PINS.forEach((pp, i) => { const rx = 39 + (pp.x - 110) * .36, ry = 50 - (HEAD_Y - pp.y) * .36 * 1.15; ctx.fillStyle = up.has(i) ? '#fff' : '#ffffff30'; ctx.beginPath(); ctx.arc(rx, ry, 4.2, 0, 7); ctx.fill(); });
     }
     function draw(now){
+      ctx.save();
+      if (now < shakeT) { const a = (shakeT - now) / 500 * 6; ctx.translate((Math.random() - .5) * a, (Math.random() - .5) * a); }
+      fx = fx.filter(q => (q.x += q.vx, q.y += q.vy, q.vy += .18, q.vx *= .99, q.r += q.vr, --q.life > 0));
       drawBack();
       drawLaneSet(0, true);
       const [, farY] = pj(110, LANE_END);
@@ -4028,16 +4032,33 @@ function bowlSession({ title = '🎳 Bowling', color = '#2b7de9', total = 10, st
         ctx.strokeStyle = '#2e9d55'; ctx.beginPath(); ctx.arc(cx, cy, R, A(-zh), A(zh)); ctx.stroke();
         ctx.lineWidth = 3.5; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(A(needle)) * (R + 8), cy + Math.sin(A(needle)) * (R + 8)); ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, 7); ctx.fill(); }
-      if (msg) { ctx.fillStyle = '#000000b0'; ctx.fillRect(0, 300, CW, msgSub ? 84 : 62); ctx.textAlign = 'center'; ctx.fillStyle = '#ffd54a'; ctx.font = '900 34px system-ui'; ctx.fillText(msg, CW / 2, 343);
-        if (msgSub) { ctx.fillStyle = '#fff'; ctx.font = '600 15px system-ui'; ctx.fillText(msgSub, CW / 2, 370); } }
+      for (const q of fx) { ctx.save(); ctx.globalAlpha = Math.min(1, q.life / 30); ctx.translate(q.x, q.y); ctx.rotate(q.r); ctx.fillStyle = q.c; q.star ? (ctx.font = `${q.s * 3}px system-ui`, ctx.fillText('★', 0, 0)) : ctx.fillRect(-q.s / 2, -q.s / 4, q.s, q.s / 2); ctx.restore(); }
+      if (msg) {
+        const k = Math.min(1, (now - msgAt) / 380), big = msgKind === 'strike' || msgKind === 'spare';
+        const sc = big ? (k < 1 ? 0.3 + 1.2 * Math.sin(k * Math.PI * .75) / Math.sin(Math.PI * .75) * (1 - .15 * k) : 1 + .03 * Math.sin(now / 120)) : 1;
+        ctx.fillStyle = '#000000a0'; ctx.fillRect(0, 290, CW, msgSub ? 96 : 74);
+        ctx.save(); ctx.translate(CW / 2, 340); ctx.scale(sc, sc); ctx.textAlign = 'center';
+        if (big) { const g = ctx.createLinearGradient(0, -30, 0, 10); g.addColorStop(0, '#fff6b0'); g.addColorStop(.5, msgKind === 'strike' ? '#ffb300' : '#4fc3f7'); g.addColorStop(1, msgKind === 'strike' ? '#ff6f00' : '#1976d2');
+          ctx.shadowColor = msgKind === 'strike' ? '#ffb300' : '#4fc3f7'; ctx.shadowBlur = 18 + 8 * Math.sin(now / 90); ctx.fillStyle = g; ctx.font = '900 44px system-ui'; }
+        else { ctx.fillStyle = '#ffd54a'; ctx.font = '900 34px system-ui'; }
+        ctx.fillText(msg, 0, 0); ctx.restore();
+        if (msgSub) { ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = '700 16px system-ui'; ctx.fillText(msgSub, CW / 2, 374); } }
+      ctx.restore();
+    }
+    function party(kind){
+      const cols = kind === 'strike' ? ['#ffd54a', '#ff6f00', '#e53935', '#fff', '#4fc3f7', '#8bc34a'] : ['#4fc3f7', '#1976d2', '#fff', '#ffd54a'];
+      const n = kind === 'strike' ? 110 : 55;
+      for (let i = 0; i < n; i++) { const side = i % 2 ? 1 : -1, burst = i < n * .4;
+        fx.push(burst ? { x: CW / 2, y: 330, vx: (Math.random() - .5) * 11, vy: -Math.random() * 9 - 2, c: cols[i % cols.length], s: 5 + Math.random() * 5, r: Math.random() * 6, vr: (Math.random() - .5) * .4, life: 70 + Math.random() * 40, star: kind === 'strike' && i % 5 === 0 }
+          : { x: side < 0 ? -5 : CW + 5, y: 120 + Math.random() * 200, vx: -side * (3 + Math.random() * 6), vy: -Math.random() * 6, c: cols[i % cols.length], s: 5 + Math.random() * 5, r: 0, vr: (Math.random() - .5) * .4, life: 80 + Math.random() * 40 }); }
+      if (kind === 'strike') shakeT = performance.now() + 500;
     }
     function loop(now){
       if (done) return;
       const t = (now - t0) / 1000;
-      if (phase === 'pos') x = 110 + 66 * Math.sin(t * Math.PI * 2 / 1.9);
-      if (phase === 'aim') ang = 3 * Math.sin(t * Math.PI * 2 / 1.7);
-      if (phase === 'pow') { const f = (t / 1.15) % 1; pow = f < .5 ? f * 2 : 2 - f * 2; pi.style.width = pow * 100 + '%'; }
-      if (phase === 'acc') needle = Math.sin(t * Math.PI * 2 * (0.45 + 1.4 * pow));
+      if (phase === 'pos') x = 110 + 66 * Math.sin(t * Math.PI * 2 / 2.3);
+      if (phase === 'pow') { const f = (t / 1.5) % 1; pow = f < .5 ? f * 2 : 2 - f * 2; pi.style.width = pow * 100 + '%'; }
+      if (phase === 'acc') needle = Math.sin(t * Math.PI * 2 * (0.32 + 0.75 * pow));
       if (phase === 'roll') { if (sim.step().done) ballDone(); cam = Math.max(CAM_MIN, Math.min(CAM0, sim.ball.y + 230)); }
       if (phase === 'show' && now > msgT) { msg = msgSub = ''; after(); }
       if (phase === 'reset') stepReset(now);
@@ -4070,13 +4091,16 @@ function bowlSession({ title = '🎳 Bowling', color = '#2b7de9', total = 10, st
       infos.push(`frame ${frames.length + 1} ball ${cur.length + 1}: ${n} pins (${BB().name.toLowerCase()} ball, stood ${Math.round(x - 110) > 0 ? '+' : ''}${Math.round(x - 110)}, aim ${ang.toFixed(1)}°, ${spin ? `${Math.abs(spin) === 1 ? 'big' : 'small'} hook ${spin < 0 ? 'left' : 'right'}` : 'straight'}, power ${Math.round(pow * 100)}%, release ${acc ? (acc > 0 ? '+' : '') + acc.toFixed(2) : 'perfect'})`);
       cur.push(n); standing = r.up;
       const strike = full && n === 10, spare = !full && r.up.length === 0;
-      msg = strike ? 'STRIKE!' : spare ? 'SPARE!' : r.gutter && n === 0 ? 'Gutter ball' : n === 0 ? 'Missed!' : `${n} pin${n > 1 ? 's' : ''}`;
+      streak = strike ? streak + 1 : 0; msgAt = performance.now(); msgKind = strike ? 'strike' : spare ? 'spare' : '';
+      msg = strike ? (streak >= 3 ? 'TURKEY! 🦃' : streak === 2 ? 'DOUBLE!' : 'STRIKE!') : spare ? 'SPARE!' : r.gutter && n === 0 ? 'Gutter ball' : n === 0 ? 'Missed!' : `${n} pin${n > 1 ? 's' : ''}`;
+      if (strike && streak >= 3) msgSub = `${streak} strikes in a row! 🔥`;
+      if (strike || spare) party(msgKind);
       if (!strike && !spare && cur.length === 1 && r.up.length >= 2) { const up = r.up, xs = up.map(i => BOWL_PINS[i].x); if (!up.includes(0) && Math.max(...xs) - Math.min(...xs) > PIN_SP * 1.5 && up.length <= 4) msgSub = 'A split! 😬'; }
       if (navigator.vibrate) try { navigator.vibrate(strike || spare ? [60, 40, 140] : 35); } catch {}
       let frameOver, fullReset;
       if (!last) { frameOver = strike || cur.length === 2; fullReset = frameOver; }
       else { frameOver = cur.length === 3 || (cur.length === 2 && cur[0] + cur[1] < 10); fullReset = strike || spare || frameOver; }
-      phase = 'show'; msgT = performance.now() + (strike || spare ? 1600 : 1200); ui();
+      phase = 'show'; msgT = performance.now() + (strike || spare ? 2100 : 1200); ui();
       after = () => {
         if (frameOver) { frames.push({ r: cur }); cur = []; try { onFrame?.(frames.map(f => ({ r: [...f.r] }))); } catch {} }
         if (fullReset) standing = [...ALL];
@@ -4087,6 +4111,7 @@ function bowlSession({ title = '🎳 Bowling', color = '#2b7de9', total = 10, st
     function finish(){
       phase = 'end'; ui();
       const tot = bowlTotalOf(frames, total);
+      msgAt = performance.now(); msgKind = tot >= 100 ? 'strike' : ''; if (tot >= 100) party('strike');
       msg = `${tot} points`; msgSub = frames.every(f => f.r[0] === 10) ? 'A perfect game! 🤯' : tot >= 150 ? 'Brilliant bowling! 🏆' : tot >= 90 ? 'Nice game! 👏' : 'Good effort! 🎳';
       hint.innerHTML = `<button class="bwdone" data-b="done">Done</button>`;
     }
@@ -4102,8 +4127,8 @@ function bowlSession({ title = '🎳 Bowling', color = '#2b7de9', total = 10, st
         return; }
       if (e.target !== cv) return;
       e.preventDefault(); const now = performance.now();
+      if (phase === 'aim') { drag = { x0: e.clientX, a0: ang, moved: false }; return; }
       if (phase === 'pos') { phase = 'aim'; t0 = now; }
-      else if (phase === 'aim') { phase = 'pow'; t0 = now; }
       else if (phase === 'pow') { phase = 'acc'; t0 = now; }
       else if (phase === 'acc') {
         const zh = zoneHalf(), e = needle, miss = Math.abs(e) <= zh ? 0 : Math.sign(e) * (Math.abs(e) - zh) / (1 - zh);
@@ -4112,6 +4137,9 @@ function bowlSession({ title = '🎳 Bowling', color = '#2b7de9', total = 10, st
       }
       ui();
     });
+    let drag = null;
+    o.addEventListener('pointermove', e => { if (!drag || phase !== 'aim') return; const dx = e.clientX - drag.x0; if (Math.abs(dx) > 6) drag.moved = true; if (drag.moved) ang = Math.max(-3.5, Math.min(3.5, drag.a0 + dx * 0.022)); });
+    o.addEventListener('pointerup', () => { if (!drag) return; const d = drag; drag = null; if (phase === 'aim' && !d.moved) { phase = 'pow'; t0 = performance.now(); ui(); } });
     let closeArmed = 0;
     function confirmClose(){ if (Date.now() - closeArmed < 3000) return true; closeArmed = Date.now(); hint.textContent = 'Tap ✕ again to stop. Finished frames are kept'; return false; }
     requestAnimationFrame(loop);
@@ -4128,7 +4156,7 @@ function viewBowling(g){
   return `${turnBar(g, ` · ${N} frames each`)}
     ${mine && g.status === 'playing' ? `<button class="btn primary big" style="width:100%;margin-bottom:10px" data-act="bowlGo">🎳 ${done ? `Carry on from frame ${done + 1}` : `Bowl your ${N} frames`}</button>` : ''}
     ${rows}${gameLog(g)}
-    <details class="glog"><summary>How to play</summary><ul><li>On the lane, tap once to choose where to stand, again to aim, and again for power. Choose a light, medium or heavy ball and a small or big hook, then stop the needle in the green as you let go. Bowl harder and the needle moves faster; more hook or a heavier ball makes the green smaller.</li><li>Proper ten-pin scoring: a strike scores 10 plus your next two balls, a spare scores 10 plus your next ball. Strike or spare in the last frame and you get bonus balls.</li><li>On your go you bowl your whole game. If you stop part way, your finished frames are kept.</li></ul></details>`;
+    <details class="glog"><summary>How to play</summary><ul><li>On the lane, tap to choose where to stand, drag left or right to aim, tap to bowl, then tap for power. Choose a light, medium or heavy ball and a small or big hook, then stop the needle in the green as you let go. Bowl harder and the needle moves faster; more hook or a heavier ball makes the green smaller.</li><li>Proper ten-pin scoring: a strike scores 10 plus your next two balls, a spare scores 10 plus your next ball. Strike or spare in the last frame and you get bonus balls.</li><li>On your go you bowl your whole game. If you stop part way, your finished frames are kept.</li></ul></details>`;
 }
 
 /* ---- Bowl-off: settles a draw in a family vote. 3 frames each, then 1 frame at a time if it's still tied ---- */
@@ -4315,7 +4343,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v11.0</p>`);
+    <p class="muted small">Doughty HQ v11.1</p>`);
 }
 
 function sheetChangePin(){
