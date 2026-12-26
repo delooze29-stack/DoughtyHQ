@@ -215,11 +215,26 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .rec{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}.rec th{font-size:12px;color:var(--muted);font-weight:600;text-align:right}.rec td{padding:3px 0;text-align:right}.rec td:first-child,.rec th:first-child{text-align:left}
 .glog{margin-top:12px;font-size:13px}.glog ul{margin:6px 0;padding-left:18px}.glog li{margin:4px 0}
 .glog .away{color:#b3261e;font-weight:700}
-.bsgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:#1d4e89;padding:3px;border-radius:8px;max-width:340px;margin:0 auto}
-.bsgrid.small{max-width:200px}
-.bc{aspect-ratio:1;border:0;border-radius:3px;background:#3c7dc4;color:#fff;font-size:15px;display:grid;place-items:center;padding:0;min-width:0}
-.bsgrid.small .bc{font-size:10px}
-.bc.ship{background:#8d99a6}.bc.miss{background:#2d6aad;color:#cfe3f7}.bc.hit{background:#e67e22}.bc.sunk{background:#922b21}
+.bsgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:#1d4e89;padding:4px;border-radius:10px;width:100%;max-width:440px;margin:0 auto;background-image:radial-gradient(circle at 30% 20%,#2a63a5,#1d4e89)}
+.bsgrid.setup{touch-action:none}
+.bsgrid.small{max-width:230px}
+.bc{aspect-ratio:1;border:0;border-radius:4px;background:#3c7dc4;color:#fff;font-size:18px;display:grid;place-items:center;padding:0;min-width:0;position:relative;overflow:visible}
+.bsgrid.small .bc{font-size:11px}
+.bc .mk{position:relative;z-index:2}
+.bc.miss{background:#2d6aad;color:#cfe3f7}
+.bc.ship{background:#3c7dc4}
+.bc.ship::before{content:'';position:absolute;inset:14% 0;background:linear-gradient(#9aa6b2,#6b7785);border-top:2px solid #c3ccd5;border-bottom:2px solid #4e5864;z-index:1}
+.bc.ship.v::before{inset:0 14%;background:linear-gradient(90deg,#9aa6b2,#6b7785);border:0;border-left:2px solid #c3ccd5;border-right:2px solid #4e5864}
+.bc.ship.h.bow::before{left:8%;border-radius:60% 0 0 60%/50% 0 0 50%;clip-path:polygon(0 50%,35% 0,100% 0,100% 100%,35% 100%)}
+.bc.ship.h.stern::before{right:6%;border-radius:0 25% 25% 0}
+.bc.ship.v.bow::before{top:8%;clip-path:polygon(50% 0,100% 35%,100% 100%,0 100%,0 35%)}
+.bc.ship.v.stern::before{bottom:6%;border-radius:0 0 25% 25%}
+.bc.ship.mid::after{content:'';position:absolute;width:28%;height:28%;border-radius:50%;background:#4e5864;box-shadow:inset 0 0 0 2px #aab4be;z-index:1}
+.bc.ship.pick::before{background:linear-gradient(#ffd75e,#e0a800);border-color:#fff3b0}
+.bc.ship.pick.v::before{background:linear-gradient(90deg,#ffd75e,#e0a800)}
+.bc.prev{background:#7fd18b!important}.bc.prevbad{background:#e57373!important}
+.bc.hit{background:#e67e22}.bc.hit::before{opacity:.55}
+.bc.sunk{background:#922b21}.bc.sunk::before{opacity:.7;filter:grayscale(1) brightness(.6)}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -2864,16 +2879,18 @@ const fleetOf = (g, p) => { try { return JSON.parse(gDec(g.fleets?.[p], g.id + p
 const shotsOn = (g, p) => g.shots?.[p] || {};
 function sunkShips(g, p){ const f = fleetOf(g, p) || [], s = shotsOn(g, p); return f.filter(sh => sh.cells.every(c => s[c])); }
 function bsGrid(g, p, opts){
-  const f = opts.fleet || fleetOf(g, p) || [], s = shotsOn(g, p), shipAt = {}, sunk = new Set();
-  f.forEach(sh => sh.cells.forEach(c => { shipAt[c] = sh.n; }));
+  const f = opts.fleet || fleetOf(g, p) || [], s = shotsOn(g, p), part = {}, sunk = new Set();
+  f.forEach(sh => { const v = sh.cells.length > 1 && sh.cells[1] - sh.cells[0] === BS_N;
+    sh.cells.forEach((c, i) => { part[c] = { n: sh.n, v, end: i === 0 ? 'bow' : i === sh.cells.length - 1 ? 'stern' : 'mid' }; }); });
   if (!opts.fleet) sunkShips(g, p).forEach(sh => sh.cells.forEach(c => sunk.add(c)));
+  const pickName = opts.setup && G.bShip !== null ? BS_FLEET[G.bShip][0] : null;
   let h = '';
   for (let c = 0; c < BS_N * BS_N; c++) {
-    const shot = s[c], show = opts.own && shipAt[c];
-    const cls = shot ? (shot.h ? (sunk.has(c) ? 'sunk' : 'hit') : 'miss') : show ? 'ship' : '';
-    h += `<button class="bc ${cls} ${opts.pick && G.bShip !== null && !shot ? '' : ''}" ${opts.act && !shot ? `data-act="${opts.act}" data-id="${c}"` : ''}>${shot ? (shot.h ? (sunk.has(c) ? '💥' : '🔥') : '•') : ''}</button>`;
+    const shot = s[c], pt = part[c], show = (opts.own || sunk.has(c)) && pt;
+    const cls = ['bc', show ? `ship ${pt.v ? 'v' : 'h'} ${pt.end}` : '', show && pt.n === pickName ? 'pick' : '', shot ? (shot.h ? (sunk.has(c) ? 'sunk' : 'hit') : 'miss') : ''].join(' ');
+    h += `<button class="${cls}" data-cell="${c}" ${opts.act && !shot ? `data-act="${opts.act}" data-id="${c}"` : ''}>${shot ? `<span class="mk">${shot.h ? (sunk.has(c) ? '💥' : '🔥') : '•'}</span>` : ''}</button>`;
   }
-  return `<div class="bsgrid ${opts.small ? 'small' : ''}">${h}</div>`;
+  return `<div class="bsgrid ${opts.small ? 'small' : ''} ${opts.setup ? 'setup' : ''}">${h}</div>`;
 }
 function viewBattleships(g){
   if (g.status === 'setup') {
@@ -2881,11 +2898,10 @@ function viewBattleships(g){
     G.draft ??= (fleetOf(g, S.me) || randomFleet());
     return `<div class="gturn">${g.players.map(p => `${esc(P(p).name)} ${ready[p] ? '✅' : '⏳'}`).join(' · ')}</div>
       ${mineReady ? `<p class="muted">Your fleet is ready! Waiting for everyone else to place theirs…</p>${bsGrid(g, S.me, { own: true, fleet: fleetOf(g, S.me) })}` : `
-      <p class="muted small">Place your fleet. Shuffle until you're happy, or pick a ship below and tap where it should start.</p>
-      ${bsGrid(g, S.me, { own: true, fleet: G.draft, act: 'bsPlace' })}
-      <div class="chips" style="margin:8px 0">${BS_FLEET.map(([n, len], i) => `<button class="chip ${G.bShip === i ? 'on' : ''}" data-act="bsShip" data-id="${i}">${n} (${len})</button>`).join('')}
-        <button class="chip" data-act="bsRotate">${G.bVert ? '↕ Down' : '↔ Across'}</button></div>
-      <div class="gbtns"><button class="btn" data-act="bsShuffle">🎲 Shuffle</button><button class="btn primary" data-act="bsReady">I'm ready!</button></div>`}`;
+      <p class="muted small">Drag a ship to move it, or tap a ship to pick it then tap where it should go. 🔄 turns the picked ship.</p>
+      ${bsGrid(g, S.me, { own: true, fleet: G.draft, act: 'bsPlace', setup: true })}
+      <div class="chips" style="margin:8px 0">${BS_FLEET.map(([n, len], i) => `<button class="chip ${G.bShip === i ? 'on' : ''}" data-act="bsShip" data-id="${i}">${'▬'.repeat(len)} ${n}</button>`).join('')}</div>
+      <div class="gbtns"><button class="btn" data-act="bsRotate">🔄 Turn</button><button class="btn" data-act="bsShuffle">🎲 Shuffle</button><button class="btn primary" data-act="bsReady">I'm ready!</button></div>`}`;
   }
   const out = g.out || [], foes = g.players.filter(p => p !== S.me && !out.includes(p)), mine = isMyTurn(g);
   if (!G.bTarget || !foes.includes(G.bTarget)) G.bTarget = foes[0];
@@ -3002,7 +3018,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v8.1</p>`);
+    <p class="muted small">Doughty HQ v8.2</p>`);
 }
 
 function sheetChangePin(){
@@ -3037,6 +3053,43 @@ function limitHit(){
 }
 const guard = fn => async (...a) => { const slow = setTimeout(() => toast('Still saving… check your internet'), 8000); try { await fn(...a); } catch (e) { console.error(e); if (e.code === 'resource-exhausted') { limitHit(); return; } toast(e.code === 'permission-denied' ? 'Not allowed (permission denied)' : 'Could not save (' + (e.code || e.message || 'error') + ')'); } finally { clearTimeout(slow); } };
 
+function bsTry(n, start, vert){
+  const len = BS_FLEET.find(x => x[0] === n)[1], r0 = Math.floor(start / BS_N), c0 = start % BS_N;
+  if (start < 0 || (vert ? r0 + len > BS_N : c0 + len > BS_N)) return null;
+  const cells = Array.from({ length: len }, (_, i) => vert ? start + i * BS_N : start + i);
+  const others = G.draft.filter(x => x.n !== n), taken = new Set(others.flatMap(x => x.cells));
+  if (cells.some(x => taken.has(x))) return null;
+  return [...others, { n, cells }];
+}
+// drag a ship around the setup board
+(() => {
+  let drag = null;
+  const cellAt = (x, y) => { const el = document.elementFromPoint(x, y)?.closest('.bsgrid.setup [data-cell]'); return el ? +el.dataset.cell : null; };
+  const clearPrev = () => $$('.bsgrid.setup .prev, .bsgrid.setup .prevbad').forEach(e => e.classList.remove('prev', 'prevbad'));
+  document.addEventListener('pointerdown', e => {
+    const el = e.target.closest('.bsgrid.setup [data-cell]'); if (!el || !G.draft) return;
+    const c = +el.dataset.cell, sh = G.draft.find(x => x.cells.includes(c)); if (!sh) return;
+    const v = sh.cells.length > 1 && sh.cells[1] - sh.cells[0] === BS_N;
+    drag = { n: sh.n, off: sh.cells.indexOf(c), v, x: e.clientX, y: e.clientY, moved: false, res: null };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+    drag.moved = true; e.preventDefault();
+    const c = cellAt(e.clientX, e.clientY); clearPrev(); if (c === null) { drag.res = null; return; }
+    const start = drag.v ? c - drag.off * BS_N : c - drag.off, res = bsTry(drag.n, start, drag.v);
+    const len = BS_FLEET.find(x => x[0] === drag.n)[1], cells = Array.from({ length: len }, (_, i) => drag.v ? start + i * BS_N : start + i);
+    cells.forEach(x => $(`.bsgrid.setup [data-cell="${x}"]`)?.classList.add(res ? 'prev' : 'prevbad'));
+    drag.res = res;
+  }, { passive: false });
+  document.addEventListener('pointerup', () => {
+    if (!drag) return; const d = drag; drag = null; clearPrev();
+    if (!d.moved) return;   // a tap: handled by the normal click (select)
+    G.suppressClick = Date.now();
+    if (d.res) { G.draft = d.res; G.bShip = BS_FLEET.findIndex(([n]) => n === d.n); render(); } else toast("It won't fit there");
+  });
+  document.addEventListener('click', e => { if (G.suppressClick && Date.now() - G.suppressClick < 400 && e.target.closest('.bsgrid.setup')) { e.stopPropagation(); e.preventDefault(); } }, true);
+})();
 const GAME_ACT = {
   openGame(id){ S.gameId = id; G.placed = []; G.sel = null; G.swap = new Set(); G.draft = null; G.bShip = null; S.tab = 'games'; ls.set('dhq-tab', 'games'); scrollTo(0, 0); render();
     const g = (S.data.games || []).find(x => x.id === id); if (g?.type === 'scrabble') loadDict().then(() => render()).catch(() => toast("Couldn't load the dictionary, check your internet")); },
@@ -3131,16 +3184,21 @@ const GAME_ACT = {
 
   /* battleships */
   bsShuffle(){ G.draft = randomFleet(); render(); },
-  bsShip(i){ G.bShip = +i; render(); },
-  bsRotate(){ G.bVert = !G.bVert; render(); },
+  bsShip(i){ G.bShip = G.bShip === +i ? null : +i; render(); },
+  bsRotate(){
+    if (G.bShip === null) { toast('Tap a ship first, then 🔄 to turn it'); return; }
+    const n = BS_FLEET[G.bShip][0], sh = G.draft.find(x => x.n === n); if (!sh) return;
+    const v = sh.cells.length > 1 && sh.cells[1] - sh.cells[0] === BS_N, res = bsTry(n, sh.cells[0], !v);
+    if (!res) { toast("No room to turn it there. Move it first"); return; }
+    G.draft = res; render();
+  },
   bsPlace(c){
-    if (G.bShip === null) { toast('Pick a ship below first, or press Shuffle'); return; }
-    c = +c; const [n, len] = BS_FLEET[G.bShip], r0 = Math.floor(c / BS_N), c0 = c % BS_N;
-    if (G.bVert ? r0 + len > BS_N : c0 + len > BS_N) { toast("It won't fit there"); return; }
-    const cells = Array.from({ length: len }, (_, i) => G.bVert ? c + i * BS_N : c + i);
-    const others = G.draft.filter(s => s.n !== n), taken = new Set(others.flatMap(s => s.cells));
-    if (cells.some(x => taken.has(x))) { toast('That overlaps another ship'); return; }
-    G.draft = [...others, { n, cells }]; G.bShip = null; render();
+    c = +c; const hit = G.draft.find(sh => sh.cells.includes(c));
+    if (hit) { const i = BS_FLEET.findIndex(([n]) => n === hit.n); G.bShip = G.bShip === i ? null : i; render(); return; }
+    if (G.bShip === null) { toast('Tap a ship to pick it, or drag it'); return; }
+    const n = BS_FLEET[G.bShip][0], cur = G.draft.find(x => x.n === n), v = cur && cur.cells.length > 1 && cur.cells[1] - cur.cells[0] === BS_N;
+    const res = bsTry(n, c, v); if (!res) { toast("It won't fit there"); return; }
+    G.draft = res; render();
   },
   bsReady: guard(async () => {
     const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g) return;
