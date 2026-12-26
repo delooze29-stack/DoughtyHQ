@@ -913,8 +913,8 @@ function scheduleRender(){ if (rq) return; rq = requestAnimationFrame(() => { rq
 
 /* ---------- alerts for new things while the app is open in the background ---------- */
 const NOTIFY_KINDS = [['messages','💬 Chat messages'],['games','🎮 Game turns'],['requests','🙋 Jobs asked of me'],['notices','📌 New notices'],['events','📅 New things in the calendar'],
-  ['polls','🗳️ New family votes'],['delreqs','🗑️ Requests to delete things'],['comments','💬 Comments on jobs, chores & calendar'],['rsvp',"✅ Replies to things I've arranged"],['chorechk','🧹 Chores to check, and checked'],['reminders','⏰ Reminders, and who did them'],['pollresult','🏆 Vote results'],['pollother','✏️ New answers added to votes'],['elffound','🧝 When Jessica finds an elf'],['teascore','⭐ Marks for tea I cooked'],['meals',"🍽️ What's for tea"],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
-const notifyPrefs = () => ({ elffound: true, pollother: true, pollresult: true, teascore: true, reminders: true, chorechk: true, rsvp: true, delreqs: true, comments: true, meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
+  ['polls','🗳️ New family votes'],['delreqs','🗑️ Requests to delete things'],['comments','💬 Comments on jobs, chores & calendar'],['rsvp',"✅ Replies to things I've arranged"],['chorechk','🧹 Chores to check, and checked'],['reminders','⏰ Reminders, and who did them'],['pollresult','🏆 Vote results'],['pollother','✏️ New answers added to votes'],['elffound','🧝 When Jessica finds an elf'],['teascore','⭐ Marks for tea I cooked'],['meals',"🍽️ What's for tea"],['watch','📺 TV reminders, and rating what we watched'],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
+const notifyPrefs = () => ({ watch: true, elffound: true, pollother: true, pollresult: true, teascore: true, reminders: true, chorechk: true, rsvp: true, delreqs: true, comments: true, meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
 const shiftTxt = r => `${niceDate(r.date)}${r.off ? ' · day off' : ' · ' + time12(r.start) + (r.end ? '–' + time12(r.end) : '')}`;
 function alertNew(col, prev, rows){
   if (!NOTIFY_KINDS.some(k => k[0] === col) || !notifyPrefs()[col] || (col === 'delreqs' && !canSetJobs())) return;
@@ -4762,7 +4762,8 @@ function sheetWatchPlan(title, where, date, time, who, end){
   openSheet(`📅 Watch ${title}`, `<label class="field"><span>Day</span><input type="date" id="wpDate" value="${date || today()}"></label>
     <div class="row2"><label class="field"><span>Starts</span><input type="time" id="wpTime" value="${st}"></label><label class="field"><span>Finishes</span><input type="time" id="wpEnd" value="${end}"></label></div>
     <div class="field"><label>Who's watching?</label>${personChips(sel)}</div>
-    <p class="muted small">Adds it to their calendars and asks if they can make it.</p>
+    <div class="field"><label>Remind us</label><div class="chips" id="wpRem">${[['1d', 'Day before'], ['12h', '12 hours before'], ['1h', '1 hour before']].map(([k, l]) => `<button type="button" class="chip ${k === '1h' ? 'on' : ''}" data-act="chipTog" data-id="${k}">🔔 ${l}</button>`).join('')}</div></div>
+    <p class="muted small">Adds it to their calendars and asks if they can make it. Afterwards everyone gets asked to rate it.</p>
     <div class="sheet-acts"><button class="btn primary" data-act="wpSave" data-id="${esc(title)}|${esc(where || '')}">Add to calendar</button></div>`);
 }
 
@@ -4949,7 +4950,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v13.7</p>`);
+    <p class="muted small">Doughty HQ v13.8</p>`);
 }
 
 function sheetChangePin(){
@@ -5109,7 +5110,7 @@ const GAME_ACT = {
   wpSave: guard(async v => {
     const [title, where] = v.split('|'), date = $('#wpDate')?.value || today(), start = $('#wpTime')?.value || '19:30';
     const endM = Math.min(23 * 60 + 59, toMin(start) + 90), end = ($('#wpEnd')?.value && $('#wpEnd').value > start) ? $('#wpEnd').value : `${String(Math.floor(endM / 60)).padStart(2, '0')}:${String(endM % 60).padStart(2, '0')}`;
-    await S.store.add('events', clean({ title: `📺 ${title}`, watch: title, type: 'outing', date, allDay: false, start, end, who: (w => w.length ? w : PEOPLE.map(p => p.id))(pickedPeople(sheetRoot())), repeat: 'none', notes: where ? `On ${where}` : '', askRsvp: true, by: S.me, createdAt: now() }));
+    await S.store.add('events', clean({ title: `📺 ${title}`, watch: title, remind: $$('#wpRem .chip.on').map(c => c.dataset.id), type: 'outing', date, allDay: false, start, end, who: (w => w.length ? w : PEOPLE.map(p => p.id))(pickedPeople(sheetRoot())), repeat: 'none', notes: where ? `On ${where}` : '', askRsvp: true, by: S.me, createdAt: now() }));
     closeSheet(); toast(`📅 ${title} is on the calendar for ${longDate(date)}, ${time12(start)}`);
   }),
   tmSvc(k){ S.tmSvc = k; render(); },
@@ -5568,6 +5569,7 @@ const ACT = {
   settings: sheetSettings,
 
   /* chips inside sheets */
+  chipTog(_, el){ el.classList.toggle('on'); },
   chip(id, el){ el.classList.toggle('on'); const all = $('[data-act="chipAll"]', sheetRoot()); if (all) all.classList.toggle('on', pickedPeople(sheetRoot()).length === PEOPLE.length); },
   chipAll(_, el){ const on = !el.classList.contains('on'); el.classList.toggle('on', on); $$('.chip.person', sheetRoot()).forEach(c => c.classList.toggle('on', on)); },
   chipDay(_, el){ el.classList.toggle('on'); },
@@ -5867,6 +5869,7 @@ const ACT = {
     if (where === 'elfquiz') return sheetElfQuizMenu();
     if (where === 'chorechk') { const [cid, d] = x.split('~'); return sheetChoreCheck(cid, d); }
     if (where === 'ev') { const e = S.data.events.find(z => z.id === x); if (e) { S.calDay = e.date; S.calMonth = e.date.slice(0, 7) + '-01'; ACT.tab('calendar'); return sheetEvent(x); } return ACT.tab('calendar'); }
+    if (where === 'rate') { ACT.goList('tv'); return setTimeout(() => ACT.wcYes(x), 200); }
     if (where === 'delreq') return sheetDelReq(x);
     if (where === 'board') return ACT.tab('board');
     if (where === 'home') return ACT.tab('home');

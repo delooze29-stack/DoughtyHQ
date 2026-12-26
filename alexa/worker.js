@@ -652,6 +652,24 @@ async function reminderTick(env) {
     items.push({ to, kind: 'reminders', title: '⏰ ' + r.text + (remTurn(r, t) ? ' · ' + remTurn(r, t) : ''), body: 'Tap Done in Doughty HQ when it\'s sorted', go: 'reminders|' });
   return deliver(env, tok, items);
 }
+// planned TV nights: reminders (day before, 12 hours, 1 hour) and, once it's over, "did you watch it? rate it"
+async function watchTick(env) {
+  const tok = await getToken(env), t = ukDate(), { mins } = ukClock();
+  const evs = (await listWith(tok, 'events')).filter(e => (e.watch || /^📺 /.test(e.title || '')) && e.date && e.start);
+  const toMins = x => { const [h, m] = String(x).split(':').map(Number); return h * 60 + (m || 0); };
+  const OFF = { '1d': 1440, '12h': 720, '1h': 60 }, items = [];
+  for (const e of evs) {
+    const day = Math.round((parse(e.date) - parse(t)) / 864e5); if (day < -1 || day > 2) continue;
+    const title = e.watch || String(e.title).replace(/^📺\s*/, ''), who = (e.who && e.who.length ? e.who : FAMILY).filter(p => (e.rsvp || {})[p] !== 'no');
+    const until = day * 1440 + toMins(e.start) - mins, since = mins - (day * 1440 + toMins(e.end || e.start) );
+    const nice = s => { const [h, m] = s.split(':').map(Number); return (h % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? 'am' : 'pm'); };
+    for (const r of (e.remind || [])) { const o = OFF[r]; if (o && until <= o && until > o - 15)
+      for (const to of who) items.push({ to, kind: 'watch', title: '📺 ' + title, body: r === '1d' ? 'Tomorrow at ' + nice(e.start) : r === '12h' ? 'Later today at ' + nice(e.start) : 'Starts at ' + nice(e.start) + ' · in an hour', go: 'ev|' + e.id }); }
+    if (since >= 0 && since < 15) for (const to of who.filter(p => !((e.seen || {}).hasOwnProperty(p))))
+      items.push({ to, kind: 'watch', title: '⭐ Did you watch ' + title + '?', body: 'Tap to give it a rating', go: 'rate|' + e.id });
+  }
+  return items.length ? deliver(env, tok, items) : 0;
+}
 async function morning(env) {
   const tok = await getToken(env), t = ukDate();
   const meals = await listWith(tok, 'meals'), m = meals.find(x => x.id === t);
@@ -685,6 +703,7 @@ export default {
     const { mins } = ukClock();
     if (mins >= 8 * 60 && mins < 8 * 60 + 15) ctx.waitUntil(morning(env).catch(e => console.log('morning', e.message)));
     ctx.waitUntil(reminderTick(env).catch(e => console.log('reminders', e.message)));
+    ctx.waitUntil(watchTick(env).catch(e => console.log('watch', e.message)));
   },
   async fetch(request, env) {
     if (new URL(request.url).pathname.startsWith('/tmdb/')) return handleTmdb(request, env).catch(e => new Response('Error: ' + e.message, { status: 500 }));
