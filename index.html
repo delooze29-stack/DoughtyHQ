@@ -235,11 +235,13 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .sq.tile i{position:absolute;right:1px;bottom:0;font:600 6px/1 system-ui;font-style:normal}
 .sq.tile.new{background:#ffe9a6;outline:2px solid #2e7d32;z-index:1}
 .sq.tile.last{box-shadow:inset 0 -2px 0 #d9b15c,0 0 0 1.5px #e08a00}
-.rack{display:flex;gap:5px;justify-content:center;margin:10px 0 4px}
+.rack{touch-action:none;display:flex;gap:5px;justify-content:center;margin:10px 0 4px}
 .rt{width:42px;height:42px;border-radius:7px;border:0;background:#f5d48a;color:#3b2a10;font:800 20px/1 system-ui;position:relative;box-shadow:inset 0 -3px 0 #d9b15c}
 .rt i{position:absolute;right:3px;bottom:3px;font:700 9px/1 system-ui;font-style:normal}
 .rt.sel{transform:translateY(-6px);outline:3px solid #2e7d32}
 .rt.sw{outline:3px solid #b3261e;opacity:.7}
+.rt.dragghost{position:fixed;z-index:300;pointer-events:none;transform:scale(1.15);box-shadow:0 8px 18px rgba(0,0,0,.35)}
+.sq.dropok{outline:3px solid #2e7d32;z-index:2}
 .rt.gone{background:transparent;box-shadow:inset 0 0 0 2px var(--line)}
 .letters{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .letters .rt{width:100%}
@@ -3188,8 +3190,8 @@ function rackView(g){
   if (!G.rackOrder || G.rackOrder.length !== r.length || G.rackFor !== g.id + g.turnKey + r.join('')) { G.rackOrder = r.map((_, i) => i); G.rackFor = g.id + g.turnKey + r.join(''); }
   return G.rackOrder.map(i => ({ i, l: r[i] }));
 }
-function scrabbleCheck(g){
-  const board = g.board || {}, pl = G.placed;
+function scrabbleCheck(g, pl = G.placed){
+  const board = g.board || {};
   if (!pl.length) return { err: 'Put some tiles on the board first' };
   const rows = new Set(pl.map(p => p.r)), cols = new Set(pl.map(p => p.c));
   if (rows.size > 1 && cols.size > 1) return { err: 'Tiles must all be in one line, across or down' };
@@ -3223,6 +3225,80 @@ function scrabbleCheck(g){
   const bingo = pl.length === 7 ? 50 : 0;
   return { words, bingo, total: words.reduce((a, x) => a + x.pts, 0) + bingo };
 }
+const HINTS = 3, HINT_COST = 5;
+let DICT_BY_LEN = null;
+function findMoves(g, rack, limitMs = 2500){
+  if (!DICT) return null;
+  if (!DICT_BY_LEN) { DICT_BY_LEN = {}; for (const w of DICT) if (w.length >= 2 && w.length <= 15) (DICT_BY_LEN[w.length] ??= []).push(w.toUpperCase()); }
+  const board = g.board || {}, empty = !Object.keys(board).length, t0 = Date.now();
+  const rc = {}; let blanks = 0; for (const l of rack) l === '?' ? blanks++ : rc[l] = (rc[l] || 0) + 1;
+  const bc = {}; for (const k in board) bc[board[k].l] = (bc[board[k].l] || 0) + 1;
+  const maxExtra = empty ? 0 : 8, best = [], seen = new Set();
+  const at = (r, c) => board[r + ',' + c];
+  for (let len = 2; len <= Math.min(15, rack.length + maxExtra); len++) {
+    for (const w of DICT_BY_LEN[len] || []) {
+      // quick filter: letters we don't hold must exist on the board (or be covered by blanks)
+      const need = {}; let miss = 0, missFromBoard = 0;
+      for (const ch of w) need[ch] = (need[ch] || 0) + 1;
+      for (const ch in need) { const over = need[ch] - (rc[ch] || 0); if (over > 0) { const fromBoard = Math.min(over, bc[ch] || 0); missFromBoard += fromBoard; miss += over - fromBoard; } }
+      if (miss > blanks) continue;
+      if (empty && missFromBoard) continue;
+      for (const horiz of [true, false]) for (let fixed = 0; fixed < 15; fixed++) for (let st = 0; st + len <= 15; st++) {
+        const cell = i => horiz ? [fixed, st + i] : [st + i, fixed];
+        const [br, bcc] = cell(-1), [ar, acc] = cell(len);
+        if (at(br, bcc) || at(ar, acc)) continue;
+        const pl = [], left = { ...rc }; let bl = blanks, ok = true, touches = false;
+        for (let i = 0; i < len && ok; i++) {
+          const [r, c] = cell(i), b = at(r, c);
+          if (b) { if (b.l !== w[i]) ok = false; else touches = true; continue; }
+          if (left[w[i]] > 0) { left[w[i]]--; pl.push({ r, c, l: w[i] }); }
+          else if (bl > 0) { bl--; pl.push({ r, c, l: w[i], blank: true }); }
+          else ok = false;
+          if (ok && !touches && [[1,0],[-1,0],[0,1],[0,-1]].some(([dr, dc]) => at(r + dr, c + dc))) touches = true;
+        }
+        if (!ok || !pl.length || pl.length > rack.length) continue;
+        if (empty ? !pl.some(p => p.r === 7 && p.c === 7) : !touches) continue;
+        const key = pl.map(p => p.r + ',' + p.c + p.l).join('|'); if (seen.has(key)) continue; seen.add(key);
+        const chk = scrabbleCheck(g, pl);
+        if (chk.err) continue;
+        best.push({ pl, total: chk.total, words: chk.words });
+      }
+      if (Date.now() - t0 > limitMs) break;
+    }
+    if (Date.now() - t0 > limitMs) break;
+  }
+  return best.sort((a, b) => b.total - a.total);
+}
+(() => {
+  let d = null;
+  document.addEventListener('pointerdown', e => {
+    const t = e.target.closest('#gRackRow .rt:not(.gone)'); if (!t || G.swapMode) return;
+    d = { i: +t.dataset.id, pos: +t.dataset.pos, l: t.dataset.l, x: e.clientX, y: e.clientY, moved: false, ghost: null, src: t };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!d) return;
+    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+    e.preventDefault();
+    if (!d.moved) { d.moved = true; d.ghost = d.src.cloneNode(true); d.ghost.className = 'rt dragghost'; document.body.appendChild(d.ghost); d.src.style.opacity = '.3'; }
+    d.ghost.style.left = (e.clientX - 21) + 'px'; d.ghost.style.top = (e.clientY - 34) + 'px';
+    $$('.sq.dropok').forEach(x => x.classList.remove('dropok'));
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const sq = under?.closest('.sq[data-act="gCell"]'); if (sq) sq.classList.add('dropok');
+  }, { passive: false });
+  document.addEventListener('pointerup', e => {
+    if (!d) return; const x = d; d = null;
+    $$('.sq.dropok').forEach(z => z.classList.remove('dropok'));
+    if (!x.moved) return;
+    x.ghost?.remove(); x.src.style.opacity = '';
+    G.suppressClick = Date.now();
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const sq = under?.closest('.sq[data-act="gCell"]'), rt = under?.closest('#gRackRow [data-pos]');
+    if (sq) { G.sel = x.i; ACT.gCell(sq.dataset.id); return; }
+    if (rt) { const to = +rt.dataset.pos, ord = G.rackOrder, from = ord.indexOf(x.i); if (from > -1) { ord.splice(from, 1); ord.splice(to, 0, x.i); } render(); return; }
+    render();
+  });
+  document.addEventListener('click', e => { if (G.suppressClick && Date.now() - G.suppressClick < 400 && e.target.closest('#gRackRow, .scboard')) { e.stopPropagation(); e.preventDefault(); } }, true);
+})();
 function scrabbleEndPatch(g){
   const scores = { ...g.scores }; let bonus = 0, finisher = null;
   for (const p of g.players) { const r = gDec(g.racks?.[p], g.id + p); const v = [...r].reduce((a, l) => a + (SC_VAL[l] || 0), 0); scores[p] -= v; bonus += v; if (!r.length) finisher = p; }
@@ -3240,18 +3316,22 @@ function viewScrabble(g){
     if (t || p) { const x = t || p; cells += `<button class="sq tile ${p ? 'new' : ''} ${last ? 'last' : ''}" ${p ? `data-act="gUnplace" data-id="${k}"` : ''}>${x.l}<i>${x.blank ? '' : SC_VAL[x.l]}</i></button>`; }
     else cells += `<button class="sq ${pm || ''}" data-act="gCell" data-id="${k}">${k === '7,7' ? '★' : pm ? pm : ''}</button>`;
   }
-  const sc = g.players.map(p => `<span class="gp ${curPid(g) === p && g.status === 'playing' ? 'on' : ''}">${av(p, 'sm')}<b>${esc(P(p).name)}</b> ${g.scores?.[p] || 0}</span>`).join('');
+  const sc = g.players.map(p => `<span class="gp ${curPid(g) === p && g.status === 'playing' ? 'on' : ''}">${av(p, 'sm')}<b>${esc(P(p).name)}</b> ${g.scores?.[p] || 0}${g.hints?.[p] ? ` <span title="hints used">💡${g.hints[p]}</span>` : ''}</span>`).join('');
+  if (mine && DICT && G.noMovesChecked !== g.id + ':' + g.turnKey) { G.noMovesChecked = g.id + ':' + g.turnKey; setTimeout(() => { const m = findMoves(g, myRack(g), 3000); if (m && !m.length) { G.noMoves = g.id + ':' + g.turnKey; render(); } }, 400); }
   const left = bagOf(g).length;
   return `<div class="gscores">${sc}</div>
     ${g.status === 'done' ? gameOverBanner(g) : `<div class="gturn">${mine ? '<b>Your go!</b>' : `Waiting for <b>${esc(P(curPid(g)).name)}</b>`} · <span id="gTimer">${timeLeftTxt(g)}</span> · 🎒 ${left} left in the bag</div>`}
     <div class="scboard">${cells}</div>
     ${g.status === 'playing' ? `
-    <div class="rack">${rack.map(({ i, l }) => usedIdx.has(i) ? `<span class="rt gone"></span>` : `<button class="rt ${G.sel === i ? 'sel' : ''} ${G.swap.has(i) ? 'sw' : ''}" data-act="gRack" data-id="${i}">${l === '?' ? '' : l}<i>${SC_VAL[l] || ''}</i></button>`).join('')}</div>
+    <div class="rack" id="gRackRow">${rack.map(({ i, l }, pos) => usedIdx.has(i) ? `<span class="rt gone" data-pos="${pos}"></span>` : `<button class="rt ${G.sel === i ? 'sel' : ''} ${G.swap.has(i) ? 'sw' : ''}" data-act="gRack" data-id="${i}" data-pos="${pos}" data-l="${l}">${l === '?' ? '' : l}<i>${SC_VAL[l] || ''}</i></button>`).join('')}</div>
+    <div class="small muted" style="text-align:center;margin-bottom:4px">Drag letters onto the board, or drag them along your rack to rearrange</div>
     ${mine ? `${chk ? `<div class="gchk ${chk.err ? 'bad' : 'ok'}">${chk.err ? esc(chk.err) : `${chk.words.map(w => `${w.w} ${w.pts}`).join(' + ')}${chk.bingo ? ' + 50 for using all 7!' : ''} = <b>${chk.total} points</b>`}</div>` : `<div class="gchk">Tap a letter, then tap a square. Tap a placed letter to take it back.</div>`}
       <div class="gbtns">${G.swapMode ? `<button class="btn primary" data-act="gSwapGo">${G.swap.size ? `Swap ${G.swap.size} tile${G.swap.size > 1 ? 's' : ''}` : 'Pick tiles to swap'}</button><button class="btn" data-act="gSwapCancel">Cancel</button>` : `
         <button class="btn primary" data-act="gPlay" ${chk && !chk.err ? '' : 'aria-disabled="true"'}>Play</button>
         <button class="btn" data-act="gRecall">↩ Back</button><button class="btn" data-act="gShuffle">🔀</button>
-        <button class="btn" data-act="gSwapMode">Swap</button><button class="btn" data-act="gPass">Pass</button>`}</div>` : `<div class="gchk">These are your letters. You can plan your word while you wait 🤔</div>`}` : ''}
+        <button class="btn" data-act="gSwapMode">Swap</button><button class="btn" data-act="gPass">Pass</button>`}</div>
+      ${G.swapMode ? '' : `<button class="btn" style="width:100%;margin-top:2px" data-act="gHint">💡 Hint (${Math.max(0, HINTS - (g.hints?.[S.me] || 0))} left · costs ${HINT_COST} points)</button>`}
+      ${G.noMoves === g.id + ':' + g.turnKey ? `<div class="gchk bad">🤔 There are no possible words with your letters. Swap some tiles, or pass.</div>` : ''}` : `<div class="gchk">These are your letters. You can plan your word while you wait 🤔</div>`}` : ''}
     ${gameLog(g)}`;
 }
 
@@ -3318,6 +3398,7 @@ function gameLog(g){
     const away = x.away ? ` <span class="away">👀 left the app ${x.away.n}× (${fmtSecs(x.away.s)})</span>` : '';
     let t;
     if (x.timeout) t = `⏰ ran out of time`;
+    else if (x.hint) t = `used a 💡 hint (−${HINT_COST} points)`;
     else if (x.pass) t = 'passed';
     else if (x.swap) t = `swapped ${x.swap} tile${x.swap > 1 ? 's' : ''}`;
     else if (x.words) t = `played <b>${x.words.map(esc).join(', ')}</b> for ${x.pts}${x.bingo ? ' (used all 7! 🎉)' : ''}`;
@@ -3413,7 +3494,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v10.0</p>`);
+    <p class="muted small">Doughty HQ v10.1</p>`);
 }
 
 function sheetChangePin(){
@@ -3544,6 +3625,21 @@ const GAME_ACT = {
     G.placed.push({ r, c, i: G.sel, l }); G.sel = null; render();
   },
   gBlank(x){ const b = G.pendingBlank; if (!b) return; G.placed.push({ ...b, l: x, blank: true }); G.pendingBlank = null; G.sel = null; closeSheet(); render(); },
+  gHint: guard(async () => {
+    const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g)) return;
+    const used = g.hints?.[S.me] || 0;
+    if (used >= HINTS) { toast(`You've used all ${HINTS} hints this game`); return; }
+    await loadDict(); toast('💡 Thinking…');
+    const moves = findMoves(g, myRack(g), 4000);
+    if (!moves || !moves.length) { G.noMoves = g.id + ':' + g.turnKey; toast("There's nothing you can play. Swap or pass. (No points taken)"); render(); return; }
+    if (!await ask(`Use a hint? It costs ${HINT_COST} points and everyone will see you used one. (${HINTS - used - 1} left after this)`)) return;
+    const pick = moves[0], rack = myRack(g), usedIdx = new Set();
+    G.placed = pick.pl.map(p => { const i = rack.findIndex((l, k) => !usedIdx.has(k) && (p.blank ? l === '?' : l === p.l)); usedIdx.add(i); return { ...p, i }; });
+    G.sel = null;
+    await S.store.update('games', g.id, { hints: { ...(g.hints || {}), [S.me]: used + 1 }, scores: { ...g.scores, [S.me]: (g.scores?.[S.me] || 0) - HINT_COST },
+      log: [...(g.log || []), { pid: S.me, hint: true, at: Date.now() }].slice(-40), updatedAt: Date.now() });
+    toast(`💡 Try ${pick.words[0].w} for ${pick.total}. It's on the board, press Play if you like it`);
+  }),
   gUnplace(k){ G.placed = G.placed.filter(p => p.r + ',' + p.c !== k); render(); },
   gRecall(){ G.placed = []; G.sel = null; render(); },
   gShuffle(){ shuffleArr(G.rackOrder); render(); },
