@@ -4484,13 +4484,15 @@ async function tmGet(path){ const r = await fetch(TMDB + path); if (!r.ok) throw
 async function tmLoad(svc){
   if (TMC[svc]?.loading || TMC[svc]?.at > Date.now() - 6 * 3600e3) return;
   const s = SVC.find(x => x[0] === svc); TMC[svc] = { loading: true };
+  // everyone: no porn (TMDB's "adult" flag). Jessica also gets films up to 12A and family-friendly TV
   const base = `watch_region=GB&with_watch_providers=${s[2]}&with_watch_monetization_types=flatrate&include_adult=false&language=en-GB`;
+  const kidF = S.me === 'jessica' ? '&certification_country=GB&certification.lte=12A' : '', kidT = S.me === 'jessica' ? '&with_genres=10751|10762|16|35|10764|99&without_genres=80,27,10768' : '';
   const recent = addDays(today(), -120);
   try {
     const [tv, films, fresh] = await Promise.all([
-      tmGet(`/discover/tv?${base}&sort_by=popularity.desc&vote_count.gte=60`),
-      tmGet(`/discover/movie?${base}&sort_by=popularity.desc&vote_count.gte=100`),
-      tmGet(`/discover/movie?${base}&sort_by=popularity.desc&primary_release_date.gte=${recent}`)]);
+      tmGet(`/discover/tv?${base}${kidT}&sort_by=popularity.desc&vote_count.gte=60`),
+      tmGet(`/discover/movie?${base}${kidF}&sort_by=popularity.desc&vote_count.gte=100`),
+      tmGet(`/discover/movie?${base}${kidF}&sort_by=popularity.desc&primary_release_date.gte=${recent}`)]);
     TMC[svc] = { at: Date.now(), tv: tmClean(tv).map(x => tmItem(x, 'tv')), films: tmClean(films).map(x => tmItem(x, 'movie')), fresh: tmClean(fresh).map(x => tmItem(x, 'movie')) };
   } catch { TMC[svc] = { err: true, at: 0 }; }
   if (S.tab === 'lists' && S.listTab === 'tv') render();
@@ -4709,7 +4711,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v12.4</p>`);
+    <p class="muted small">Doughty HQ v12.5</p>`);
 }
 
 function sheetChangePin(){
