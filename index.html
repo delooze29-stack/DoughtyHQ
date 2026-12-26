@@ -229,7 +229,7 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .gturn{font-size:13px;margin:4px 0 8px;color:var(--muted)}
 .gturn b{color:var(--ink)}
 .scwrap{overflow:auto;max-height:min(78vh,720px);border-radius:6px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y}
-.scwrap.zoomed{max-height:calc(100vh - 330px - var(--safe-b));min-height:220px}
+.scwrap.zoomed{max-height:calc(100vh - 330px - var(--safe-b));min-height:220px;touch-action:none}
 .rackwood.stick{position:sticky;bottom:calc(66px + var(--safe-b));z-index:20}
 .scboard{--z:1;display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:#b9ab8d;padding:2px;border-radius:6px;touch-action:manipulation}
 .sczoom{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:13px}.sczoom .btn{padding:6px 12px;min-width:0}
@@ -3267,10 +3267,14 @@ const SC_PREM = (() => {
   set('DL', [[0,3],[0,11],[2,6],[2,8],[3,0],[3,7],[3,14],[6,2],[6,6],[6,8],[6,12],[7,3],[7,11],[8,2],[8,6],[8,8],[8,12],[11,0],[11,7],[11,14],[12,6],[12,8],[14,3],[14,11]]);
   return m;
 })();
-let DICT = null, dictLoading = null;
+let DICT = null, dictLoading = null, US_ONLY = new Set();
+// new games pick UK words only (the default) or UK + American. Older games allow both
+const scUK = g => (g.opts?.words || 'all') === 'uk';
+const scValid = (g, w) => DICT.has(w) && !(scUK(g) && US_ONLY.has(w));
 function loadDict(){
   if (DICT) return Promise.resolve(DICT);
-  return dictLoading ??= fetch('./words.txt').then(r => r.text()).then(t => (DICT = new Set(t.split('\n')))).catch(e => { dictLoading = null; throw e; });
+  return dictLoading ??= Promise.all([fetch('./words.txt').then(r => r.text()), fetch('./words-us.txt').then(r => r.ok ? r.text() : '').catch(() => '')])
+    .then(([t, u]) => { US_ONLY = new Set(u.split('\n').filter(Boolean)); return (DICT = new Set(t.split('\n'))); }).catch(e => { dictLoading = null; throw e; });
 }
 function newScrabble(id, players){
   const bag = []; for (const [, l, n] of SC_DIST.matchAll(/([A-Z?])(\d+)/g)) for (let i = 0; i < +n; i++) bag.push(l);
@@ -3323,8 +3327,9 @@ function scrabbleCheck(g, pl = G.placed){
   addWord(wordAt(pl[0].r, pl[0].c, horiz ? 0 : 1, horiz ? 1 : 0));
   for (const p of pl) addWord(wordAt(p.r, p.c, horiz ? 1 : 0, horiz ? 0 : 1));
   if (!words.length) return { err: 'That doesn\u2019t make a word' };
-  const bad = DICT ? words.filter(x => !DICT.has(x.w.toLowerCase())).map(x => x.w) : [];
-  if (bad.length) return { err: `${bad.join(', ')} ${bad.length > 1 ? 'aren\u2019t words' : 'isn\u2019t a word'} in the dictionary`, bad };
+  const bad = DICT ? words.filter(x => !scValid(g, x.w.toLowerCase())).map(x => x.w) : [];
+  const usBad = bad.length && scUK(g) && bad.every(w => DICT.has(w.toLowerCase()));
+  if (bad.length) return { err: usBad ? `${bad.join(', ')} ${bad.length > 1 ? 'are American words' : 'is an American word'}. This game is UK words only 🇬🇧` : `${bad.join(', ')} ${bad.length > 1 ? 'aren\u2019t words' : 'isn\u2019t a word'} in the dictionary`, bad };
   const bingo = pl.length === 7 ? 50 : 0;
   return { words, bingo, total: words.reduce((a, x) => a + x.pts, 0) + bingo };
 }
@@ -3434,10 +3439,33 @@ function setScZoom(z, keep){
 (() => {
   let pin = null;
   const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-  document.addEventListener('touchstart', e => { const w = e.target.closest?.('#scwrap'); if (!w || e.touches.length !== 2) return; pin = { d: dist(e.touches), z: scZoomOf() }; }, { passive: true });
-  document.addEventListener('touchmove', e => { if (!pin || e.touches.length !== 2) return; e.preventDefault(); const w = $('#scwrap'); if (!w) return; const r = w.getBoundingClientRect();
+  // one-finger panning is done by the app itself so the phone's own swipe gestures can't get in the way
+  let pan = null, inert = 0;
+  document.addEventListener('touchstart', e => {
+    const w = e.target.closest?.('#scwrap'); if (!w) return;
+    cancelAnimationFrame(inert);
+    if (e.touches.length === 2) { pan = null; pin = { d: dist(e.touches), z: scZoomOf() }; return; }
+    if (e.touches.length === 1 && scZoomOf() > 1 && !e.target.closest('.sq.tile.new')) { const t = e.touches[0]; pan = { x: t.clientX, y: t.clientY, sl: w.scrollLeft, st: w.scrollTop, moved: false, lx: t.clientX, ly: t.clientY, lt: performance.now(), vx: 0, vy: 0, wy: 0 }; }
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (pan && e.touches.length === 1) {
+      const t = e.touches[0], dx = t.clientX - pan.x, dy = t.clientY - pan.y;
+      if (!pan.moved && Math.hypot(dx, dy) < 6) return;
+      pan.moved = true; e.preventDefault();
+      const w = $('#scwrap'); if (!w) return;
+      const wantTop = pan.st - dy; w.scrollLeft = pan.sl - dx; w.scrollTop = wantTop;
+      const extra = wantTop - w.scrollTop - pan.wy; if (Math.abs(extra) > 0) { scrollBy(0, extra); pan.wy += extra; }   // past the board's top or bottom: scroll the page
+      const now = performance.now(), dt = Math.max(1, now - pan.lt); pan.vx = (pan.lx - t.clientX) / dt * 16; pan.vy = (pan.ly - t.clientY) / dt * 16; pan.lx = t.clientX; pan.ly = t.clientY; pan.lt = now;
+      return;
+    }
+    if (!pin || e.touches.length !== 2) return; e.preventDefault(); const w = $('#scwrap'); if (!w) return; const r = w.getBoundingClientRect();
     setScZoom(pin.z * dist(e.touches) / pin.d, { x: (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, y: (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top }); }, { passive: false });
-  document.addEventListener('touchend', e => { if (pin && e.touches.length < 2) { pin = null; const z = $('.sczoom span'); if (z) z.textContent = `🔍 ${Math.round(scZoomOf() * 100)}%`; } });
+  document.addEventListener('touchend', e => {
+    if (pan && !e.touches.length) { const P_ = pan; pan = null;
+      if (P_.moved) { G.suppressClick = Date.now(); let vx = P_.vx, vy = P_.vy;
+        const glide = () => { const w = $('#scwrap'); if (!w || (Math.abs(vx) < .4 && Math.abs(vy) < .4)) return; w.scrollLeft += vx; w.scrollTop += vy; vx *= .93; vy *= .93; inert = requestAnimationFrame(glide); };
+        if (performance.now() - P_.lt < 80) inert = requestAnimationFrame(glide); } }
+    if (pin && e.touches.length < 2) { pin = null; const z = $('.sczoom span'); if (z) z.textContent = `🔍 ${Math.round(scZoomOf() * 100)}%`; } });
   document.addEventListener('scroll', e => { if (e.target?.id === 'scwrap') G.scScroll = [e.target.scrollLeft, e.target.scrollTop]; }, true);
 })();
 function viewScrabble(g){
@@ -3455,7 +3483,7 @@ function viewScrabble(g){
   if (mine && DICT && G.noMovesChecked !== g.id + ':' + g.turnKey) { G.noMovesChecked = g.id + ':' + g.turnKey; setTimeout(() => { const m = findMoves(g, myRack(g), 3000); if (m && !m.length) { G.noMoves = g.id + ':' + g.turnKey; render(); } }, 400); }
   const left = bagOf(g).length;
   return `<div class="gscores">${sc}</div>
-    ${g.status === 'done' ? gameOverBanner(g) : `<div class="gturn">${mine ? '<b>Your go!</b>' : `Waiting for <b>${esc(P(curPid(g)).name)}</b>`} · <span id="gTimer">${timeLeftTxt(g)}</span> · 🎒 ${left} left in the bag</div>`}
+    ${g.status === 'done' ? gameOverBanner(g) : `<div class="gturn">${mine ? '<b>Your go!</b>' : `Waiting for <b>${esc(P(curPid(g)).name)}</b>`} · <span id="gTimer">${timeLeftTxt(g)}</span> · 🎒 ${left} left in the bag · ${scUK(g) ? '🇬🇧 UK words' : '🇬🇧🇺🇸 UK + US words'}</div>`}
     <div class="sczoom"><button class="btn" data-act="scZoom" data-id="-1" aria-label="Zoom out">➖</button><span>🔍 ${Math.round(scZoomOf() * 100)}%</span><button class="btn" data-act="scZoom" data-id="1" aria-label="Zoom in">➕</button>${scZoomOf() > 1 ? '<button class="btn" data-act="scZoom" data-id="0">Fit</button>' : ''}<span class="small muted">or pinch</span></div>
     <div class="scwrap ${scZoomOf() > 1 ? 'zoomed' : ''}" id="scwrap"><div class="scboard" style="--z:${scZoomOf()};width:${scZoomOf() * 100}%">${cells}</div></div>
     ${g.status === 'playing' ? `
@@ -4379,7 +4407,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v11.2</p>`);
+    <p class="muted small">Doughty HQ v11.3</p>`);
 }
 
 function sheetChangePin(){
@@ -4466,6 +4494,7 @@ const GAME_ACT = {
     const T = GAME_TYPES[type];
     openSheet(`${T.icon} New ${T.name}`, `<p class="muted small" style="margin-top:0">${T.max === 2 ? 'Who are you playing against?' : `Who's playing? (${T.min} to ${T.max} players, you're in already)`}</p>
       <div class="chips">${PEOPLE.map(p => `<button type="button" class="chip person ${p.id === S.me ? 'on' : ''}" ${p.id === S.me ? '' : 'data-act="chip"'} data-id="${p.id}"><span style="color:${P(p.id).color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}</div>
+      ${type === 'scrabble' ? `<p class="muted small" style="margin:12px 0 4px">Which words are allowed?</p><div class="seg" id="scWords"><button class="on" data-act="segPick2" data-id="scWords|uk" data-v="uk">🇬🇧 UK only</button><button data-act="segPick2" data-id="scWords|all" data-v="all">🇬🇧 + 🇺🇸 American too</button></div>` : ''}
       ${type === 'bowling' ? `<p class="muted small" style="margin:12px 0 4px">How many frames each?</p><div class="seg" id="bwFrames"><button data-act="segPick" data-id="bwFrames|3">3</button><button data-act="segPick" data-id="bwFrames|5">5</button><button class="on" data-act="segPick" data-id="bwFrames|10">10</button></div>
         <p class="muted small" style="margin:12px 0 4px">🛡️ Bumpers (no gutter balls) for:</p><div class="chips" id="bwBump">${PEOPLE.map(p => `<button type="button" class="chip" data-act="bumpPick" data-id="${p.id}">${esc(P(p.id).name)}</button>`).join('')}</div>` : ''}
       ${type === 'animal' ? `<p class="muted small" style="margin:12px 0 4px">Which cards?</p><div class="seg" id="asSetSeg"><button class="on" data-act="asSetPick" data-id="animals">🦁 Animals</button><button data-act="asSetPick" data-id="cars">🚗 Cars</button></div>` : ''}
@@ -4475,9 +4504,10 @@ const GAME_ACT = {
     const T = GAME_TYPES[type], players = [S.me, ...pickedPeople(sheetRoot()).filter(p => p !== S.me)];
     if (players.length < T.min) { toast(`Pick at least ${T.min - 1} other player`); return; }
     if (players.length > T.max) { toast(T.max === 2 ? 'Just pick one person for this game' : `That's too many, ${T.max} players max`); return; }
-    await createGame(type, players, type === 'animal' ? { set: $('#asSetSeg .on')?.dataset.id || 'animals' } : type === 'bowling' ? { opts: { frames: +($('#bwFrames .on')?.textContent || 10), bump: $$('#bwBump .chip.on').map(b => b.dataset.id).filter(p => players.includes(p)) } } : {});
+    await createGame(type, players, type === 'animal' ? { set: $('#asSetSeg .on')?.dataset.id || 'animals' } : type === 'scrabble' ? { opts: { words: $('#scWords .on')?.dataset.v || 'uk' } } : type === 'bowling' ? { opts: { frames: +($('#bwFrames .on')?.textContent || 10), bump: $$('#bwBump .chip.on').map(b => b.dataset.id).filter(p => players.includes(p)) } } : {});
   }),
   segPick(v){ const [id, val] = v.split('|'); $$(`#${id} button`).forEach(b => b.classList.toggle('on', b.textContent === val)); },
+  segPick2(v){ const [id, val] = v.split('|'); $$(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset.v === val)); },
   bumpPick(p){ $(`#bwBump [data-id="${p}"]`)?.classList.toggle('on'); },
   asSetPick(id){ $$('#asSetSeg button').forEach(b => b.classList.toggle('on', b.dataset.id === id)); },
   gameNudge(v){
