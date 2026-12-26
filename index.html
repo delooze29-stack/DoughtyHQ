@@ -239,26 +239,26 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 /* term dates & booked holidays */
 .day.shol{background:#e3f4e1}.day.lv{box-shadow:inset 0 -4px 0 #f0a35e}
 .day.shol.lv{background:#e3f4e1}
-html.dark .day.shol{background:#1f3b22}
+html.dk .day.shol{background:#1f3b22}
 .day{position:relative}.lvb{position:absolute;top:2px;right:3px;display:flex;gap:1px}.lvb i{width:6px;height:6px;border-radius:50%}
 .callegend{display:flex;gap:14px;justify-content:center;margin-top:8px;font-size:12px;color:var(--muted)}
 .callegend .k{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
 .callegend .k.shol{background:#e3f4e1;border:1px solid #9fd19a}.callegend .k.lv{background:#fff;box-shadow:inset 0 -4px 0 #f0a35e;border:1px solid var(--line)}
 .dayx{display:block;width:100%;text-align:left;border:0;font:inherit;padding:8px 10px;border-radius:10px;margin:0 0 6px;font-weight:600}
 .dayx.wx{display:flex;gap:10px;align-items:center;background:#e8f1fb;color:#123a66}
-html.dark .dayx.wx{background:#1b2c40;color:#cfe3f7}
+html.dk .dayx.wx{background:#1b2c40;color:#cfe3f7}
 .wxhome{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;font:inherit;color:#123a66;background:#e8f1fb;border-radius:12px;padding:9px 12px;margin:0 0 8px}
 .wxhome .big{font-size:28px}
-html.dark .wxhome{background:#1b2c40;color:#cfe3f7}
+html.dk .wxhome{background:#1b2c40;color:#cfe3f7}
 .wxh{display:flex;flex-direction:column;gap:2px;margin:6px 0}
 .wxr{display:grid;grid-template-columns:48px 34px 1fr 62px 52px;align-items:center;gap:6px;padding:7px 8px;border-radius:10px;background:var(--soft);font-size:14px}
 .wxr.wet{background:#e3eefb}
-html.dark .wxr.wet{background:#1b2c40}
+html.dk .wxr.wet{background:#1b2c40}
 .wxr .hr{font-weight:700}.wxr .ic{font-size:20px}.wxr .tp{font-weight:800;font-size:16px}.wxr .tp small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
 .actgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .actbtn{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--card);font:inherit;font-weight:700;color:inherit;text-align:left}
 .actbtn span{font-size:22px}.actbtn.on{border-color:#2e7d32;background:#e6f4e7}
-html.dark .actbtn.on{background:#1f3b22}
+html.dk .actbtn.on{background:#1f3b22}
 .slot{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);font:inherit;color:inherit;border-radius:12px;padding:10px 12px;margin:6px 0}
 .slot .big{font-size:26px}
 .wxi3{position:absolute;top:3px;left:0;right:0;display:flex;justify-content:center;gap:1px;font-size:10px;line-height:1;pointer-events:none}
@@ -267,6 +267,17 @@ html.dark .actbtn.on{background:#1f3b22}
 .dayx.shol{background:#e3f4e1;color:#245c22}.dayx.term{background:#e7eefb;color:#1d3f7a}.dayx.lv{background:#fdeedd;color:#7a3e05}
 .trow{padding:6px 8px;border-radius:8px;font-size:14px}.trow.hol{background:#e3f4e1;color:#245c22;margin:2px 0 6px}
 .trow.now{outline:2px solid #2e7d32;font-weight:700}.trow.past{opacity:.5}
+/* readable colours when the phone (or app) is in dark mode */
+html.dk .day.shol{background:#1f3b22;color:#dff2dc}
+html.dk .day.shol.other{color:#7fa37b}
+html.dk .trow.hol{background:#1f3b22;color:#bfe6bb}
+html.dk .dayx.shol{background:#1f3b22;color:#bfe6bb}html.dk .dayx.term{background:#1c2d4a;color:#c7d8f5}html.dk .dayx.lv{background:#3d2a14;color:#f6d2a8}
+html.dk .gchk.bad{background:#4a1d1a;color:#f7c3bd}html.dk .gchk.ok{background:#1d3d21;color:#bfe6bb}
+html.dk .gover{background:#4a3c0c;color:#ffe9a6}
+html.dk .callegend .k.shol{background:#1f3b22;border-color:#3f7a3a}
+html.dk .actbtn.on{background:#1f3b22}
+html.dk .wxr.wet,html.dk .wxhome,html.dk .dayx.wx{background:#1b2c40;color:#cfe3f7}
+html.dk .pill.go{color:#fff}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -2618,8 +2629,11 @@ function sheetLook(){
 const THEMES = [['default', 'Doughty HQ (normal)', 'linear-gradient(135deg,#f4f6fa 50%,#1f3a5f 50%)', 'Light, or dark when the phone is in dark mode'],
   ['dark', 'Dark', 'linear-gradient(135deg,#18202b 50%,#8fb6ea 50%)', 'Easy on the eyes at night'],
   ['xmas', 'Christmas 🎄', 'linear-gradient(135deg,#0d2b1e 50%,#d8343f 50%)', 'Falling snow and twinkly lights']];
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme()); } catch {}
 function applyTheme(){
   const t = ls.get('dhq-theme', 'default');
+  const dk = t === 'dark' || t === 'xmas' || (t === 'default' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.classList.toggle('dk', dk);
   if (t === 'default') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === 'xmas' ? '#0d2b1e' : t === 'dark' ? '#0f141b' : '#1f3a5f';
   snow(t === 'xmas' || (elfSeason() && elfDay() === '12-22'));
@@ -3356,7 +3370,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v9.5</p>`);
+    <p class="muted small">Doughty HQ v9.6</p>`);
 }
 
 function sheetChangePin(){
