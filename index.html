@@ -2316,10 +2316,17 @@ function rainStory(ds, when){
   if (wet.every(Boolean)) return `☔ <b>Bad news</b>, rain all ${ds === today() ? 'day' : 'day ' + when}. Take a brolly!`;
   const firstWet = wet.indexOf(true), lastWet = wet.lastIndexOf(true);
   const dryAfter = lastWet + 1 < day.length ? hr(day[lastWet + 1]) : null;
+  const dark = +((wxOn(ds)?.set || '16:00').slice(0, 2)) + 1;   // an hour after sunset
+  const lateDry = dryAfter !== null && dryAfter >= dark && firstWet === 0;
+  if (lateDry) return ds === today()
+    ? `☔ <b>Bad news</b>, it's set to rain until about <b>${hLabel(dryAfter)}</b>. It does dry up then, but it'll be dark by that point, so that's not much use 🙄 Take a brolly!`
+    : `☔ <b>Bad news</b>, a wet one ${when}. It's not meant to dry up until <b>${hLabel(dryAfter)}</b>, by which time it'll be dark 🙄 Brolly at the ready!`;
   if (ds === today() && firstWet === 0) return dryAfter !== null ? `☔ <b>Bad news</b>, it's raining now, but it should be <b>dry from ${hLabel(dryAfter)}</b>. Hang on if you can!` : null;
   if (firstWet > 0 && dryAfter !== null) return `🌦️ ${ds === today() ? 'Dry for now' : 'Dry first thing'}, but <b>rain ${hLabel(hr(day[firstWet]))}–${hLabel(dryAfter)}</b>. Plan around it!`;
   if (firstWet > 0) return `🌂 ${ds === today() ? 'Dry for now' : 'Starts dry'}, but <b>rain from ${hLabel(hr(day[firstWet]))}</b>. Get out early!`;
-  return dryAfter !== null ? `☔ <b>Rain ${ds === today() ? 'this morning' : when + ' morning'}</b>, then <b>dry from ${hLabel(dryAfter)}</b> 👍` : null;
+  if (dryAfter === null) return null;
+  const part = dryAfter <= 12 ? (ds === today() ? 'this morning' : when + ' morning') : dryAfter <= 15 ? 'until mid-afternoon' : 'until teatime';
+  return `☔ <b>Rain ${part}</b>, then <b>dry from ${hLabel(dryAfter)}</b> 👍`;
 }
 function wxHome(ds, when){
   const w = wxOn(ds); if (!w) return '';
@@ -3200,7 +3207,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v8.8</p>`);
+    <p class="muted small">Doughty HQ v8.9</p>`);
 }
 
 function sheetChangePin(){
