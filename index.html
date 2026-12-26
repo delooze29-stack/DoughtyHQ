@@ -247,6 +247,9 @@ html.dark .day.shol{background:#1f3b22}
 .dayx{display:block;width:100%;text-align:left;border:0;font:inherit;padding:8px 10px;border-radius:10px;margin:0 0 6px;font-weight:600}
 .dayx.wx{display:flex;gap:10px;align-items:center;background:#e8f1fb;color:#123a66}
 html.dark .dayx.wx{background:#1b2c40;color:#cfe3f7}
+.wxhome{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;font:inherit;color:#123a66;background:#e8f1fb;border-radius:12px;padding:9px 12px;margin:0 0 8px}
+.wxhome .big{font-size:28px}
+html.dark .wxhome{background:#1b2c40;color:#cfe3f7}
 .wxh{display:flex;flex-direction:column;gap:2px;margin:6px 0}
 .wxr{display:grid;grid-template-columns:48px 34px 1fr 62px 52px;align-items:center;gap:6px;padding:7px 8px;border-radius:10px;background:var(--soft);font-size:14px}
 .wxr.wet{background:#e3eefb}
@@ -1333,8 +1336,9 @@ const VIEWS = {
         (wk.length ? `<div class="small muted" style="font-weight:700;margin:10px 0 2px">💼 Working</div>` + wk.map(x => shiftRow(x, ds)).join('') : '');
     };
     const tm = addDays(t, 1);
-    html += section('Today', dayBlock(t, tEv, 'Nothing in the calendar today'), `<button class="link" data-act="tab" data-id="calendar">Calendar</button>`);
-    html += section(`Tomorrow · ${DAYS_LONG[parse(tm).getDay()]}`, dayBlock(tm, mEv, 'Nothing in the calendar tomorrow'), `<button class="link" data-act="goList" data-id="work">Work</button>`);
+    loadWeather();
+    html += section('Today', wxHome(t, 'today') + dayBlock(t, tEv, 'Nothing in the calendar today'), `<button class="link" data-act="tab" data-id="calendar">Calendar</button>`);
+    html += section(`Tomorrow · ${DAYS_LONG[parse(tm).getDay()]}`, wxHome(tm, 'tomorrow') + dayBlock(tm, mEv, 'Nothing in the calendar tomorrow'), `<button class="link" data-act="goList" data-id="work">Work</button>`);
 
     // birthdays in the next 3 weeks
     const bdays = [];
@@ -2295,6 +2299,19 @@ function wxLine(ds){
   if (w.rain >= 60) tips.push('take a brolly ☂️'); if (w.lo <= 0) tips.push('frosty, scrape the car 🧊'); if (w.wind >= 30) tips.push('windy 💨'); if ([71,73,75,77,85,86].includes(w.c)) tips.push('snow! ⛄');
   return `<button class="dayx wx" data-act="wxHours" data-id="${ds}"><span style="font-size:26px">${i.icon}</span><span style="flex:1"><b>${i.text}</b> · ${w.hi}° / ${w.lo}°<span class="small" style="display:block;font-weight:500">💧 ${w.rain ?? '–'}% rain · 💨 ${w.wind} mph${w.rise ? ` · 🌅 ${w.rise} · 🌇 ${w.set}` : ''}${tips.length ? `<br>${tips.join(' · ')}` : ''}</span></span><span class="small" style="align-self:center;font-weight:700">Hourly ›</span></button>`;
 }
+function wxHome(ds, when){
+  const w = wxOn(ds); if (!w) return '';
+  const i = wxInfo(w.c), snow = [71,73,75,77,85,86].includes(w.c), storm = w.c >= 95, wet = w.rain >= 60 || [61,63,65,80,81,82].includes(w.c);
+  let msg;
+  if (storm) msg = `⛈️ <b>Batten down the hatches</b>, thunderstorms ${when}!`;
+  else if (snow) msg = `⛄ <b>Snow ${when}!</b> Wrap up warm and get the sledge out`;
+  else if (wet) msg = `☔ <b>Bad news</b>, looks like rain ${when} (${w.rain ?? '?'}%). Take a brolly!`;
+  else if (w.rain >= 35) msg = `🌦️ <b>Might</b> get a shower ${when} (${w.rain}%). Maybe take a coat`;
+  else if (w.c <= 1) msg = `☀️ <b>Good news</b>, looks dry and sunny ${when}!`;
+  else msg = `${i.icon} <b>Looks dry ${when}</b>, ${i.text.toLowerCase()}`;
+  const extra = [w.lo <= 0 ? '🧊 frosty start, scrape the car' : '', w.wind >= 30 ? '💨 a windy one' : '', w.hi >= 25 ? '🧴 hot, suncream!' : ''].filter(Boolean).join(' · ');
+  return `<button class="wxhome" data-act="wxHours" data-id="${ds}"><span class="big">${i.icon}</span><span style="flex:1">${msg}<span class="small" style="display:block">${w.hi}° / ${w.lo}°${extra ? ' · ' + extra : ''}</span></span><span class="small" style="font-weight:700">›</span></button>`;
+}
 function dayExtras(ds){
   const sd = schoolDay(ds), lv = leaveOn(ds); let h = wxLine(ds);
   if (sd?.hol) h += `<div class="dayx shol">🎒 ${sd.hol.name} · back ${longDate(sd.hol.back)}</div>`;
@@ -3161,7 +3178,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v8.6</p>`);
+    <p class="muted small">Doughty HQ v8.7</p>`);
 }
 
 function sheetChangePin(){
