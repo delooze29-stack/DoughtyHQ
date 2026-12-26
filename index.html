@@ -2312,13 +2312,24 @@ function rainStory(ds, when){
   const rows = (WXH?.rows || []).filter(r => r.t.startsWith(ds)); if (rows.length < 12) return null;
   const isToday = ds === today(), from = isToday ? new Date().getHours() : 7;
   const day = rows.filter(r => { const h = +r.t.slice(11, 13); return h >= from && h <= 22; }); if (!day.length) return null;
-  const wet = day.map(r => WET(r.c)), hr = r => +r.t.slice(11, 13);
+  // an hour only counts as rain if the forecast says rain AND it's reasonably likely
+  const wet = day.map(r => WET(r.c) && (r.rain == null || r.rain >= 40)), hr = r => +r.t.slice(11, 13);
   if (!wet.some(Boolean)) return null;
+  const runs = []; wet.forEach((w, i) => { if (w && (i === 0 || !wet[i - 1])) runs.push([i, i]); else if (w) runs[runs.length - 1][1] = i; });
   const P_ = (kind, list) => wxPick(ds, kind, list);
   if (wet.every(Boolean)) return P_('all', [
     `☔ <b>Bad news</b>, rain all day${isToday ? '' : ' ' + when}. Take a brolly!`,
     `☔ <b>Wet, wet, wet</b> ${isToday ? 'all day' : when}, I'm afraid. Coats on!`,
     `☔ <b>No let-up</b> ${isToday ? 'today' : when}, it's raining all day. Brolly time!`]);
+  if (runs.length > 1) {
+    const span = ([a, b]) => `${hLabel(hr(day[a]))}–${b + 1 < day.length ? hLabel(hr(day[b + 1])) : 'late'}`;
+    const list = runs.slice(0, 3).map(span);
+    const txt = list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1] : list[0];
+    return wxPick(ds, 'onoff', [
+      `🌦️ <b>On and off</b> ${isToday ? 'today' : when}: rain ${txt}, dry in between. Pick your moment!`,
+      `🌦️ <b>Showery</b> ${isToday ? 'today' : when}, wet ${txt}. Dry spells either side!`,
+      `🌦️ <b>Hit and miss</b> ${isToday ? 'today' : when}: showers ${txt}. Keep a brolly handy!`]);
+  }
   const firstWet = wet.indexOf(true), lastWet = wet.lastIndexOf(true);
   const dryAfter = lastWet + 1 < day.length ? hr(day[lastWet + 1]) : null, dA = dryAfter !== null ? hLabel(dryAfter) : '';
   const dark = +((wxOn(ds)?.set || '16:00').slice(0, 2)) + 1;   // an hour after sunset
@@ -3229,7 +3240,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v9.0</p>`);
+    <p class="muted small">Doughty HQ v9.1</p>`);
 }
 
 function sheetChangePin(){
