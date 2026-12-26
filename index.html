@@ -310,10 +310,25 @@ button.ast{background:#fff;box-shadow:0 2px 0 #c98a2a}button.ast:active{transfor
 .ast small{font-weight:400;opacity:.7}
 .alast{display:grid;gap:4px;margin:6px 0}.alast div{padding:6px 8px;border-radius:8px;background:var(--soft)}.alast div span{display:block;font-size:12px;opacity:.8}
 .alast div.win{background:#2e9d5530;outline:2px solid #2e9d55}
-#bowlo{position:fixed;inset:0;z-index:2000;background:#101820;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;touch-action:none;user-select:none;-webkit-user-select:none;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
-#bowlo canvas{border-radius:10px;box-shadow:0 6px 30px #0008}
-.bwt{font-weight:800;font-size:18px}.bws{font-size:14px;opacity:.85;min-height:18px}.bwh{font-size:16px;min-height:22px;text-align:center}
-.bwpow{width:min(260px,80vw);height:14px;border-radius:7px;background:#333;overflow:hidden}.bwpow i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2e9d55,#e7a400,#d33)}
+#bowlo{position:fixed;inset:0;z-index:2000;background:radial-gradient(circle at 50% 0,#1c2a40,#070b12 70%);color:#fff;display:flex;flex-direction:column;align-items:center;gap:6px;touch-action:none;user-select:none;-webkit-user-select:none;padding:calc(env(safe-area-inset-top) + 8px) 8px calc(env(safe-area-inset-bottom) + 8px);overflow:hidden}
+#bowlo canvas{border-radius:14px;box-shadow:0 10px 40px #000a;flex:none}
+.bwtop{display:flex;align-items:center;justify-content:space-between;width:min(360px,100%);font-size:17px}
+.bwx{width:36px;height:36px;border-radius:50%;background:#ffffff1a;color:#fff;font-size:16px}
+.bwcard{width:min(360px,100%);overflow-x:auto}
+.bcard{border-collapse:collapse;width:100%;font-size:12px;text-align:center;table-layout:fixed}
+.bcard th{font-weight:600;opacity:.6;font-size:10px;padding:0 0 2px}
+.bcard td{border:1px solid #ffffff30;padding:0;height:36px;vertical-align:top;background:#ffffff0d}
+.bcard td.now{background:#ffd54a26;border-color:#ffd54a}
+.bcard .bm{display:flex;justify-content:flex-end;height:15px}.bcard .bm i{font-style:normal;font-weight:800;font-size:11px;width:13px;border-left:1px solid #ffffff22;line-height:15px}
+.bcard td b{display:block;font-size:13px;line-height:19px}
+.bwctl{width:min(360px,100%);display:flex;flex-direction:column;gap:6px}
+.bwpow{height:12px;border-radius:6px;background:#ffffff1f;overflow:hidden}.bwpow i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2e9d55,#e7a400,#e53935)}
+.bwspin{display:flex;gap:4px}.bwspin button{flex:1;padding:9px 2px;border-radius:10px;background:#ffffff14;color:#fff;font:inherit;font-size:13px;font-weight:700}.bwspin button.on{background:#ffd54a;color:#2a1d00}
+.bwrow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px}
+.bwh{font-size:15px;font-weight:600}
+.bwredo{padding:8px 12px;border-radius:10px;background:#ffffff1f;color:#fff;font:inherit;font-size:13px;font-weight:700;white-space:nowrap}
+.bwdone{padding:10px 30px;border-radius:12px;background:#ffd54a;color:#2a1d00;font:inherit;font-weight:800;font-size:16px}
+.bcard.lt td{border-color:var(--line);background:var(--soft)}.bcard.lt .bm i{border-color:var(--line)}
 .bwtab{width:100%;border-collapse:collapse;font-size:14px;text-align:center}.bwtab td,.bwtab th{padding:6px 3px;border-bottom:1px solid var(--line)}.bwtab td:first-child{text-align:left;white-space:nowrap}.bwtab .stk{color:#d33;font-weight:800}
 .glog{margin-top:12px;font-size:13px}.glog ul{margin:6px 0;padding-left:18px}.glog li{margin:4px 0}
 .glog .away{color:#b3261e;font-weight:700}
@@ -3784,15 +3799,15 @@ function viewAnimal(g){
     <details class="glog"><summary>How to play</summary><ul><li>Everyone gets a pile of ${SET === AS_SETS.cars ? 'car' : 'animal'} cards. You only see your top card.</li><li>When it's your go, pick the stat you think beats everyone else's top card. Highest number wins all the cards.</li><li>If it's a tie, the cards go in the middle and the next winner takes them too.</li><li>Run out of cards and you're out. After ${AS_ROUNDS} rounds, whoever has the most cards wins.</li></ul></details>`;
 }
 
-/* ================= BOWLING ENGINE (used by the Bowling game and vote tie-breaks) ================= */
-const BW = 220, BH = 520, LANE_L = 30, LANE_R = 190, BALL_R = 15, PIN_R = 8.5, BALL_Y = 470;
-const BOWL_PINS = (() => { const a = []; for (let k = 0; k < 4; k++) for (let i = 0; i <= k; i++) a.push({ x: 110 + (i - k / 2) * 46, y: 175 - 40 * k }); return a; })();
-function bowlSim(standing, x0, ang, power){
-  // standing: array of pin indexes still up. returns a simulator you step frame by frame
-  const ball = { x: x0, y: BALL_Y, vx: 0, vy: 0, r: BALL_R, m: 7, gutter: false };
-  const speed = 4.5 + power * 6.5, a = ang * Math.PI / 180;
-  ball.vx = Math.sin(a) * speed; ball.vy = -Math.cos(a) * speed;
-  const pins = standing.map(i => ({ i, x: BOWL_PINS[i].x, y: BOWL_PINS[i].y, vx: 0, vy: 0, r: PIN_R, m: 1.6, down: false, gone: false, rot: 0 }));
+/* ================= BOWLING ENGINE (Bowling game, vote bowl-offs and the test page) ================= */
+const BW = 220, LANE_L = 30, LANE_R = 190, BALL_R = 15, PIN_R = 8.5, BALL_Y = 470, LANE_END = 60, FOUL_Y = 492;
+const PIN_SP = 34, ROW_SP = 30, HEAD_Y = 200;
+const BOWL_PINS = (() => { const a = []; for (let k = 0; k < 4; k++) for (let i = 0; i <= k; i++) a.push({ x: 110 + (i - k / 2) * PIN_SP, y: HEAD_Y - ROW_SP * k }); return a; })();
+// physics is worked out flat (top-down); the screen shows it in 3D
+function bowlSim(standing, x0, ang, power, spin = 0, bumpers = false){
+  const speed = 5 + power * 6, a = ang * Math.PI / 180;
+  const ball = { x: x0, y: BALL_Y, vx: Math.sin(a) * speed, vy: -Math.cos(a) * speed, r: BALL_R, m: spin ? 6.5 : 4.6, gutter: false, roll: 0, spin };
+  const pins = standing.map(i => ({ i, x: BOWL_PINS[i].x, y: BOWL_PINS[i].y, vx: 0, vy: 0, r: PIN_R, m: 1.6, down: false, gone: false, fall: 0, dir: 1 }));
   let frames = 0;
   function hit(A, B){
     const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy), min = A.r + B.r;
@@ -3800,122 +3815,247 @@ function bowlSim(standing, x0, ang, power){
     const nx = dx / d, ny = dy / d, over = min - d, tot = A.m + B.m;
     A.x -= nx * over * B.m / tot; A.y -= ny * over * B.m / tot; B.x += nx * over * A.m / tot; B.y += ny * over * A.m / tot;
     const rel = (A.vx - B.vx) * nx + (A.vy - B.vy) * ny; if (rel <= 0) return;
-    const j = (1 + 0.75) * rel / (1 / A.m + 1 / B.m);
+    const j = (A === ball ? 1.6 : 1.3) * rel / (1 / A.m + 1 / B.m);
     A.vx -= j * nx / A.m; A.vy -= j * ny / A.m; B.vx += j * nx / B.m; B.vy += j * ny / B.m;
-    for (const P_ of [A, B]) if (P_.m < 5 && Math.hypot(P_.vx, P_.vy) > 0.35 && !P_.down) { P_.down = true; P_.r = 10; P_.rot = Math.atan2(P_.vy, P_.vx); }
+    if (A === ball && ball.spin) { B.vx += ball.spin * 0.6; }
+    for (const p of [A, B]) if (p.m < 2 && !p.down && Math.hypot(p.vx, p.vy) > 0.95) { p.down = true; p.r = 10; p.dir = p.vx >= 0 ? 1 : -1; }
   }
   function step(){
     frames++;
+    ball.roll += Math.hypot(ball.vx, ball.vy) / BALL_R;
     for (let s = 0; s < 4; s++) {
+      if (!ball.gutter && ball.y < 420 && ball.y > HEAD_Y - 60) ball.vx += ball.spin * 0.05 / 4;
       ball.x += ball.vx / 4; ball.y += ball.vy / 4;
-      if (!ball.gutter && (ball.x < LANE_L || ball.x > LANE_R)) { ball.gutter = true; ball.x = ball.x < LANE_L ? 18 : BW - 18; ball.vx = 0; }
-      for (const p of pins) { if (p.gone) continue; p.x += p.vx / 4; p.y += p.vy / 4; p.vx *= 0.993; p.vy *= 0.993;
+      if (bumpers) { const lo = LANE_L + BALL_R * 0.5, hi = LANE_R - BALL_R * 0.5;
+        if (ball.x < lo) { ball.x = lo; ball.vx = Math.abs(ball.vx) * 0.45; ball.spin = 0; } if (ball.x > hi) { ball.x = hi; ball.vx = -Math.abs(ball.vx) * 0.45; ball.spin = 0; } }
+      else if (!ball.gutter && (ball.x < LANE_L || ball.x > LANE_R)) { ball.gutter = true; ball.x = ball.x < LANE_L ? 20 : BW - 20; ball.vx = 0; }
+      for (const p of pins) { if (p.gone) continue; p.x += p.vx / 4; p.y += p.vy / 4; p.vx *= 0.989; p.vy *= 0.989;
         if (p.x < p.r) { p.x = p.r; p.vx = Math.abs(p.vx) * 0.5; } if (p.x > BW - p.r) { p.x = BW - p.r; p.vx = -Math.abs(p.vx) * 0.5; }
-        if (p.y < -4) { p.gone = true; p.down = true; } if (p.y > BH) p.gone = true; }
-      if (!ball.gutter && ball.y > -BALL_R) for (const p of pins) if (!p.gone) hit(ball, p);
+        if (p.y < LANE_END - 6) { p.gone = true; p.down = true; } if (p.y > BALL_Y + 40) p.gone = true; }
+      if (!ball.gutter && ball.y > LANE_END - 20) for (const p of pins) if (!p.gone) hit(ball, p);
       for (let i = 0; i < pins.length; i++) for (let k = i + 1; k < pins.length; k++) if (!pins[i].gone && !pins[k].gone && (pins[i].down || pins[k].down)) hit(pins[i], pins[k]);
     }
+    for (const p of pins) if (p.down && p.fall < 1) p.fall = Math.min(1, p.fall + 0.14);
     const still = pins.every(p => p.gone || Math.hypot(p.vx, p.vy) < 0.05);
-    return { done: (ball.y < -BALL_R - 10 && still) || frames > 420 };
+    return { done: (ball.y < LANE_END - 30 && still) || frames > 420 };
   }
-  const result = () => ({ down: pins.filter(p => p.down).map(p => p.i), up: pins.filter(p => !p.down).map(p => p.i) });
+  const result = () => ({ down: pins.filter(p => p.down).map(p => p.i), up: pins.filter(p => !p.down).map(p => p.i), gutter: ball.gutter });
   return { ball, pins, step, result };
 }
-const frameScore = f => f.a === 10 ? 20 : f.a + f.b === 10 ? 15 : f.a + f.b;
-const frameTxt = f => f.a === 10 ? 'X' : f.a + f.b === 10 ? `${f.a || '–'} /` : `${f.a || '–'} ${f.b || '–'}`;
-// full-screen bowling: two balls, tap to set position, aim and power. Resolves to { a, b, score }
-function bowlFrame({ title = '🎳 Your frame', color = '#2b7de9' } = {}){
+
+/* ---- scoring: proper ten-pin rules (strike = 10 + next two balls, spare = 10 + next ball, bonus balls in the last frame) ---- */
+function bowlScores(frames, total){
+  const rolls = frames.flatMap(f => f.r), out = []; let i = 0, cum = 0;
+  frames.forEach((f, k) => {
+    const r = f.r; let sc;
+    if (k === total - 1) sc = r.reduce((a, b) => a + b, 0);
+    else if (r[0] === 10) { const nx = rolls.slice(i + 1, i + 3); sc = nx.length < 2 ? null : 10 + nx[0] + nx[1]; }
+    else if (r[0] + r[1] === 10) { const nx = rolls[i + 2]; sc = nx === undefined ? null : 10 + nx; }
+    else sc = r[0] + r[1];
+    i += r.length;
+    if (sc === null || cum === null) { cum = null; out.push(null); } else { cum += sc; out.push(cum); }
+  });
+  return out;
+}
+const bowlTotalOf = (frames, total) => { const s = bowlScores(frames || [], total); let t = 0; for (const v of s) if (v !== null) t = v; return t; };
+function ballMarks(r){
+  const m = []; let left = 10;
+  r.forEach(n => {
+    const full = left === 10;
+    m.push(full && n === 10 ? 'X' : !full && n === left ? '/' : n === 0 ? '–' : String(n));
+    left = n === left ? 10 : left - n;
+  });
+  return m;
+}
+function scoreCardHTML(frames, total, cur = null){
+  const sc = bowlScores(frames, total), cells = [];
+  for (let k = 0; k < total; k++) {
+    const f = frames[k] || (k === frames.length && cur ? { r: cur } : null), last = k === total - 1;
+    const marks = f ? ballMarks(f.r) : [];
+    const n = last ? 3 : 2;
+    cells.push(`<td class="${k === frames.length && cur ? 'now' : ''}"><div class="bm">${Array.from({ length: n }, (_, j) => `<i>${marks[j] || ''}</i>`).join('')}</div><b>${frames[k] && sc[k] !== null ? sc[k] : ''}</b></td>`);
+  }
+  return `<table class="bcard"><tr>${Array.from({ length: total }, (_, k) => `<th>${k + 1}</th>`).join('')}</tr><tr>${cells.join('')}</tr></table>`;
+}
+
+/* ---- the 3D bowling screen ---- */
+const CW = 360, CH = 500, YC = BALL_Y + 400, PF = 640, HOR = -133, PH = 358;
+function bproj(x, y){ const s = PF / (YC - y); return [CW / 2 + (x - 110) * s, HOR + PH * s, s]; }
+// plays frames until the game is done. Resolves with the frames, or null if closed early (progress up to the last full frame is kept)
+function bowlSession({ title = '🎳 Bowling', color = '#2b7de9', total = 10, start = [], bumpers = false, onFrame = null, info = false } = {}){
   return new Promise(resolve => {
     const o = document.createElement('div'); o.id = 'bowlo';
-    o.innerHTML = `<div class="bwt">${esc(title)}</div><div class="bws" id="bws">Ball 1</div>
-      <canvas id="bwc"></canvas><div class="bwpow"><i id="bwpi"></i></div><div class="bwh" id="bwh"></div>`;
+    o.innerHTML = `<div class="bwtop"><b>${esc(title)}</b><button class="bwx" data-b="close" aria-label="Close">✕</button></div>
+      <div class="bwcard" id="bwcard"></div>
+      <canvas id="bwc"></canvas>
+      <div class="bwctl"><div class="bwpow"><i id="bwpi"></i></div>
+        <div class="bwspin" id="bwspin"><button data-b="spin" data-v="-1">↶ Hook left</button><button data-b="spin" data-v="0" class="on">Straight</button><button data-b="spin" data-v="1">Hook right ↷</button></div>
+        <div class="bwrow"><span class="bwh" id="bwh"></span><button class="bwredo" data-b="redo">↩ Stand again</button></div></div>`;
     document.body.appendChild(o);
     const cv = o.querySelector('#bwc'), ctx = cv.getContext('2d'), dpr = Math.min(3, devicePixelRatio || 1);
-    const cssW = Math.min(300, innerWidth - 30, (innerHeight - 190) * BW / BH);
-    cv.style.width = cssW + 'px'; cv.style.height = cssW * BH / BW + 'px'; cv.width = BW * dpr; cv.height = BH * dpr; ctx.scale(dpr, dpr);
-    let phase = 'pos', t0 = performance.now(), x = 110, ang = 0, pow = 0, sim = null, ball = 1, standing = BOWL_PINS.map((_, i) => i), first = null, msg = '', msgT = 0, done = false;
-    const hint = o.querySelector('#bwh'), sub = o.querySelector('#bws'), pi = o.querySelector('#bwpi');
-    const setHint = () => { hint.textContent = { pos: '👆 Tap to choose where to stand', aim: '👆 Tap to aim', pow: '👆 Tap for power', roll: '', show: '' }[phase]; o.querySelector('.bwpow').style.visibility = phase === 'pow' ? 'visible' : 'hidden'; };
-    setHint();
+    const cssW = Math.min(CW, innerWidth - 16, (innerHeight - 250) * CW / CH);
+    cv.style.width = cssW + 'px'; cv.style.height = cssW * CH / CW + 'px'; cv.width = CW * dpr; cv.height = CH * dpr; ctx.scale(dpr, dpr);
+    const frames = start.map(f => ({ r: [...f.r] })), ALL = BOWL_PINS.map((_, i) => i);
+    let cur = [], standing = [...ALL], phase = 'pos', t0 = performance.now(), x = 110, ang = 0, pow = 0, spin = 0, sim = null, msg = '', msgSub = '', msgT = 0, done = false, after = null;
+    const hint = o.querySelector('#bwh'), pi = o.querySelector('#bwpi'), card = o.querySelector('#bwcard');
+    const ui = () => {
+      hint.textContent = { pos: '👆 Tap the lane to choose where to stand', aim: '👆 Tap to aim', pow: '👆 Tap for power', roll: '', show: '', end: '' }[phase];
+      o.querySelector('.bwpow').style.visibility = phase === 'pow' ? 'visible' : 'hidden';
+      o.querySelector('.bwredo').style.visibility = phase === 'aim' || phase === 'pow' ? 'visible' : 'hidden';
+      o.querySelector('#bwspin').style.opacity = ['pos', 'aim', 'pow'].includes(phase) ? 1 : .4;
+      card.innerHTML = scoreCardHTML(frames, total, cur.length || phase !== 'end' ? cur : null);
+    };
+    ui();
+    /* drawing */
+    const poly = (pts, fill) => { ctx.beginPath(); pts.forEach(([wx, wy], k) => { const [sx, sy] = bproj(wx, wy); k ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
+    const NEAR = 520;
+    function drawLane(){
+      const [, farY] = bproj(110, LANE_END);
+      const bg = ctx.createLinearGradient(0, 0, 0, farY); bg.addColorStop(0, '#05080d'); bg.addColorStop(1, '#1a2230');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, CW, CH);
+      ctx.fillStyle = '#0d1118'; ctx.fillRect(0, farY - 46, CW, 46);
+      const glow = ctx.createRadialGradient(CW / 2, farY - 20, 5, CW / 2, farY - 20, 120); glow.addColorStop(0, '#ffffff22'); glow.addColorStop(1, '#0000'); ctx.fillStyle = glow; ctx.fillRect(0, 0, CW, farY);
+      poly([[-60, LANE_END], [BW + 60, LANE_END], [BW + 60, NEAR], [-60, NEAR]], '#2a1f17');
+      poly([[10, LANE_END], [LANE_L, LANE_END], [LANE_L, NEAR], [10, NEAR]], '#3d434c');
+      poly([[LANE_R, LANE_END], [BW - 10, LANE_END], [BW - 10, NEAR], [LANE_R, NEAR]], '#3d434c');
+      const [lx0] = bproj(LANE_L, NEAR), [lx1] = bproj(LANE_R, NEAR);
+      const wood = ctx.createLinearGradient(lx0, 0, lx1, 0); wood.addColorStop(0, '#c98f4e'); wood.addColorStop(.5, '#e6bb7c'); wood.addColorStop(1, '#c98f4e');
+      poly([[LANE_L, LANE_END], [LANE_R, LANE_END], [LANE_R, NEAR], [LANE_L, NEAR]], wood);
+      poly([[LANE_L, LANE_END], [LANE_R, LANE_END], [LANE_R, HEAD_Y + 25], [LANE_L, HEAD_Y + 25]], '#ffffff1c');
+      ctx.strokeStyle = '#5a3a1a22'; ctx.lineWidth = 1;
+      for (let bx = LANE_L; bx <= LANE_R; bx += 160 / 30) { const [a1, b1] = bproj(bx, LANE_END), [a2, b2] = bproj(bx, NEAR); ctx.beginPath(); ctx.moveTo(a1, b1); ctx.lineTo(a2, b2); ctx.stroke(); }
+      const sh = ctx.createLinearGradient(0, farY, 0, CH); sh.addColorStop(0, '#ffffff00'); sh.addColorStop(.55, '#ffffff26'); sh.addColorStop(1, '#ffffff05');
+      poly([[LANE_L + 40, LANE_END], [LANE_R - 40, LANE_END], [LANE_R - 50, NEAR], [LANE_L + 50, NEAR]], sh);
+      ctx.fillStyle = '#6b3d16';
+      for (let k = 0; k < 7; k++) { const ax = LANE_L + 20 + k * 20, ay = 360 + Math.abs(k - 3) * 10; const P1 = bproj(ax, ay - 9), P2 = bproj(ax - 4, ay + 5), P3 = bproj(ax + 4, ay + 5); ctx.beginPath(); ctx.moveTo(P1[0], P1[1]); ctx.lineTo(P2[0], P2[1]); ctx.lineTo(P3[0], P3[1]); ctx.fill(); }
+      for (let k = 0; k < 9; k++) { const [dx, dy, s] = bproj(LANE_L + 16 + k * 16, 440); ctx.beginPath(); ctx.ellipse(dx, dy, 1.6 * s, .8 * s, 0, 0, 7); ctx.fill(); }
+      poly([[LANE_L, FOUL_Y - 2], [LANE_R, FOUL_Y - 2], [LANE_R, FOUL_Y + 2], [LANE_L, FOUL_Y + 2]], '#c62828');
+      if (bumpers) for (const [a1, a2] of [[LANE_L - 7, LANE_L - 1], [LANE_R + 1, LANE_R + 7]]) {
+        poly([[a1, LANE_END], [a2, LANE_END], [a2, NEAR], [a1, NEAR]], '#ffb300');
+      }
+    }
+    function drawPin(p){
+      const [sx, sy, s] = bproj(p.x, p.y), t = p.fall || 0;
+      if (t < .5) { ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(sx + 3 * s, sy, 9 * s, 3.5 * s, 0, 0, 7); ctx.fill(); }
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate((p.dir || 1) * t * 1.42); ctx.scale(s, s);
+      ctx.beginPath(); ctx.moveTo(-3.6, 0);
+      ctx.bezierCurveTo(-9, -6, -9.5, -16, -4.6, -25); ctx.bezierCurveTo(-3, -28, -6.2, -33, -4.4, -37);
+      ctx.bezierCurveTo(-3, -41.5, 3, -41.5, 4.4, -37); ctx.bezierCurveTo(6.2, -33, 3, -28, 4.6, -25);
+      ctx.bezierCurveTo(9.5, -16, 9, -6, 3.6, 0); ctx.closePath();
+      const g = ctx.createLinearGradient(-9, 0, 9, 0); g.addColorStop(0, '#d9d9d9'); g.addColorStop(.35, '#ffffff'); g.addColorStop(1, '#bdbdbd');
+      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#0003'; ctx.lineWidth = .6; ctx.stroke();
+      ctx.fillStyle = '#d32f2f'; ctx.fillRect(-4.2, -29.5, 8.4, 1.6); ctx.fillRect(-4.4, -27, 8.8, 1.6);
+      ctx.restore();
+    }
+    function drawBall(b, lift = 0){
+      const gy = b.gutter ? b.y : b.y, [sx, sy, s] = bproj(b.x, gy), r = BALL_R * s;
+      const cy = sy - r * (b.gutter ? .55 : 1) - lift;
+      ctx.fillStyle = '#0005'; ctx.beginPath(); ctx.ellipse(sx, sy, r * .95, r * .32, 0, 0, 7); ctx.fill();
+      const g = ctx.createRadialGradient(sx - r * .35, cy - r * .4, r * .1, sx, cy, r); g.addColorStop(0, '#ffffffaa'); g.addColorStop(.25, color); g.addColorStop(1, '#000000cc');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, cy, r, 0, 7); ctx.fill();
+      const ro = b.roll || 0, vis = Math.cos(ro);
+      if (vis > -0.2) { const oy = -Math.sin(ro) * r * .45, ox = (b.spin || 0) * r * .25 * Math.sin(ro * .5);
+        ctx.fillStyle = `rgba(0,0,0,${.35 + .4 * Math.max(0, vis)})`;
+        for (const [hx, hy] of [[-.28, -.2], [.22, -.22], [0, .22]]) { ctx.beginPath(); ctx.ellipse(sx + ox + hx * r, cy + oy + hy * r * Math.max(.3, vis), r * .1, r * .1 * Math.max(.4, vis), 0, 0, 7); ctx.fill(); } }
+      ctx.fillStyle = '#ffffff55'; ctx.beginPath(); ctx.ellipse(sx - r * .38, cy - r * .45, r * .22, r * .12, -.6, 0, 7); ctx.fill();
+    }
+    function drawAim(){
+      const a = ang * Math.PI / 180; let px = x, py = BALL_Y, vx = Math.sin(a) * 8, vy = -Math.cos(a) * 8;
+      ctx.setLineDash([5, 6]); ctx.lineWidth = 2.2; ctx.strokeStyle = '#ffffffd0'; ctx.beginPath();
+      let k = 0;
+      while (py > HEAD_Y && k++ < 200) { const [sx, sy] = bproj(px, py); k === 1 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy); if (py < 420) vx += spin * 0.05; px += vx; py += vy; }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
     function draw(){
-      ctx.fillStyle = '#1b1b1b'; ctx.fillRect(0, 0, BW, BH);
-      ctx.fillStyle = '#555'; ctx.fillRect(10, 0, 20, BH); ctx.fillRect(LANE_R, 0, 20, BH);
-      const gr = ctx.createLinearGradient(LANE_L, 0, LANE_R, 0); gr.addColorStop(0, '#d9a866'); gr.addColorStop(.5, '#e9c48b'); gr.addColorStop(1, '#d9a866');
-      ctx.fillStyle = gr; ctx.fillRect(LANE_L, 0, LANE_R - LANE_L, BH);
-      ctx.strokeStyle = '#0000000f'; for (let bx = LANE_L; bx < LANE_R; bx += 8) { ctx.beginPath(); ctx.moveTo(bx, 0); ctx.lineTo(bx, BH); ctx.stroke(); }
-      ctx.fillStyle = '#ffffff22'; ctx.fillRect(LANE_L, 0, LANE_R - LANE_L, 205);
-      ctx.fillStyle = '#7a4a1e'; for (let k = 0; k < 7; k++) { const ax = LANE_L + 20 + k * 20, ay = 370 + Math.abs(k - 3) * 8; ctx.beginPath(); ctx.moveTo(ax, ay - 7); ctx.lineTo(ax - 4, ay + 4); ctx.lineTo(ax + 4, ay + 4); ctx.fill(); }
-      ctx.fillStyle = '#c33'; ctx.fillRect(LANE_L, 497, LANE_R - LANE_L, 3);
-      const pins = sim ? sim.pins : standing.map(i => ({ ...BOWL_PINS[i], down: false, gone: false, r: PIN_R }));
-      for (const p of pins) { if (p.gone) continue;
-        if (p.down) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0); ctx.fillStyle = '#f4f4f4cc'; ctx.beginPath(); ctx.ellipse(0, 0, 13, 6, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#c33'; ctx.fillRect(-3, -6, 3, 12); ctx.restore(); }
-        else { ctx.fillStyle = '#0003'; ctx.beginPath(); ctx.arc(p.x + 2, p.y + 2, PIN_R, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, PIN_R, 0, 7); ctx.fill();
-          ctx.strokeStyle = '#d22'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, 7); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, 7); ctx.fill(); } }
-      const b = sim ? sim.ball : { x, y: BALL_Y };
-      if (phase === 'aim' || phase === 'pow') { const a = ang * Math.PI / 180; ctx.setLineDash([6, 6]); ctx.strokeStyle = '#fffc'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, BALL_Y); ctx.lineTo(x + Math.sin(a) * 300, BALL_Y - Math.cos(a) * 300); ctx.stroke(); ctx.setLineDash([]); }
-      if (b.y > -BALL_R) { const g2 = ctx.createRadialGradient(b.x - 5, b.y - 5, 2, b.x, b.y, BALL_R); g2.addColorStop(0, '#fff8'); g2.addColorStop(.3, color); g2.addColorStop(1, '#000a');
-        ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(b.x, b.y, BALL_R, 0, 7); ctx.fill();
-        ctx.fillStyle = '#0008'; for (const [hx, hy] of [[-4, -5], [3, -5], [0, 2]]) { ctx.beginPath(); ctx.arc(b.x + hx, b.y + hy, 2, 0, 7); ctx.fill(); } }
-      if (msg) { ctx.fillStyle = '#000a'; ctx.fillRect(0, 230, BW, 60); ctx.fillStyle = '#ffd54a'; ctx.font = '800 30px system-ui'; ctx.textAlign = 'center'; ctx.fillText(msg, BW / 2, 270); }
+      drawLane();
+      const pins = sim ? sim.pins : standing.map(i => ({ ...BOWL_PINS[i], fall: 0 }));
+      const b = sim ? sim.ball : { x, y: BALL_Y, roll: 0, spin };
+      if (phase === 'aim' || phase === 'pow') drawAim();
+      const items = [...pins.filter(p => !p.gone).map(p => ({ y: p.y, f: () => drawPin(p) })), ...(b.y > LANE_END - 25 ? [{ y: b.y + 4, f: () => drawBall(b) }] : [])].sort((p, q) => p.y - q.y);
+      items.forEach(it => it.f());
+      if (phase === 'pos') { const [sx, sy] = bproj(x, BALL_Y + 18); ctx.fillStyle = '#fff'; ctx.font = '700 13px system-ui'; ctx.textAlign = 'center'; ctx.fillText('◀  ▶', sx, sy + 8); }
+      if (msg) { ctx.fillStyle = '#000000b0'; ctx.fillRect(0, 300, CW, msgSub ? 84 : 62); ctx.textAlign = 'center'; ctx.fillStyle = '#ffd54a'; ctx.font = '900 34px system-ui'; ctx.fillText(msg, CW / 2, 343);
+        if (msgSub) { ctx.fillStyle = '#fff'; ctx.font = '600 15px system-ui'; ctx.fillText(msgSub, CW / 2, 370); } }
     }
     function loop(now){
       if (done) return;
       const t = (now - t0) / 1000;
-      if (phase === 'pos') x = 110 + 70 * Math.sin(t * Math.PI * 2 / 1.8);
-      if (phase === 'aim') ang = 10 * Math.sin(t * Math.PI * 2 / 1.5);
-      if (phase === 'pow') { const f = (t / 1.1) % 1; pow = f < .5 ? f * 2 : 2 - f * 2; pi.style.width = pow * 100 + '%'; }
-      if (phase === 'roll' && sim.step().done) finishBall();
-      if (phase === 'show' && now > msgT) nextStep();
+      if (phase === 'pos') x = 110 + 66 * Math.sin(t * Math.PI * 2 / 1.9);
+      if (phase === 'aim') ang = 8 * Math.sin(t * Math.PI * 2 / 1.6);
+      if (phase === 'pow') { const f = (t / 1.15) % 1; pow = f < .5 ? f * 2 : 2 - f * 2; pi.style.width = pow * 100 + '%'; }
+      if (phase === 'roll' && sim.step().done) ballDone();
+      if (phase === 'show' && now > msgT) { msg = msgSub = ''; after(); }
       draw(); requestAnimationFrame(loop);
     }
-    function finishBall(){
-      const r = sim.result(), n = r.down.length; standing = r.up;
-      if (ball === 1) { first = n; msg = n === 10 ? 'STRIKE! 🎳' : n === 0 ? 'Gutter ball 😬' : `${n} pin${n > 1 ? 's' : ''}`; }
-      else { msg = first + n === 10 ? 'SPARE! 🙌' : n === 0 ? 'Missed 😬' : `${n} more`; }
-      if (navigator.vibrate) navigator.vibrate(n === 10 || (ball === 2 && first + n === 10) ? [60, 40, 120] : 40);
-      phase = 'show'; msgT = performance.now() + 1500; setHint();
-      sub.textContent = ball === 1 ? `Ball 1: ${n}` : `Ball 1: ${first} · Ball 2: ${n}`;
-      sim.second = n;
+    const infos = [];
+    function ballDone(){
+      const r = sim.result(), full = standing.length === 10, n = standing.length - r.up.length, last = frames.length === total - 1;
+      infos.push(`frame ${frames.length + 1} ball ${cur.length + 1}: ${n} pins (stood ${Math.round(x - 110) > 0 ? '+' : ''}${Math.round(x - 110)}, aim ${ang.toFixed(1)}°, ${['hook left', 'straight', 'hook right'][spin + 1]}, power ${Math.round(pow * 100)}%)`);
+      cur.push(n); standing = r.up;
+      const strike = full && n === 10, spare = !full && r.up.length === 0;
+      msg = strike ? 'STRIKE!' : spare ? 'SPARE!' : r.gutter && n === 0 ? 'Gutter ball' : n === 0 ? 'Missed!' : `${n} pin${n > 1 ? 's' : ''}`;
+      if (!strike && !spare && cur.length === 1 && r.up.length >= 2) { const up = r.up, xs = up.map(i => BOWL_PINS[i].x); if (!up.includes(0) && Math.max(...xs) - Math.min(...xs) > PIN_SP * 1.5 && up.length <= 4) msgSub = 'A split! 😬'; }
+      if (navigator.vibrate) try { navigator.vibrate(strike || spare ? [60, 40, 140] : 35); } catch {}
+      let frameOver;
+      if (!last) frameOver = strike || cur.length === 2;
+      else { if (strike || spare) standing = [...ALL]; frameOver = cur.length === 3 || (cur.length === 2 && cur[0] + cur[1] < 10); }
+      phase = 'show'; msgT = performance.now() + (strike || spare ? 1700 : 1300); ui();
+      after = () => {
+        sim = null;
+        if (frameOver) { frames.push({ r: cur }); cur = []; standing = [...ALL]; try { onFrame?.(frames.map(f => ({ r: [...f.r] }))); } catch {} }
+        if (frames.length >= total) return finish();
+        phase = 'pos'; t0 = performance.now(); ui();
+      };
     }
-    function nextStep(){
-      msg = '';
-      if (ball === 1 && first < 10) { ball = 2; sim = null; phase = 'pos'; t0 = performance.now(); setHint(); return; }
-      const b2 = ball === 2 ? sim.second : 0, f = { a: first, b: b2 }; done = true;
-      sub.textContent = `${frameTxt(f)} · ${frameScore(f)} points`;
-      hint.innerHTML = `<b>${f.a === 10 ? 'Strike! 20 points' : f.a + f.b === 10 ? 'Spare! 15 points' : `${f.a + f.b} points`}</b>`;
-      setTimeout(() => { o.remove(); resolve({ ...f, score: frameScore(f) }); }, 1300);
+    function finish(){
+      phase = 'end'; ui();
+      const tot = bowlTotalOf(frames, total);
+      msg = `${tot} points`; msgSub = frames.every(f => f.r[0] === 10) ? 'A perfect game! 🤯' : tot >= 150 ? 'Brilliant bowling! 🏆' : tot >= 90 ? 'Nice game! 👏' : 'Good effort! 🎳';
+      hint.innerHTML = `<button class="bwdone" data-b="done">Done</button>`;
     }
+    const close = val => { done = true; o.remove(); resolve(val); };
     o.addEventListener('pointerdown', e => {
+      const btn = e.target.closest('button');
+      if (btn) { e.preventDefault(); const b = btn.dataset.b;
+        if (b === 'spin' && ['pos', 'aim', 'pow'].includes(phase)) { spin = +btn.dataset.v; o.querySelectorAll('#bwspin button').forEach(z => z.classList.toggle('on', z === btn)); }
+        if (b === 'redo' && (phase === 'aim' || phase === 'pow')) { phase = 'pos'; t0 = performance.now(); ui(); }
+        if (b === 'done') close({ frames, total: bowlTotalOf(frames, total), infos });
+        if (b === 'close' && (phase === 'end' || confirmClose())) close(phase === 'end' ? { frames, total: bowlTotalOf(frames, total), infos } : null);
+        return; }
+      if (e.target !== cv) return;
       e.preventDefault(); const now = performance.now();
       if (phase === 'pos') { phase = 'aim'; t0 = now; }
       else if (phase === 'aim') { phase = 'pow'; t0 = now; }
-      else if (phase === 'pow') { phase = 'roll'; sim = bowlSim(standing, x, ang, pow); }
-      setHint();
+      else if (phase === 'pow') { phase = 'roll'; sim = bowlSim(standing, x, ang, pow, spin, bumpers); }
+      ui();
     });
+    let closeArmed = 0;
+    function confirmClose(){ if (Date.now() - closeArmed < 3000) return true; closeArmed = Date.now(); hint.textContent = cur.length || frames.length > start.length ? 'Tap ✕ again to stop. Finished frames are kept' : 'Tap ✕ again to stop'; return false; }
     requestAnimationFrame(loop);
   });
 }
 
-/* ---- Bowling game: 5 frames each. Strike = 20, spare = 15, otherwise your pins ---- */
-const BOWL_FRAMES = 5;
-const bowlTotal = (g, p) => (g.frames?.[p] || []).reduce((a, f) => a + frameScore(f), 0);
+/* ---- Bowling game: everyone bowls their whole game on their go (3, 5 or 10 frames). Proper ten-pin scoring ---- */
+const bowlN = g => g.opts?.frames || 10;
+const bowlTotal = (g, p) => bowlTotalOf(g.frames?.[p] || [], bowlN(g));
 function viewBowling(g){
-  const mine = isMyTurn(g), fr = g.frames || {}, n = (fr[S.me] || []).length;
-  const rows = g.players.map(p => `<tr><td>${pDot(p)} ${esc(P(p).name)}</td>${Array.from({ length: BOWL_FRAMES }, (_, k) => { const f = fr[p]?.[k]; return `<td class="${f && f.a === 10 ? 'stk' : ''}">${f ? frameTxt(f) : ''}</td>`; }).join('')}<td><b>${bowlTotal(g, p)}</b></td></tr>`).join('');
-  return `${turnBar(g, ` · frame ${Math.min(BOWL_FRAMES, n + (mine ? 1 : 0)) || 1} of ${BOWL_FRAMES}`)}
-    <div class="card" style="padding:8px;overflow-x:auto"><table class="bwtab"><tr><th></th>${Array.from({ length: BOWL_FRAMES }, (_, k) => `<th>${k + 1}</th>`).join('')}<th>Total</th></tr>${rows}</table></div>
-    ${mine && g.status === 'playing' ? `<button class="btn primary big" style="width:100%" data-act="bowlGo">🎳 Bowl frame ${n + 1}</button>` : ''}
-    ${gameLog(g)}
-    <details class="glog"><summary>How to play</summary><ul><li>Tap once to choose where to stand, again to aim, and again for power.</li><li>You get two balls a frame. A strike (all 10 with the first ball) scores 20, a spare (all 10 with two balls) scores 15, otherwise you score the pins you knock down.</li><li>Everyone bowls ${BOWL_FRAMES} frames. Highest total wins!</li></ul></details>`;
+  const mine = isMyTurn(g), N = bowlN(g), done = (g.frames?.[S.me] || []).length, bump = g.opts?.bump || [];
+  const rows = g.players.map(p => `<div class="card" style="padding:10px;margin-bottom:8px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">${pDot(p)} <b>${esc(P(p).name)}</b>${bump.includes(p) ? ' <span class="small muted">🛡️ bumpers</span>' : ''}<b style="margin-left:auto;font-size:18px">${bowlTotal(g, p)}</b></div>
+    <div style="overflow-x:auto">${scoreCardHTML(g.frames?.[p] || [], N).replace('class="bcard"', 'class="bcard lt"')}</div></div>`).join('');
+  return `${turnBar(g, ` · ${N} frames each`)}
+    ${mine && g.status === 'playing' ? `<button class="btn primary big" style="width:100%;margin-bottom:10px" data-act="bowlGo">🎳 ${done ? `Carry on from frame ${done + 1}` : `Bowl your ${N} frames`}</button>` : ''}
+    ${rows}${gameLog(g)}
+    <details class="glog"><summary>How to play</summary><ul><li>On the lane, tap once to choose where to stand, again to aim, and again for power. Pick a hook under the lane if you like.</li><li>Proper ten-pin scoring: a strike scores 10 plus your next two balls, a spare scores 10 plus your next ball. Strike or spare in the last frame and you get bonus balls.</li><li>On your go you bowl your whole game. If you stop part way, your finished frames are kept.</li></ul></details>`;
 }
 
-/* ---- Bowl-off: settles a draw in a family vote ---- */
+/* ---- Bowl-off: settles a draw in a family vote. 3 frames each, then 1 frame at a time if it's still tied ---- */
 const bowlOffPeople = x => { const r = pollResult(x), idx = r.winners.map(w => x.options.indexOf(w)); return Object.entries(x.votes || {}).filter(([, v]) => idx.includes(v)).map(([p]) => p); };
+const bowlOffN = B => B.round > 1 ? 1 : 3;
 function bowlOffView(x){
   const B = x.bowl; if (!B) return '';
-  const rows = B.who.map(p => `<div class="row" style="cursor:default;padding:4px 0">${av(p, 'sm')}<span class="ev-main"><b>${esc(P(p).name)}</b><span>for ${esc(x.options[x.votes[p]])}</span></span><b>${p in (B.scores || {}) ? B.scores[p] + ' pts' : '⏳'}</b></div>`).join('');
-  return `<div class="pbanner draw">🎳 <b>Bowl-off${B.round > 1 ? ` (round ${B.round})` : ''}!</b><div class="small">Everyone who voted for a tied answer bowls one frame. The best frame wins it for their answer.</div>${rows}
-    ${B.who.includes(S.me) && !(S.me in (B.scores || {})) ? `<button class="btn primary" style="width:100%;margin-top:6px" data-act="pollBowl" data-id="${x.id}">🎳 Bowl my frame</button>` : ''}</div>`;
+  const rows = B.who.map(p => `<div class="row" style="cursor:default;padding:4px 0">${av(p, 'sm')}<span class="ev-main"><b>${esc(P(p).name)}</b><span>for ${esc(x.options[x.votes[p]])}</span></span><b>${p in (B.scores || {}) ? B.scores[p] + ' pts' : B.prog?.[p]?.length ? `${B.prog[p].length}/${bowlOffN(B)} frames` : '⏳'}</b></div>`).join('');
+  return `<div class="pbanner draw">🎳 <b>Bowl-off${B.round > 1 ? `: sudden death, round ${B.round}` : ''}!</b><div class="small">${B.round > 1 ? 'Still tied, so one frame each.' : 'Everyone who voted for a tied answer bowls 3 frames.'} Highest score wins it for their answer.</div>${rows}
+    ${B.who.includes(S.me) && !(S.me in (B.scores || {})) ? `<button class="btn primary" style="width:100%;margin-top:6px" data-act="pollBowl" data-id="${x.id}">🎳 ${B.prog?.[S.me]?.length ? 'Carry on bowling' : `Bowl my ${bowlOffN(B) > 1 ? '3 frames' : 'frame'}`}</button>` : ''}</div>`;
 }
 
 /* ================= shared bits ================= */
@@ -4092,7 +4232,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v10.8</p>`);
+    <p class="muted small">Doughty HQ v10.9</p>`);
 }
 
 function sheetChangePin(){
@@ -4179,6 +4319,8 @@ const GAME_ACT = {
     const T = GAME_TYPES[type];
     openSheet(`${T.icon} New ${T.name}`, `<p class="muted small" style="margin-top:0">${T.max === 2 ? 'Who are you playing against?' : `Who's playing? (${T.min} to ${T.max} players, you're in already)`}</p>
       <div class="chips">${PEOPLE.map(p => `<button type="button" class="chip person ${p.id === S.me ? 'on' : ''}" ${p.id === S.me ? '' : 'data-act="chip"'} data-id="${p.id}"><span style="color:${P(p.id).color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}</div>
+      ${type === 'bowling' ? `<p class="muted small" style="margin:12px 0 4px">How many frames each?</p><div class="seg" id="bwFrames"><button data-act="segPick" data-id="bwFrames|3">3</button><button data-act="segPick" data-id="bwFrames|5">5</button><button class="on" data-act="segPick" data-id="bwFrames|10">10</button></div>
+        <p class="muted small" style="margin:12px 0 4px">🛡️ Bumpers (no gutter balls) for:</p><div class="chips" id="bwBump">${PEOPLE.map(p => `<button type="button" class="chip" data-act="bumpPick" data-id="${p.id}">${esc(P(p.id).name)}</button>`).join('')}</div>` : ''}
       ${type === 'animal' ? `<p class="muted small" style="margin:12px 0 4px">Which cards?</p><div class="seg" id="asSetSeg"><button class="on" data-act="asSetPick" data-id="animals">🦁 Animals</button><button data-act="asSetPick" data-id="cars">🚗 Cars</button></div>` : ''}
       <div class="sheet-acts" style="margin-top:12px"><button class="btn primary" data-act="newGameGo" data-id="${type}">Start game</button></div>`);
   },
@@ -4186,8 +4328,10 @@ const GAME_ACT = {
     const T = GAME_TYPES[type], players = [S.me, ...pickedPeople(sheetRoot()).filter(p => p !== S.me)];
     if (players.length < T.min) { toast(`Pick at least ${T.min - 1} other player`); return; }
     if (players.length > T.max) { toast(T.max === 2 ? 'Just pick one person for this game' : `That's too many, ${T.max} players max`); return; }
-    await createGame(type, players, type === 'animal' ? { set: $('#asSetSeg .on')?.dataset.id || 'animals' } : {});
+    await createGame(type, players, type === 'animal' ? { set: $('#asSetSeg .on')?.dataset.id || 'animals' } : type === 'bowling' ? { opts: { frames: +($('#bwFrames .on')?.textContent || 10), bump: $$('#bwBump .chip.on').map(b => b.dataset.id).filter(p => players.includes(p)) } } : {});
   }),
+  segPick(v){ const [id, val] = v.split('|'); $$(`#${id} button`).forEach(b => b.classList.toggle('on', b.textContent === val)); },
+  bumpPick(p){ $(`#bwBump [data-id="${p}"]`)?.classList.toggle('on'); },
   asSetPick(id){ $$('#asSetSeg button').forEach(b => b.classList.toggle('on', b.dataset.id === id)); },
   gameNudge(v){
     const [id, p] = v.split('|'), g = (S.data.games || []).find(x => x.id === id); if (!g) return;
@@ -4338,18 +4482,21 @@ const GAME_ACT = {
   /* bowling */
   bowlGo: guard(async () => {
     const g = myGame(); if (!g || !isMyTurn(g)) return;
-    const f = await bowlFrame({ title: `🎳 Frame ${(g.frames?.[S.me] || []).length + 1} of ${BOWL_FRAMES}`, color: P(S.me).color });
-    const fresh = await S.store.get('games', g.id); if (!fresh || !isMyTurn(fresh)) return;
-    const frames = { ...fresh.frames, [S.me]: [...(fresh.frames?.[S.me] || []), { a: f.a, b: f.b }] };
-    const all = fresh.players.every(p => frames[p].length >= BOWL_FRAMES), txt = f.a === 10 ? 'bowled a STRIKE! 🎳' : f.a + f.b === 10 ? 'got a spare 🙌' : `knocked down ${f.a + f.b}`;
-    if (all) { const tot = Object.fromEntries(fresh.players.map(p => [p, frames[p].reduce((a, x) => a + frameScore(x), 0)])), top = Math.max(...Object.values(tot));
+    const N = bowlN(g), id = g.id;
+    const r = await bowlSession({ title: `🎳 Bowling · ${N} frames`, color: P(S.me).color, total: N, start: g.frames?.[S.me] || [], bumpers: (g.opts?.bump || []).includes(S.me),
+      onFrame: fr => { const cur = (S.data.games || []).find(x => x.id === id); S.store.update('games', id, { frames: { ...(cur?.frames || {}), [S.me]: fr }, updatedAt: Date.now() }).catch(() => {}); } });
+    if (!r || r.frames.length < N) return;
+    const fresh = await S.store.get('games', id); if (!fresh || !isMyTurn(fresh)) return;
+    const frames = { ...fresh.frames, [S.me]: r.frames }, all = fresh.players.every(p => (frames[p] || []).length >= N);
+    const txt = `scored ${r.total}${r.frames.filter(f => f.r[0] === 10).length ? ` with ${r.frames.reduce((a, f) => a + f.r.filter((v, k) => v === 10 && (k === 0 || f.r[k - 1] === 10 || (k === 2 && f.r[0] + f.r[1] === 10))).length, 0)} strike(s)` : ''} 🎳`;
+    if (all) { const tot = Object.fromEntries(fresh.players.map(p => [p, bowlTotalOf(frames[p], N)])), top = Math.max(...Object.values(tot));
       return qMove(fresh, { frames }, txt, { winners: fresh.players.filter(p => tot[p] === top) }); }
     await qMove(fresh, { frames }, txt);
   }),
   /* quick games */
   gameRematch: guard(async id => {
     const g = (S.data.games || []).find(x => x.id === id); if (!g) return;
-    await createGame(g.type, [S.me, ...g.players.filter(p => p !== S.me)], g.set ? { set: g.set } : {});
+    await createGame(g.type, [S.me, ...g.players.filter(p => p !== S.me)], g.set ? { set: g.set } : g.opts ? { opts: g.opts } : {});
   }),
   c4Drop: guard(async col => {
     const g = myGame(); if (!g || !isMyTurn(g)) return;
@@ -4997,10 +5144,13 @@ const ACT = {
   }),
   pollBowl: guard(async id => {
     const x0 = S.data.polls.find(z => z.id === id); if (!x0?.bowl || !x0.bowl.who.includes(S.me)) return;
-    const f = await bowlFrame({ title: `🎳 Bowl-off: ${x0.options[x0.votes[S.me]]}`, color: P(S.me).color });
-    const x = await S.store.get('polls', id); if (!x?.bowl || x.bowlWinner || S.me in (x.bowl.scores || {})) return;
-    const B = { ...x.bowl, scores: { ...(x.bowl.scores || {}), [S.me]: f.score } };
-    if (!B.who.every(p => p in B.scores)) { await S.store.update('polls', id, { bowl: B }); toast(`🎳 ${f.score} points! Waiting for the others`); return; }
+    const N = bowlOffN(x0.bowl), round = x0.bowl.round;
+    const r = await bowlSession({ title: `🎳 Bowl-off: ${x0.options[x0.votes[S.me]]}`, color: P(S.me).color, total: N, start: x0.bowl.prog?.[S.me] || [],
+      onFrame: fr => { const cur = S.data.polls.find(z => z.id === id); if (cur?.bowl?.round === round && fr.length < N) S.store.update('polls', id, { bowl: { ...cur.bowl, prog: { ...(cur.bowl.prog || {}), [S.me]: fr } } }).catch(() => {}); } });
+    if (!r || r.frames.length < N) return;
+    const x = await S.store.get('polls', id); if (!x?.bowl || x.bowlWinner || x.bowl.round !== round || S.me in (x.bowl.scores || {})) return;
+    const B = { ...x.bowl, scores: { ...(x.bowl.scores || {}), [S.me]: r.total } };
+    if (!B.who.every(p => p in B.scores)) { await S.store.update('polls', id, { bowl: B }); toast(`🎳 ${r.total} points! Waiting for the others`); return; }
     const top = Math.max(...Object.values(B.scores)), best = B.who.filter(p => B.scores[p] === top), opts = [...new Set(best.map(p => x.votes[p]))];
     if (opts.length === 1) {
       const winner = x.options[opts[0]];
@@ -5008,9 +5158,9 @@ const ACT = {
       queuePush('pollresult', { ...x, top, winners: [winner], draw: false, id, by: S.me });
       burst(['🎳', '🏆', '🎉']); toast(`🏆 ${winner} wins the bowl-off!`);
     } else {
-      await S.store.update('polls', id, { bowl: { round: B.round + 1, who: best, scores: {}, last: B.scores } });
-      for (const p of best) if (p !== S.me) queuePush('games', { to: p, title: '🎳 Bowl-off: still a tie!', body: `Bowl again to settle "${x.question}"`, go: 'votes|' });
-      toast("🤝 Still tied! Those with the top score bowl again");
+      await S.store.update('polls', id, { bowl: { round: B.round + 1, who: best, scores: {}, prog: {}, last: B.scores } });
+      for (const p of best) if (p !== S.me) queuePush('games', { to: p, title: '🎳 Bowl-off: still a tie!', body: `One more frame to settle "${x.question}"`, go: 'votes|' });
+      toast("🤝 Still tied! Sudden death: one frame each");
     }
   }),
   pollIgnore: guard(async id => { await S.store.update('polls', id, { drawIgnored: true }); toast('OK, left it there'); }),
