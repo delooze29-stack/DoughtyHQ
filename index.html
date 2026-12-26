@@ -231,7 +231,22 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .scwrap{overflow:auto;max-height:min(78vh,720px);border-radius:6px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y}
 .scwrap.zoomed{max-height:calc(100vh - 330px - var(--safe-b));min-height:220px;touch-action:none}
 .rackwood.stick{position:sticky;bottom:calc(66px + var(--safe-b));z-index:20}
-.scboard{--z:1;display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:#b9ab8d;padding:2px;border-radius:6px;touch-action:manipulation}
+.sctable{position:relative;box-sizing:border-box;--z:1}
+.sctable.on{background:repeating-linear-gradient(90deg,#00000000 0 26px,#0000000d 26px 28px),linear-gradient(135deg,#8a5a2f,#6b4220 55%,#7d5129);border-radius:16px;box-shadow:inset 0 0 0 4px #5a3518}
+.sctable.on .scboard{box-shadow:0 8px 18px #0007,0 0 0 4px #c9b68f}
+.seat{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(3px * var(--z));color:#fff;font:700 calc(9px * var(--z))/1.1 system-ui;text-shadow:0 1px 2px #000a;pointer-events:none}
+.seat.s-top{top:0;left:50%;height:var(--pad);transform:translateX(-50%)}
+.seat.s-bottom{bottom:0;left:50%;height:var(--pad);transform:translateX(-50%)}
+.seat.s-left{left:calc(var(--pad) / 2);top:50%;transform:translate(-50%,-50%) rotate(90deg)}
+.seat.s-right{right:calc(var(--pad) / 2);top:50%;transform:translate(50%,-50%) rotate(-90deg)}
+.seatrow{display:flex;align-items:center;gap:calc(6px * var(--z))}
+.seatn{white-space:nowrap;background:#0005;padding:calc(2px * var(--z)) calc(6px * var(--z));border-radius:20px}
+.backrack{display:flex;gap:calc(1.5px * var(--z));padding:calc(2px * var(--z)) calc(3px * var(--z)) calc(4px * var(--z));background:linear-gradient(#a66a33,#6f4019);border-radius:calc(3px * var(--z));box-shadow:0 3px 5px #0006}
+.backrack i{width:calc(11px * var(--z));height:calc(13px * var(--z));border-radius:calc(2px * var(--z));background:linear-gradient(135deg,#e9c77d,#cfa65a);box-shadow:inset 0 -1px 0 #a9823c}
+.drink{font-size:calc(20px * var(--z));filter:drop-shadow(0 3px 2px #0007)}
+.tcorner{position:absolute;font-size:calc(18px * var(--z));filter:drop-shadow(0 3px 2px #0007);display:flex;align-items:center;gap:3px;pointer-events:none}.tcorner b{font-size:calc(9px * var(--z));color:#fff;text-shadow:0 1px 2px #000}
+.tcorner.tl{top:calc(var(--pad) * .2);left:calc(var(--pad) * .2)}.tcorner.tr{top:calc(var(--pad) * .2);right:calc(var(--pad) * .2)}
+.scboard{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:#b9ab8d;padding:2px;border-radius:6px;touch-action:manipulation}
 .sczoom{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:13px}.sczoom .btn{padding:6px 12px;min-width:0}
 .sq.tile.new{touch-action:none}.sq.tile.selb{outline:3px solid #e08a00;transform:scale(1.12);z-index:2}
 .sq{aspect-ratio:1;border:0;padding:0;background:#e8dfc8;font:700 calc(7px * var(--z, 1))/1 system-ui;color:#fff;display:grid;place-items:center;border-radius:1px;position:relative;min-width:0}
@@ -336,6 +351,9 @@ button.ast{background:#fff;box-shadow:0 2px 0 #c98a2a}button.ast:active{transfor
 .bwdone{padding:10px 30px;border-radius:12px;background:#ffd54a;color:#2a1d00;font:inherit;font-weight:800;font-size:16px}
 .bcard.lt td{border-color:var(--line);background:var(--soft)}.bcard.lt .bm i{border-color:var(--line)}
 .bwtab{width:100%;border-collapse:collapse;font-size:14px;text-align:center}.bwtab td,.bwtab th{padding:6px 3px;border-bottom:1px solid var(--line)}.bwtab td:first-child{text-align:left;white-space:nowrap}.bwtab .stk{color:#d33;font-weight:800}
+.slwrap{padding:6px;border-radius:14px;max-width:460px;margin:0 auto;box-shadow:var(--shadow)}.slb{width:100%;display:block;border-radius:8px}
+.sldice{margin:8px 0}.sldie{display:inline-block;font-size:26px;line-height:1;vertical-align:-4px}.sldie.spin{animation:slspin .25s linear infinite}@keyframes slspin{to{transform:rotate(360deg)}}
+.slpick{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0}.slpick button{aspect-ratio:1;border-radius:12px;background:var(--soft);font-size:22px;display:grid;place-items:center;border:2px solid transparent}.slpick button.on{border-color:var(--accent);background:var(--card)}
 .glog{margin-top:12px;font-size:13px}.glog ul{margin:6px 0;padding-left:18px}.glog li{margin:4px 0}
 .glog .away{color:#b3261e;font-weight:700}
 .bsgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:#1d4e89;padding:4px;border-radius:10px;width:100%;max-width:440px;margin:0 auto;background-image:radial-gradient(circle at 30% 20%,#2a63a5,#1d4e89)}
@@ -3178,7 +3196,8 @@ function flashMsg(id, scroll = true){
    ===================================================================== */
 const GAME_TYPES = { scrabble: { name: 'Family Scrabble', icon: '🔤', min: 2, max: 4 }, battleships: { name: 'Battleships', icon: '🚢', min: 2, max: 4 }, dogs: { name: 'Doggy Dice', icon: '🐶', min: 2, max: 4 },
   c4: { name: 'Connect 4', icon: '🔴', min: 2, max: 2 }, ttt: { name: 'Noughts & Crosses', icon: '❌', min: 2, max: 2 }, draughts: { name: 'Draughts', icon: '⚫', min: 2, max: 2 },
-  boxes: { name: 'Boxes', icon: '📦', min: 2, max: 4 }, animal: { name: 'Animal & Car Stats', icon: '🦁', min: 2, max: 4 } };
+  boxes: { name: 'Boxes', icon: '📦', min: 2, max: 4 }, animal: { name: 'Animal & Car Stats', icon: '🦁', min: 2, max: 4 },
+  snakes: { name: 'Snakes & Ladders', icon: '🐍', min: 2, max: 4 } };
 // bowling is being tested on its own first: switch this on to add the game and the vote bowl-off
 const BOWL_ON = true;
 if (BOWL_ON) GAME_TYPES.bowling = { name: 'Bowling', icon: '🎳', min: 2, max: 4 };
@@ -3429,10 +3448,23 @@ function scrabbleEndPatch(g){
 }
 const SC_ZOOMS = [1, 1.4, 1.8, 2.3, 3];
 function scZoomOf(){ return G.zoom ??= Math.min(3, Math.max(1, +(ls.get('dhq-sc-zoom-' + S.me) || 1))); }
+// zoomed in, the board sits on a table with room round it, so you can scroll past every edge
+const scPad = z => z > 1 ? Math.round(36 * z + 34) : 0;
+const scTableStyle = z => `--z:${z};--pad:${scPad(z)}px;width:calc(${z * 100}% + ${2 * scPad(z)}px);padding:${scPad(z)}px`;
+const SC_DRINK = { jessica: '🧃' };
+function scSeats(g){
+  const others = g.players.filter(p => p !== S.me), spots = others.length === 1 ? ['s-top'] : others.length === 2 ? ['s-left', 's-right'] : ['s-left', 's-top', 's-right'];
+  const seat = (p, where) => { const n = gDec(g.racks?.[p], g.id + p).length, go = g.status === 'playing' && curPid(g) === p;
+    return `<div class="seat ${where}"><div class="seatn">${go ? '⏳ ' : ''}${esc(P(p).name)} · ${g.scores?.[p] || 0}</div><div class="seatrow"><div class="backrack">${'<i></i>'.repeat(n)}</div><span class="drink">${SC_DRINK[p] || '☕'}</span></div></div>`; };
+  return others.map((p, i) => seat(p, spots[i])).join('')
+    + `<div class="seat s-bottom"><div class="seatrow"><span class="drink">${SC_DRINK[S.me] || '☕'}</span><div class="seatn">You${isMyTurn(g) ? ' · your go!' : ''}</div></div></div>`
+    + `<div class="tcorner tl">🍪</div><div class="tcorner tr">🎒<b>${bagOf(g).length}</b></div>`;
+}
 function setScZoom(z, keep){
-  z = Math.min(3, Math.max(1, z)); const w = $('#scwrap'), b = w?.querySelector('.scboard');
-  if (b) { const oldW = b.offsetWidth, mx = keep?.x ?? w.clientWidth / 2, my = keep?.y ?? w.clientHeight / 2, fx = (w.scrollLeft + mx) / oldW, fy = (w.scrollTop + my) / b.offsetHeight;
-    b.style.width = z * 100 + '%'; b.style.setProperty('--z', z); w.classList.toggle('zoomed', z > 1); $('.rackwood')?.classList.toggle('stick', z > 1); w.scrollLeft = fx * b.offsetWidth - mx; w.scrollTop = fy * b.offsetHeight - my; G.scScroll = [w.scrollLeft, w.scrollTop]; }
+  z = Math.min(3, Math.max(1, z)); const w = $('#scwrap'), t = w?.querySelector('.sctable');
+  if (t) { const oldW = t.offsetWidth, oldH = t.offsetHeight, mx = keep?.x ?? w.clientWidth / 2, my = keep?.y ?? w.clientHeight / 2, fx = (w.scrollLeft + mx) / oldW, fy = (w.scrollTop + my) / oldH;
+    t.setAttribute('style', scTableStyle(z)); t.classList.toggle('on', z > 1); w.classList.toggle('zoomed', z > 1); $('.rackwood')?.classList.toggle('stick', z > 1);
+    w.scrollLeft = fx * t.offsetWidth - mx; w.scrollTop = fy * t.offsetHeight - my; G.scScroll = [w.scrollLeft, w.scrollTop]; }
   G.zoom = z; ls.set('dhq-sc-zoom-' + S.me, z);
 }
 // pinch to zoom on the board, and keep your place on it when the screen updates
@@ -3465,7 +3497,7 @@ function setScZoom(z, keep){
       if (P_.moved) { G.suppressClick = Date.now(); let vx = P_.vx, vy = P_.vy;
         const glide = () => { const w = $('#scwrap'); if (!w || (Math.abs(vx) < .4 && Math.abs(vy) < .4)) return; w.scrollLeft += vx; w.scrollTop += vy; vx *= .93; vy *= .93; inert = requestAnimationFrame(glide); };
         if (performance.now() - P_.lt < 80) inert = requestAnimationFrame(glide); } }
-    if (pin && e.touches.length < 2) { pin = null; const z = $('.sczoom span'); if (z) z.textContent = `🔍 ${Math.round(scZoomOf() * 100)}%`; } });
+    if (pin && e.touches.length < 2) { pin = null; const z = $('.sczoom span'); if (z) z.textContent = `🔍 ${Math.round(scZoomOf() * 100)}%`; render(); } });
   document.addEventListener('scroll', e => { if (e.target?.id === 'scwrap') G.scScroll = [e.target.scrollLeft, e.target.scrollTop]; }, true);
 })();
 function viewScrabble(g){
@@ -3485,7 +3517,7 @@ function viewScrabble(g){
   return `<div class="gscores">${sc}</div>
     ${g.status === 'done' ? gameOverBanner(g) : `<div class="gturn">${mine ? '<b>Your go!</b>' : `Waiting for <b>${esc(P(curPid(g)).name)}</b>`} · <span id="gTimer">${timeLeftTxt(g)}</span> · 🎒 ${left} left in the bag · ${scUK(g) ? '🇬🇧 UK words' : '🇬🇧🇺🇸 UK + US words'}</div>`}
     <div class="sczoom"><button class="btn" data-act="scZoom" data-id="-1" aria-label="Zoom out">➖</button><span>🔍 ${Math.round(scZoomOf() * 100)}%</span><button class="btn" data-act="scZoom" data-id="1" aria-label="Zoom in">➕</button>${scZoomOf() > 1 ? '<button class="btn" data-act="scZoom" data-id="0">Fit</button>' : ''}<span class="small muted">or pinch</span></div>
-    <div class="scwrap ${scZoomOf() > 1 ? 'zoomed' : ''}" id="scwrap"><div class="scboard" style="--z:${scZoomOf()};width:${scZoomOf() * 100}%">${cells}</div></div>
+    <div class="scwrap ${scZoomOf() > 1 ? 'zoomed' : ''}" id="scwrap"><div class="sctable ${scZoomOf() > 1 ? 'on' : ''}" style="${scTableStyle(scZoomOf())}">${scZoomOf() > 1 ? scSeats(g) : ''}<div class="scboard">${cells}</div></div></div>
     ${g.status === 'playing' ? `
     <div class="rackwood ${scZoomOf() > 1 ? 'stick' : ''}"><div class="rack" id="gRackRow">${slots.map((i, pos) => i === null || usedIdx.has(i) ? `<button class="rslot" data-act="gSlot" data-id="${pos}" data-pos="${pos}" aria-label="Empty space"></button>` : `<button class="rt ${G.sel === i ? 'sel' : ''} ${G.swap.has(i) ? 'sw' : ''}" data-act="gRack" data-id="${i}" data-pos="${pos}" data-l="${rackL[i]}">${rackL[i] === '?' ? '' : rackL[i]}<i>${SC_VAL[rackL[i]] || ''}</i></button>`).join('')}</div></div>
     <div class="small muted" style="text-align:center;margin-bottom:4px">Tap a letter then a square, or drag it. Move letters along the rack and leave gaps as you like</div>
@@ -4233,6 +4265,85 @@ function bowlOffView(x){
     ${B.who.includes(S.me) && !(S.me in (B.scores || {})) ? `<button class="btn primary" style="width:100%;margin-top:6px" data-act="pollBowl" data-id="${x.id}">🎳 ${B.prog?.[S.me]?.length ? 'Carry on bowling' : `Bowl my ${bowlOffN(B) > 1 ? '3 frames' : 'frame'}`}</button>` : ''}</div>`;
 }
 
+/* ================= SNAKES & LADDERS ================= */
+const SL_BOARDS = {
+  classic: { name: 'Classic', ic: '🎲', sq: ['#fff8e1', '#ffe0b2'], acc: ['#ef9a9a', '#90caf9', '#a5d6a7', '#fff59d'], num: '#6d4c41', snake: ['#43a047', '#1b5e20'], ladder: '#8d6e63', bg: '#5d4037',
+    ladders: [[1, 38], [4, 14], [9, 31], [21, 42], [28, 84], [36, 44], [51, 67], [71, 91], [80, 99]], snakes: [[16, 6], [47, 26], [49, 11], [56, 53], [62, 19], [64, 60], [87, 24], [93, 73], [95, 75], [98, 78]] },
+  jungle: { name: 'Jungle', ic: '🌴', sq: ['#dcedc8', '#c5e1a5'], acc: ['#aed581', '#ffe082', '#c5e1a5', '#a5d6a7'], num: '#33691e', snake: ['#ff8f00', '#bf360c'], ladder: '#6d4c41', bg: '#2e5d1f',
+    ladders: [[3, 22], [8, 30], [20, 41], [27, 55], [39, 59], [50, 72], [63, 81], [70, 89]], snakes: [[17, 4], [32, 10], [48, 25], [57, 40], [66, 45], [78, 58], [88, 52], [94, 71], [99, 63]] },
+  ocean: { name: 'Ocean', ic: '🌊', sq: ['#e1f5fe', '#b3e5fc'], acc: ['#81d4fa', '#b2ebf2', '#80deea', '#c5cae9'], num: '#01579b', snake: ['#8e24aa', '#4a148c'], ladder: '#f9a825', bg: '#0d47a1',
+    ladders: [[2, 23], [11, 29], [19, 38], [33, 51], [46, 65], [54, 76], [68, 87], [74, 95]], snakes: [[15, 5], [26, 7], [43, 18], [59, 37], [69, 48], [83, 61], [91, 67], [97, 79]] },
+};
+const SL_PIECES = ['me', '🚗', '🐶', '🦄', '⚽', '🎸', '🐱', '🚀', '👑', '🦖', '🐸', '🍕'];
+const slBoard = g => SL_BOARDS[g.opts?.board] || SL_BOARDS.classic;
+const SLQ = 30;
+// square number → centre of that square in the drawing (1 is bottom left, the rows zig-zag up to 100)
+function slXY(n){ if (n < 1) return [-SLQ * .6, 9.5 * SLQ]; const r = Math.floor((n - 1) / 10), c = r % 2 ? 9 - (n - 1) % 10 : (n - 1) % 10; return [c * SLQ + SLQ / 2, (9 - r) * SLQ + SLQ / 2]; }
+function slBoardSVG(B){
+  let o = '';
+  for (let n = 1; n <= 100; n++) { const [x, y] = slXY(n), k = (Math.floor((n - 1) / 10) + (n - 1) % 10) % 2;
+    o += `<rect x="${x - SLQ / 2}" y="${y - SLQ / 2}" width="${SLQ}" height="${SLQ}" fill="${n % 7 === 0 ? B.acc[n % 4] : B.sq[k]}"/><text x="${x - SLQ / 2 + 2}" y="${y - SLQ / 2 + 8}" font-size="7" font-weight="700" fill="${B.num}">${n}</text>`; }
+  o += (() => { const [x, y] = slXY(100); return `<text x="${x}" y="${y + 6}" font-size="15" text-anchor="middle">🏆</text>`; })();
+  for (const [a, b] of B.ladders) {
+    const [x1, y1] = slXY(a), [x2, y2] = slXY(b), dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), nx = -dy / L * 5, ny = dx / L * 5;
+    let rungs = ''; for (let t = 10; t < L - 4; t += 9) { const px = x1 + dx * t / L, py = y1 + dy * t / L; rungs += `<line x1="${px + nx}" y1="${py + ny}" x2="${px - nx}" y2="${py - ny}"/>`; }
+    o += `<g stroke="${B.ladder}" stroke-linecap="round" opacity=".95"><g stroke-width="2.2">${rungs}</g><line x1="${x1 + nx}" y1="${y1 + ny}" x2="${x2 + nx}" y2="${y2 + ny}" stroke-width="2.6"/><line x1="${x1 - nx}" y1="${y1 - ny}" x2="${x2 - nx}" y2="${y2 - ny}" stroke-width="2.6"/></g>`;
+  }
+  B.snakes.forEach(([a, b], i) => {
+    const [hx, hy] = slXY(a), [tx, ty] = slXY(b), dx = tx - hx, dy = ty - hy, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, w = Math.min(22, L / 4) * (i % 2 ? 1 : -1);
+    const d = `M${hx},${hy} C${hx + dx * .3 + nx * w},${hy + dy * .3 + ny * w} ${hx + dx * .7 - nx * w},${hy + dy * .7 - ny * w} ${tx},${ty}`;
+    const ang = Math.atan2(hy - (hy + dy * .3 + ny * w), hx - (hx + dx * .3 + nx * w)) * 180 / Math.PI;
+    o += `<path d="${d}" fill="none" stroke="${B.snake[1]}" stroke-width="8" stroke-linecap="round" opacity=".95"/><path d="${d}" fill="none" stroke="${B.snake[0]}" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="${d}" fill="none" stroke="#fff8" stroke-width="1.6" stroke-dasharray="2 5" stroke-linecap="round"/>
+      <g transform="translate(${hx},${hy}) rotate(${ang})"><path d="M7,0 L11,-1.5 M7,0 L11,1.5" stroke="#e53935" stroke-width="1"/><ellipse rx="6.5" ry="5" fill="${B.snake[0]}" stroke="${B.snake[1]}" stroke-width="1.2"/><circle cx="2" cy="-2.2" r="1.3" fill="#fff"/><circle cx="2" cy="2.2" r="1.3" fill="#fff"/><circle cx="2.4" cy="-2.2" r=".6"/><circle cx="2.4" cy="2.2" r=".6"/></g>`;
+  });
+  return o;
+}
+function slPieceSVG(g, p){
+  const pc = g.pieces?.[p] || 'me', col = P(p).color;
+  return pc === 'me' ? `<circle r="8.5" fill="${col}" stroke="#fff" stroke-width="2"/><text y="3.6" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">${esc(P(p).name[0])}</text>`
+    : `<circle r="9" fill="#fff" stroke="${col}" stroke-width="2.5"/><text y="4" text-anchor="middle" font-size="11">${pc}</text>`;
+}
+// where each piece is drawn: players on the same square sit side by side
+function slSpot(g, p, n){ const same = g.players.filter(q => (g.pos?.[q] || 0) === n), k = same.indexOf(p), m = same.length, [x, y] = slXY(n); if (m < 2 || k < 0) return [x, y]; const a = k / m * Math.PI * 2; return [x + Math.cos(a) * 6, y + Math.sin(a) * 6]; }
+function viewSnakes(g){
+  const B = slBoard(g), mine = isMyTurn(g), L = g.last;
+  // animate the last move once for whoever is looking
+  const key = L ? `${g.id}:${L.at}` : '';
+  if (L && G.slSeen !== key) { G.slSeen = key; if (Date.now() - L.at < 60e3 || G.slAnimNext) { G.slAnim = { key, pid: L.pid, path: [L.from, ...L.path], t0: performance.now() }; G.slAnimNext = false; setTimeout(slAnimate, 0); } }
+  const pieces = g.players.map(p => { let [x, y] = slSpot(g, p, g.pos?.[p] || 0);
+    if (G.slAnim && G.slAnim.pid === p) [x, y] = slXY(G.slAnim.path[0]);
+    return `<g id="slp-${p}" class="slp" transform="translate(${x},${y})">${slPieceSVG(g, p)}</g>`; }).join('');
+  const me = g.players.includes(S.me), myPc = g.pieces?.[S.me] || 'me';
+  const lastTxt = L ? `${esc(P(L.pid).name)} rolled a <b>${L.roll}</b>${L.kind === 'ladder' ? ` and climbed a ladder to ${L.to} 🪜` : L.kind === 'snake' ? ` and slid down a snake to ${L.to} 🐍` : ` and moved to ${L.to}`}${L.bounce ? ' (bounced back off 100)' : ''}` : '';
+  return `${turnBar(g, ` · ${B.ic} ${B.name} board`)}
+    <div class="qkey">${g.players.map(p => `<svg width="20" height="20" viewBox="-10 -10 20 20" style="vertical-align:-5px">${slPieceSVG(g, p)}</svg> ${esc(P(p).name)} <b>${g.pos?.[p] || 'start'}</b>`).join(' &nbsp; ')}</div>
+    <div class="slwrap" style="background:${B.bg}"><svg class="slb" viewBox="-20 -2 324 304">${slBoardSVG(B)}${pieces}</svg></div>
+    ${lastTxt ? `<p class="small" style="text-align:center;margin:6px 0">${lastTxt}</p>` : ''}
+    ${mine && g.status === 'playing' ? `<div class="sldice"><button class="btn primary big" style="width:100%" data-act="slRoll" ${G.slRolling ? 'aria-disabled="true"' : ''}>${G.slRolling ? `<span class="sldie spin">${G.slFace || '🎲'}</span> Rolling…` : '🎲 Roll the dice'}</button></div>` : ''}
+    ${me && g.status === 'playing' ? `<details class="glog"><summary>Change my piece</summary><div class="slpick">${SL_PIECES.map(pc => `<button class="${pc === myPc ? 'on' : ''}" data-act="slPiece" data-id="${pc}">${pc === 'me' ? `<svg width="26" height="26" viewBox="-10 -10 20 20">${slPieceSVG({ pieces: {} }, S.me)}</svg>` : pc}</button>`).join('')}</div></details>` : ''}
+    ${gameLog(g)}
+    <details class="glog"><summary>How to play</summary><ul><li>Roll the dice and move along. Land at the bottom of a ladder to climb up, land on a snake's head and you slide down.</li><li>Roll a 6 and you get another go!</li><li>You need the exact number to land on 100. Too many and you bounce back.</li></ul></details>`;
+}
+function slAnimate(){
+  const A = G.slAnim; if (!A) return;
+  const g = (S.data.games || []).find(x => x.id === S.gameId);
+  const hop = 190, slide = 750, path = A.path, n = path.length - 1, last = g?.last, slideIdx = last?.kind ? n : -1;
+  const el = () => document.getElementById('slp-' + A.pid);
+  const step = now => {
+    if (G.slAnim !== A) return;
+    let t = now - A.t0, i = 0, x, y;
+    for (i = 0; i < n; i++) { const d = i + 1 === slideIdx ? slide : hop; if (t < d) break; t -= d; }
+    if (i >= n || !g) { G.slAnim = null; const e = el(); if (e && g) { const [ex, ey] = slSpot(g, A.pid, g.pos?.[A.pid] || 0); e.setAttribute('transform', `translate(${ex},${ey})`); } if (last?.kind === 'ladder') toast('🪜 Up the ladder!'); if (last?.kind === 'snake') toast('🐍 Down the snake!'); if (g?.status === 'done') burst(['🏆', '🎉', '🐍', '🪜']); return; }
+    const isSlide = i + 1 === slideIdx, d = isSlide ? slide : hop, k = t / d, [x1, y1] = slXY(path[i]), [x2, y2] = slXY(path[i + 1]);
+    const e2 = isSlide ? (k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2) : k;
+    x = x1 + (x2 - x1) * e2; y = y1 + (y2 - y1) * e2 - (isSlide ? 0 : Math.sin(k * Math.PI) * 9);
+    const e = el(); if (e) e.setAttribute('transform', `translate(${x},${y}) scale(${isSlide ? 1 : 1 + Math.sin(k * Math.PI) * .15})`);
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 /* ================= shared bits ================= */
 function inviteView(g){
   if (g.status === 'declined') return `<div class="gover" style="background:var(--soft);color:inherit">🙅 Not enough people wanted to play this time.</div>`;
@@ -4285,13 +4396,13 @@ function viewGames(){
     return `<div class="ghead"><button class="gback" data-act="gameBack" aria-label="Back">‹</button><div style="flex:1;min-width:0"><b style="font-size:18px">${T.icon} ${T.name}</b><span class="muted small" style="display:block">${g.players.map(p => esc(P(p).name)).join(', ')}</span></div>
       ${canSetJobs() || g.by === S.me ? `<button class="gback" data-act="gameMenu" data-id="${g.id}" aria-label="Game options">⋯</button>` : ''}</div>
       ${nudgeBar(g)}
-      ${g.status === 'invite' || g.status === 'declined' ? inviteView(g) : ({ scrabble: viewScrabble, dogs: viewDogs, c4: viewC4, ttt: viewTTT, draughts: viewDraughts, boxes: viewBoxes, animal: viewAnimal, bowling: viewBowling }[g.type] || viewBattleships)(g)}`;
+      ${g.status === 'invite' || g.status === 'declined' ? inviteView(g) : ({ scrabble: viewScrabble, dogs: viewDogs, c4: viewC4, ttt: viewTTT, draughts: viewDraughts, boxes: viewBoxes, animal: viewAnimal, bowling: viewBowling, snakes: viewSnakes }[g.type] || viewBattleships)(g)}`;
   }
   setTimeout(syncResults, 0);
   const list = myGames(), others = gamesAll().filter(g => !g.players.includes(S.me) && g.status !== 'done');
   const card = g => { const T = g.set ? { ...GAME_TYPES[g.type], name: asSet(g).name, icon: asSet(g).ic } : GAME_TYPES[g.type], mine = isMyTurn(g) || (g.status === 'setup' && !(g.ready || {})[S.me]) || (g.status === 'invite' && !g.accepted?.[S.me]);
     const st = g.status === 'invite' ? (g.accepted?.[S.me] ? 'Waiting for others' : '📨 Invited!') : g.status === 'declined' ? 'Called off' : g.status === 'done' ? `🏆 ${(g.winners || []).map(p => esc(P(p).name)).join(' & ')} won` : g.status === 'setup' ? (mine ? 'Place your fleet!' : 'Placing fleets…') : mine ? 'Your go!' : `${esc(P(curPid(g)).name)}'s go`;
-    return `<button class="card gcard" data-act="openGame" data-id="${g.id}"><span class="gic">${T.icon}</span><span style="flex:1;min-width:0"><b>${T.name}</b><span class="small muted" style="display:block">${g.players.map(p => esc(P(p).name)).join(' · ')}${g.type === 'scrabble' ? ' · ' + g.players.map(p => g.scores?.[p] || 0).join('–') : g.type === 'dogs' && g.pl ? ' · 🏅 ' + g.players.map(p => g.pl[p]?.scored?.length || 0).join('–') : g.type === 'bowling' && g.frames ? ' · ' + g.players.map(p => bowlTotal(g, p)).join('–') : g.type === 'boxes' && g.scores ? ' · ' + g.players.map(p => g.scores[p] || 0).join('–') : g.type === 'animal' && g.counts ? ' · ' + g.players.map(p => g.counts[p] || 0).join('–') + ' cards' : ''}</span></span><span class="pill ${mine && g.status !== 'done' ? 'go' : ''}">${st}</span></button>`; };
+    return `<button class="card gcard" data-act="openGame" data-id="${g.id}"><span class="gic">${T.icon}</span><span style="flex:1;min-width:0"><b>${T.name}</b><span class="small muted" style="display:block">${g.players.map(p => esc(P(p).name)).join(' · ')}${g.type === 'scrabble' ? ' · ' + g.players.map(p => g.scores?.[p] || 0).join('–') : g.type === 'dogs' && g.pl ? ' · 🏅 ' + g.players.map(p => g.pl[p]?.scored?.length || 0).join('–') : g.type === 'snakes' && g.pos ? ' · ' + g.players.map(p => g.pos[p] || 0).join('–') : g.type === 'bowling' && g.frames ? ' · ' + g.players.map(p => bowlTotal(g, p)).join('–') : g.type === 'boxes' && g.scores ? ' · ' + g.players.map(p => g.scores[p] || 0).join('–') : g.type === 'animal' && g.counts ? ' · ' + g.players.map(p => g.counts[p] || 0).join('–') + ' cards' : ''}</span></span><span class="pill ${mine && g.status !== 'done' ? 'go' : ''}">${st}</span></button>`; };
   const live = list.filter(g => g.status !== 'done' && g.status !== 'declined'), done = list.filter(g => g.status === 'done').slice(0, 6);
   return `<details class="gnewd" ${myGames().some(g => g.status !== 'done' && g.status !== 'declined') ? '' : 'open'}><summary>➕ Start a new game</summary><div class="gnew">${Object.entries(GAME_TYPES).map(([k, T]) => `<button class="btn" data-act="newGame" data-id="${k}"><span>${T.icon}</span>${T.name}<small>${T.max === 2 ? '2 players' : `${T.min}–${T.max} players`}</small></button>`).join('')}</div></details>
     ${live.length ? live.map(card).join('') : '<p class="muted">No games on the go. Start one above!</p>'}
@@ -4333,7 +4444,7 @@ function recordsView(){
     if (r.best && (!move || r.best.pts > move.pts)) move = { ...r.best, at: r.endedAt }; }
   const hist = R.slice(0, 8).map(r => `<li>${GAME_TYPES[r.type].icon} ${niceDate(ymd(new Date(r.endedAt)))}: ${r.winners.length !== 1 ? `🤝 <b>draw</b> between ${r.players.map(p => esc(P(p).name)).join(' & ')}` : `<b>${esc(P(r.winners[0]).name)}</b> won`}${r.winners.length !== 1 ? '' : r.type === 'scrabble' ? ` (${r.players.map(p => `${esc(P(p).name)} ${r.scores?.[p] ?? 0}`).join(', ')})` : ` against ${r.players.filter(p => !r.winners.includes(p)).map(p => esc(P(p).name)).join(', ')}`}</li>`).join('');
   return `<h3 class="sub">🏆 Family records</h3>
-    ${table('scrabble', '🔤 Scrabble', 'Best score')}${table('battleships', '🚢 Battleships', 'Hits')}${table('dogs', '🐶 Doggy Dice', 'Dogs shown')}${table('c4', '🔴 Connect 4', 'Draws')}${table('ttt', '❌ Noughts & Crosses', 'Draws')}${table('draughts', '⚫ Draughts', 'Draws')}${table('boxes', '📦 Boxes', 'Best score')}${table('animal', '🦁 Animal & Car Stats', 'Draws')}${BOWL_ON ? table('bowling', '🎳 Bowling', 'Best score') : ''}
+    ${table('scrabble', '🔤 Scrabble', 'Best score')}${table('battleships', '🚢 Battleships', 'Hits')}${table('dogs', '🐶 Doggy Dice', 'Dogs shown')}${table('c4', '🔴 Connect 4', 'Draws')}${table('ttt', '❌ Noughts & Crosses', 'Draws')}${table('draughts', '⚫ Draughts', 'Draws')}${table('boxes', '📦 Boxes', 'Best score')}${table('animal', '🦁 Animal & Car Stats', 'Draws')}${BOWL_ON ? table('bowling', '🎳 Bowling', 'Best score') : ''}${table('snakes', '🐍 Snakes & Ladders', 'Draws')}
     ${top || move ? `<div class="card" style="padding:10px 12px;margin:0 0 10px">${top ? `<div>⭐ Highest Scrabble score: <b>${top.pts}</b> by ${esc(P(top.p).name)}</div>` : ''}${move ? `<div>💥 Best single go: <b>${move.words.map(esc).join(', ')}</b> for ${move.pts} by ${esc(P(move.pid).name)}</div>` : ''}</div>` : ''}
     <details class="glog"><summary>Past games (${R.length})</summary><ul>${hist}</ul></details>`;
 }
@@ -4358,6 +4469,7 @@ async function startInvited(g, players){
   else if (g.type === 'draughts') Object.assign(patch, { board: drInit(), chain: null, quiet: 0 });
   else if (g.type === 'boxes') Object.assign(patch, { lines: '.'.repeat(BX_LINES), boxes: '.'.repeat(BX * BX), scores: Object.fromEntries(players.map(p => [p, 0])) });
   else if (g.type === 'animal') Object.assign(patch, newAnimal(g.id, players, g.set));
+  else if (g.type === 'snakes') Object.assign(patch, { pos: Object.fromEntries(players.map(p => [p, 0])), pieces: g.pieces || {}, last: null });
   else if (g.type === 'bowling') Object.assign(patch, { frames: Object.fromEntries(players.map(p => [p, []])) });
   else Object.assign(patch, { fleets: {}, ready: {}, shots: {}, out: [] });
   await S.store.update('games', g.id, patch);
@@ -4407,7 +4519,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v11.3</p>`);
+    <p class="muted small">Doughty HQ v11.4</p>`);
 }
 
 function sheetChangePin(){
@@ -4495,6 +4607,8 @@ const GAME_ACT = {
     openSheet(`${T.icon} New ${T.name}`, `<p class="muted small" style="margin-top:0">${T.max === 2 ? 'Who are you playing against?' : `Who's playing? (${T.min} to ${T.max} players, you're in already)`}</p>
       <div class="chips">${PEOPLE.map(p => `<button type="button" class="chip person ${p.id === S.me ? 'on' : ''}" ${p.id === S.me ? '' : 'data-act="chip"'} data-id="${p.id}"><span style="color:${P(p.id).color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}</div>
       ${type === 'scrabble' ? `<p class="muted small" style="margin:12px 0 4px">Which words are allowed?</p><div class="seg" id="scWords"><button class="on" data-act="segPick2" data-id="scWords|uk" data-v="uk">🇬🇧 UK only</button><button data-act="segPick2" data-id="scWords|all" data-v="all">🇬🇧 + 🇺🇸 American too</button></div>` : ''}
+      ${type === 'snakes' ? `<p class="muted small" style="margin:12px 0 4px">Pick a board</p><div class="seg" id="slBoardSeg">${Object.entries(SL_BOARDS).map(([k, B], i) => `<button class="${i ? '' : 'on'}" data-act="segPick2" data-id="slBoardSeg|${k}" data-v="${k}">${B.ic} ${B.name}</button>`).join('')}</div>
+        <p class="muted small" style="margin:12px 0 4px">Your piece (everyone can change theirs in the game)</p><div class="slpick" id="slPieceSeg">${SL_PIECES.map((pc, i) => `<button type="button" class="${i ? '' : 'on'}" data-act="segPick2" data-id="slPieceSeg|${pc}" data-v="${pc}">${pc === 'me' ? `<svg width="26" height="26" viewBox="-10 -10 20 20">${slPieceSVG({ pieces: {} }, S.me)}</svg>` : pc}</button>`).join('')}</div>` : ''}
       ${type === 'bowling' ? `<p class="muted small" style="margin:12px 0 4px">How many frames each?</p><div class="seg" id="bwFrames"><button data-act="segPick" data-id="bwFrames|3">3</button><button data-act="segPick" data-id="bwFrames|5">5</button><button class="on" data-act="segPick" data-id="bwFrames|10">10</button></div>
         <p class="muted small" style="margin:12px 0 4px">🛡️ Bumpers (no gutter balls) for:</p><div class="chips" id="bwBump">${PEOPLE.map(p => `<button type="button" class="chip" data-act="bumpPick" data-id="${p.id}">${esc(P(p.id).name)}</button>`).join('')}</div>` : ''}
       ${type === 'animal' ? `<p class="muted small" style="margin:12px 0 4px">Which cards?</p><div class="seg" id="asSetSeg"><button class="on" data-act="asSetPick" data-id="animals">🦁 Animals</button><button data-act="asSetPick" data-id="cars">🚗 Cars</button></div>` : ''}
@@ -4504,7 +4618,7 @@ const GAME_ACT = {
     const T = GAME_TYPES[type], players = [S.me, ...pickedPeople(sheetRoot()).filter(p => p !== S.me)];
     if (players.length < T.min) { toast(`Pick at least ${T.min - 1} other player`); return; }
     if (players.length > T.max) { toast(T.max === 2 ? 'Just pick one person for this game' : `That's too many, ${T.max} players max`); return; }
-    await createGame(type, players, type === 'animal' ? { set: $('#asSetSeg .on')?.dataset.id || 'animals' } : type === 'scrabble' ? { opts: { words: $('#scWords .on')?.dataset.v || 'uk' } } : type === 'bowling' ? { opts: { frames: +($('#bwFrames .on')?.textContent || 10), bump: $$('#bwBump .chip.on').map(b => b.dataset.id).filter(p => players.includes(p)) } } : {});
+    await createGame(type, players, type === 'animal' ? { set: $('#asSetSeg .on')?.dataset.id || 'animals' } : type === 'snakes' ? { opts: { board: $('#slBoardSeg .on')?.dataset.v || 'classic' }, pieces: { [S.me]: $('#slPieceSeg .on')?.dataset.v || 'me' } } : type === 'scrabble' ? { opts: { words: $('#scWords .on')?.dataset.v || 'uk' } } : type === 'bowling' ? { opts: { frames: +($('#bwFrames .on')?.textContent || 10), bump: $$('#bwBump .chip.on').map(b => b.dataset.id).filter(p => players.includes(p)) } } : {});
   }),
   segPick(v){ const [id, val] = v.split('|'); $$(`#${id} button`).forEach(b => b.classList.toggle('on', b.textContent === val)); },
   segPick2(v){ const [id, val] = v.split('|'); $$(`#${id} button`).forEach(b => b.classList.toggle('on', b.dataset.v === val)); },
@@ -4543,7 +4657,7 @@ const GAME_ACT = {
     if (G.selB && isMyTurn(g)) { const k = G.selB; G.placed = G.placed.filter(p => p.r + ',' + p.c !== k); G.selB = null; G.sel = i; ACT.gCell(k); return; }
     G.sel = G.sel === i ? null : i; render();
   },
-  scZoom(d){ d = +d; const z = scZoomOf(); setScZoom(d === 0 ? 1 : d > 0 ? (SC_ZOOMS.find(v => v > z + .01) || 3) : ([...SC_ZOOMS].reverse().find(v => v < z - .01) || 1)); render(); },
+  scZoom(d){ d = +d; const z = scZoomOf(); if (z === 1 && d > 0) G.scScroll = null; setScZoom(d === 0 ? 1 : d > 0 ? (SC_ZOOMS.find(v => v > z + .01) || 3) : ([...SC_ZOOMS].reverse().find(v => v < z - .01) || 1)); render(); },
   gPlaced(k){
     const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g)) return;
     if (G.sel !== null) { const i = G.sel; G.placed = G.placed.filter(p => p.r + ',' + p.c !== k); G.selB = null; G.sel = i; ACT.gCell(k); return; }
@@ -4670,6 +4784,28 @@ const GAME_ACT = {
     else gamePush(curPid({ ...g, ...patch }), '🚢 Your go in Battleships!', '', g.id);
   }),
 
+  /* snakes & ladders */
+  slRoll: guard(async () => {
+    const g = myGame(); if (!g || !isMyTurn(g) || G.slRolling || G.slAnim) return;
+    G.slRolling = true; render();
+    const faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+    await new Promise(res => { let k = 0; const iv = setInterval(() => { G.slFace = faces[Math.floor(Math.random() * 6)]; const d = $('.sldie'); if (d) d.textContent = G.slFace; if (++k > 9) { clearInterval(iv); res(); } }, 70); });
+    const fresh = await S.store.get('games', g.id); G.slRolling = false;
+    if (!fresh || !isMyTurn(fresh)) { render(); return; }
+    const B = slBoard(fresh), roll = 1 + Math.floor(Math.random() * 6), from = fresh.pos?.[S.me] || 0, path = [];
+    let land = from + roll, bounce = false;
+    if (land <= 100) for (let i = from + 1; i <= land; i++) path.push(i);
+    else { for (let i = from + 1; i <= 100; i++) path.push(i); for (let j = 1; j <= land - 100; j++) path.push(100 - j); land = 200 - land; bounce = true; }
+    const lad = B.ladders.find(([a]) => a === land), snk = B.snakes.find(([a]) => a === land), kind = lad ? 'ladder' : snk ? 'snake' : null, to = lad ? lad[1] : snk ? snk[1] : land;
+    if (kind) path.push(to);
+    const pos = { ...(fresh.pos || {}), [S.me]: to }, last = { pid: S.me, roll, from, path, to, kind, bounce, at: Date.now() };
+    G.slAnimNext = true; G.slFace = faces[roll - 1];
+    const txt = `rolled a ${roll}${kind === 'ladder' ? ` and climbed a ladder to ${to} 🪜` : kind === 'snake' ? ` and slid down a snake to ${to} 🐍` : ` to ${to}`}${to === 100 ? ' and reached 100! 🏆' : ''}`;
+    if (to === 100) return qMove(fresh, { pos, last }, txt, { winners: [S.me] });
+    if (roll === 6) toast('🎲 A six! Roll again');
+    await qMove(fresh, { pos, last }, txt, roll === 6 ? { again: true } : {});
+  }),
+  slPiece: guard(async pc => { const g = myGame(); if (!g) return; await S.store.update('games', g.id, { pieces: { ...(g.pieces || {}), [S.me]: pc } }); }),
   /* bowling */
   bowlGo: guard(async () => {
     const g = myGame(); if (!g || !isMyTurn(g)) return;
@@ -4687,7 +4823,7 @@ const GAME_ACT = {
   /* quick games */
   gameRematch: guard(async id => {
     const g = (S.data.games || []).find(x => x.id === id); if (!g) return;
-    await createGame(g.type, [S.me, ...g.players.filter(p => p !== S.me)], g.set ? { set: g.set } : g.opts ? { opts: g.opts } : {});
+    await createGame(g.type, [S.me, ...g.players.filter(p => p !== S.me)], g.set ? { set: g.set } : g.opts ? { opts: g.opts, ...(g.pieces ? { pieces: g.pieces } : {}) } : {});
   }),
   c4Drop: guard(async col => {
     const g = myGame(); if (!g || !isMyTurn(g)) return;
