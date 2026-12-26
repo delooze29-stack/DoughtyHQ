@@ -668,7 +668,7 @@ async function handleTmdb(request, env) {
   const origin = request.headers.get('origin');
   if (origin && origin !== APP_ORIGIN) return new Response('Forbidden', { status: 403 });
   if (request.method !== 'GET' || !env.TMDB_TOKEN) return new Response('TMDB not set up', { status: 503, headers: H });
-  if (!/^\/3\/(search\/(multi|movie|tv)|discover\/(movie|tv)|trending\/(all|movie|tv)\/(day|week)|(movie|tv)\/\d+(\/watch\/providers)?|watch\/providers\/(movie|tv))$/.test(path)) return new Response('Not allowed', { status: 403, headers: H });
+  if (!/^\/3\/(search\/(multi|movie|tv)|discover\/(movie|tv)|trending\/(all|movie|tv)\/(day|week)|(movie|tv)\/\d+(\/(watch\/providers|videos|release_dates|content_ratings))?|watch\/providers\/(movie|tv))$/.test(path)) return new Response('Not allowed', { status: 403, headers: H });
   const target = 'https://api.themoviedb.org' + path + url.search, key = new Request(target), cache = caches.default;
   let r = await cache.match(key);
   if (!r) {

@@ -386,7 +386,7 @@ button.ast{background:#fff;box-shadow:0 2px 0 #c98a2a}button.ast:active{transfor
 .tvch{margin:14px 0 2px;font-size:14px;color:var(--accent);display:flex;align-items:center;gap:8px}.tvlogo{height:20px;max-width:60px;object-fit:contain;background:#fff;border-radius:4px;padding:2px}
 .tvrow.now{background:linear-gradient(90deg,#2e9d5522,transparent)}.onnow{font:800 9px/1 system-ui;background:#2e9d55;color:#fff;border-radius:6px;padding:2px 5px;vertical-align:2px;margin-left:4px}.tvf{margin:8px 0;font-size:13px}.tvf input{vertical-align:-2px}
 .wlc{display:flex;gap:10px;padding:10px;margin-bottom:8px;box-shadow:none;border:1px solid var(--line)}.wlc img,.tvnoimg.big{width:58px;height:82px;object-fit:cover;border-radius:8px;flex:none}
-.wlm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.wlv{display:flex;align-items:center;gap:3px;flex-wrap:wrap}.wlb{display:flex;gap:4px;flex-wrap:wrap}.wlb .btn{padding:6px 9px;font-size:13px;flex:1}
+.star{background:none;border:0;padding:0 1px;font-size:15px;color:var(--line);line-height:1}.star.on{color:#f5b301}.bigstars{display:flex;justify-content:center;gap:6px;margin:10px 0}.bigstars .star{font-size:40px}.wldone{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.wlc.watching{border-color:var(--accent,#f0a020)}.trailer{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}.trailer iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.wlm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.wlv{display:flex;align-items:center;gap:3px;flex-wrap:wrap}.wlb{display:flex;gap:4px;flex-wrap:wrap}.wlb .btn{padding:6px 7px;font-size:13px;flex:1;white-space:nowrap}
 .tvsheet{display:flex;gap:12px;margin-bottom:8px}
 .tmrow{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}.tmc{flex:none;width:96px;text-align:left;font:600 11px/1.25 system-ui;color:inherit;position:relative;scroll-snap-align:start}.tmc img{width:96px;height:144px;object-fit:cover;border-radius:8px;display:block;margin-bottom:4px;background:var(--soft);box-shadow:var(--shadow)}.tmc span:not(.tmin){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tmin{position:absolute;top:4px;right:4px;font-size:16px;z-index:2}.tmc small{display:block;font-weight:500;opacity:.65;font-size:10px;margin-top:1px}.tmc.ranked{width:136px;padding-left:40px}.tmc.ranked img{width:96px;position:relative;z-index:1}.tmrank{position:absolute;left:0;top:70px;font:900 74px/1 system-ui;font-style:normal;color:var(--card);-webkit-text-stroke:2.5px var(--ink);letter-spacing:-10px;z-index:0}.tvsheet img{width:90px;border-radius:8px;flex:none}
 .tvpick{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:0 0 12px}.tvpick button{padding:7px 2px;white-space:nowrap;border-radius:99px;background:var(--soft);font:600 13px system-ui;color:inherit;border:2px solid transparent;opacity:.6}.tvpick button.on{opacity:1;background:var(--card);border-color:var(--accent,#f0a020);box-shadow:var(--shadow)}.famgrid .famtog{grid-column:1/-1;flex-direction:row;justify-content:center;padding:1px;min-height:0;font-size:11px;opacity:.6;background:none;box-shadow:none;border:0}.famgrid.mini{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none}.famgrid.mini::-webkit-scrollbar{display:none}.famgrid.mini button{flex:none;flex-direction:row;gap:5px;padding:6px 11px;min-height:0;border-radius:99px;font-size:12px;white-space:nowrap}.famgrid.mini button span{font-size:15px}.famgrid.mini .famtog{position:sticky;right:-14px;margin-left:auto;opacity:1;background:linear-gradient(90deg,transparent,var(--bg) 35%);padding:6px 14px 6px 22px;font-size:15px;border-radius:0;z-index:2}.famgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 -14px 12px;padding:4px 14px 8px}.famgrid button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px 5px;border-radius:12px;background:var(--card);box-shadow:var(--shadow);font:600 12px/1.2 system-ui;color:var(--muted);border:2px solid transparent}.famgrid button span{font-size:18px;line-height:1.1}.famgrid button.on{border-color:var(--accent);color:var(--ink);font-weight:800}
@@ -4514,13 +4514,29 @@ const tvRow = (x, nowT) => `<button class="tvrow ${nowT && !x.web && x.time <= n
   <span class="tvm"><b>${x.kind === 'Movie' ? '🎬 ' : ''}${esc(x.show)}${nowT && !x.web && x.time <= nowT && (x.end > nowT || x.end < x.time) ? ' <span class="onnow">ON NOW</span>' : ''}</b><span class="small muted">${x.web ? (x.count > 1 ? `${x.count} new episodes` : 'New episode') : `${time12(x.time)}${x.run ? ` · ${x.run} min` : ''}`}${x.ep && !/^episode \d+$/i.test(x.ep) && x.ep !== x.show ? ` · ${esc(x.ep)}` : ''}</span></span>${wlHas(x.show) ? '<span class="tvin">🍿</span>' : ''}</button>`;
 const wl = () => (S.data.watchlist || []).slice();
 const wlHas = name => wl().some(w => !w.watched && w.title.toLowerCase() === String(name).toLowerCase());
+const stars = (n, act, id) => [1, 2, 3, 4, 5].map(k => act ? `<button class="star ${k <= n ? 'on' : ''}" data-act="${act}" data-id="${id}|${k}" aria-label="${k} star${k > 1 ? 's' : ''}">★</button>` : `<span class="star ${k <= Math.round(n) ? 'on' : ''}">★</span>`).join('');
+const wlAvg = w => { const r = Object.values(w.ratings || {}).filter(Boolean); return r.length ? r.reduce((a, b) => a + b, 0) / r.length : 0; };
 function wlCard(w){
-  const votes = Object.keys(w.votes || {}).filter(p => w.votes[p]), mine = !!w.votes?.[S.me];
-  return `<div class="card wlc">${w.img ? `<img src="${esc(w.img)}" alt="" loading="lazy">` : `<span class="tvnoimg big">${w.kind === 'film' ? '🎬' : '📺'}</span>`}
-    <div class="wlm"><b>${esc(w.title)}</b><span class="small muted">${w.where ? esc(w.where) + ' · ' : ''}${w.kind === 'film' ? 'Film' : 'TV'} · added by ${esc(P(w.by).name)}</span>
+  const votes = Object.keys(w.votes || {}).filter(p => w.votes[p]), mine = !!w.votes?.[S.me], series = w.kind !== 'film', watching = w.status === 'watching';
+  const pic = w.img ? `<img src="${esc(w.img)}" alt="" loading="lazy">` : `<span class="tvnoimg big">${series ? '📺' : '🎬'}</span>`;
+  const head = `<b>${esc(w.title)}</b><span class="small muted">${w.where ? esc(w.where) + ' · ' : ''}${series ? 'Series' : 'Film'} · added by ${esc(P(w.by).name)} · <button class="link small" data-act="wlTrailer" data-id="${w.id}">▶️ Trailer</button></span>`;
+  const del = w.by === S.me || canSetJobs() ? `<button class="btn" data-act="wlDel" data-id="${w.id}" aria-label="Remove">🗑️</button>` : '';
+  if (watching) {
+    const c = w.carry || {}, yes = Object.keys(c).filter(p => c[p] === true), no = Object.keys(c).filter(p => c[p] === false);
+    return `<div class="card wlc watching">${pic}<div class="wlm">${head}
+      <div class="wlv"><span class="small"><b>Carry on watching?</b></span></div>
+      <div class="wlv">${yes.length ? yes.map(p => av(p, 'sm')).join('') + ' <span class="small muted">👍 yes</span>' : ''}${no.length ? ' ' + no.map(p => av(p, 'sm')).join('') + ' <span class="small muted">👎 not for me</span>' : ''}${!yes.length && !no.length ? '<span class="small muted">No one has said yet</span>' : ''}</div>
+      <div class="wlb"><button class="btn ${c[S.me] === true ? 'primary' : ''}" data-act="wlCarry" data-id="${w.id}|1">👍 Carry on</button><button class="btn ${c[S.me] === false ? 'primary' : ''}" data-act="wlCarry" data-id="${w.id}|0">👎 Not for me</button></div>
+      <div class="wlb"><button class="btn" data-act="wlPlan" data-id="${w.id}">📅 Plan next</button><button class="btn" data-act="wlEnd" data-id="${w.id}|finished">✅ Finished</button><button class="btn" data-act="wlEnd" data-id="${w.id}|stopped">🛑 Stop</button></div></div></div>`;
+  }
+  return `<div class="card wlc">${pic}<div class="wlm">${head}
       <div class="wlv">${votes.length ? votes.map(p => av(p, 'sm')).join('') + ` <span class="small muted">want${votes.length === 1 ? 's' : ''} to watch</span>` : '<span class="small muted">No votes yet</span>'}</div>
-      <div class="wlb"><button class="btn ${mine ? 'primary' : ''}" data-act="wlVote" data-id="${w.id}">👍${mine ? ' Yes!' : ''}</button><button class="btn" data-act="wlPlan" data-id="${w.id}">📅 Plan</button><button class="btn" data-act="wlDone" data-id="${w.id}">✅ Seen it</button>${w.by === S.me || canSetJobs() ? `<button class="btn" data-act="wlDel" data-id="${w.id}" aria-label="Remove">🗑️</button>` : ''}</div></div></div>`;
+      <div class="wlb"><button class="btn ${mine ? 'primary' : ''}" data-act="wlVote" data-id="${w.id}">👍${mine ? ' Yes!' : ''}</button><button class="btn" data-act="wlPlan" data-id="${w.id}">📅 Plan</button>${series ? `<button class="btn" data-act="wlStart" data-id="${w.id}">▶️ Started</button>` : `<button class="btn" data-act="wlEnd" data-id="${w.id}|finished">✅ Seen it</button>`}${del}</div></div></div>`;
 }
+const wlDoneRow = w => { const avg = wlAvg(w), n = Object.values(w.ratings || {}).filter(Boolean).length;
+  return `<div class="wldone"><div><b>${esc(w.title)}</b> <span class="muted small">${w.ended === 'stopped' ? '🛑 stopped' : '✅'} ${niceDate(ymd(new Date(w.watchedAt)))}</span>
+    ${n ? `<div class="small">${stars(avg)} <span class="muted">${avg.toFixed(1)} from ${n}</span></div>` : ''}</div>
+    <div class="small"><span class="muted">You:</span> ${stars(w.ratings?.[S.me] || 0, 'wlRate', w.id)}</div></div>`; };
 const TV_PARTS = [['watch', '🍿 Watchlist'], ['stream', '🎬 Streaming'], ['guide', '📺 Guide'], ['new', '🆕 New']];
 const tvShow = () => { const v = ls.get('dhq-tvshow'); return typeof v === 'string' ? v.split(',').filter(Boolean) : TV_PARTS.map(x => x[0]); };
 function viewTV(){
@@ -4528,7 +4544,7 @@ function viewTV(){
   S.tvDay = days.includes(S.tvDay) ? S.tvDay : today();
   if (S.tvGridOn === undefined) S.tvGridOn = !!ls.get('dhq-tvgrid');
   const ds = S.tvDay, D = TVC[ds]; if (!D) setTimeout(() => tvLoad(ds), 0);
-  const list = wl(), want = list.filter(w => !w.watched).sort((a, b) => Object.values(b.votes || {}).filter(Boolean).length - Object.values(a.votes || {}).filter(Boolean).length || (b.at || 0) - (a.at || 0)), done = list.filter(w => w.watched).sort((a, b) => (b.watchedAt || 0) - (a.watchedAt || 0));
+  const list = wl(), watchingNow = list.filter(w => !w.watched && w.status === 'watching'), want = list.filter(w => !w.watched && w.status !== 'watching').sort((a, b) => Object.values(b.votes || {}).filter(Boolean).length - Object.values(a.votes || {}).filter(Boolean).length || (b.at || 0) - (a.at || 0)), done = list.filter(w => w.watched).sort((a, b) => (b.watchedAt || 0) - (a.watchedAt || 0));
   let guide = '', newOn = '<p class="muted">Loading…</p>';
   if (!D || D.loading) guide = `<p class="muted">📡 Loading the TV guide…</p>`;
   else if (D.err) guide = `<p class="muted">Couldn't load the TV guide just now. Check your internet and try again.</p><button class="btn" data-act="tvRetry">Try again</button>`;
@@ -4548,9 +4564,10 @@ function viewTV(){
   const show = tvShow(), dayChips = `<div class="seg scroll">${days.map((d, k) => `<button class="${d === ds ? 'on' : ''}" data-act="tvDay" data-id="${d}">${k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : niceDate(d)}</button>`).join('')}</div>`;
   const pick = `<div class="tvpick">${TV_PARTS.map(([k, n]) => `<button class="${show.includes(k) ? 'on' : ''}" data-act="tvPart" data-id="${k}">${n}</button>`).join('')}</div>`;
   return pick + (show.length ? '' : '<p class="muted small" style="text-align:center">Tap one of the buttons above to show it.</p>') + (!show.includes('watch') ? '' : `<section class="card"><div class="card-h"><h2>🍿 Our watchlist</h2><button class="link" data-act="wlAdd">➕ Add</button></div>
+      ${watchingNow.length ? `<h3 class="sub">▶️ Watching now</h3>${watchingNow.map(wlCard).join('')}<h3 class="sub">🍿 Want to watch</h3>` : ''}
       ${want.length ? want.map(wlCard).join('') : `<p class="muted small">Add shows and films the family wants to watch, then everyone can vote 👍.</p>`}
       <button class="btn primary" style="width:100%" data-act="wlAdd">➕ Add a show or film</button>
-      ${done.length ? `<details class="glog"><summary>✅ Watched (${done.length})</summary><ul>${done.slice(0, 20).map(w => `<li><b>${esc(w.title)}</b> <span class="muted small">${niceDate(ymd(new Date(w.watchedAt)))}</span></li>`).join('')}</ul></details>` : ''}</section>
+      ${done.length ? `<details class="glog"><summary>✅ Watched (${done.length})</summary>${done.slice(0, 30).map(wlDoneRow).join('')}</details>` : ''}</section>
 `) + (show.includes('stream') ? viewStreaming() : '')
     + (show.includes('guide') ? `<section class="card tvcard"><div class="card-h"><h2>📺 TV guide</h2></div>
       ${!D || D.loading || D.err ? dayChips : ''}
@@ -4618,6 +4635,19 @@ function viewStreaming(){
     <div class="seg">${SVC.map(([k, n]) => `<button class="${k === svc ? 'on' : ''}" data-act="tmSvc" data-id="${k}">${n}</button>`).join('')}</div>
     ${body}
     <p class="small muted" style="margin-top:10px">Film and TV info from TMDB. Where-to-watch data from JustWatch. Tap a poster to add it to the watchlist.</p></section>`;
+}
+// trailers: TMDB knows the YouTube trailer. If we can't find it, search YouTube instead
+async function tmTrailer(kind, id, title){
+  const yt = () => window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(title + ' trailer'), '_blank');
+  let key = null;
+  if (id) {
+    try { const r = await tmGet(`/${kind}/${id}/videos?language=en-GB`), v = (r.results || []).filter(x => x.site === 'YouTube');
+      key = (v.find(x => x.type === 'Trailer' && x.official) || v.find(x => x.type === 'Trailer') || v.find(x => x.type === 'Teaser') || v[0])?.key || null; } catch {} }
+  else { try { const r = await tmGet(`/search/multi?query=${encodeURIComponent(title)}&include_adult=false`), x = (r.results || []).find(i => i.media_type === 'movie' || i.media_type === 'tv');
+      if (x) return tmTrailer(x.media_type, x.id, title); } catch {} }
+  if (!key) return yt();
+  openSheet(`▶️ ${esc(title)}`, `<div class="trailer"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(key)}?autoplay=1&playsinline=1&rel=0" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+    <div class="sheet-acts"><button class="btn" data-act="closeSheet">Close</button></div>`);
 }
 // where can we watch it in the UK (subscription services first)
 async function tmWhere(kind, id){
@@ -4714,10 +4744,12 @@ async function wlAddItem(item){
   await S.store.add('watchlist', clean({ ...item, by: S.me, votes: { [S.me]: true }, watched: false, at: now() }));
   toast(`🍿 Added ${item.title} to the watchlist`);
 }
-function sheetWatchPlan(title, where, date, time){
+function sheetWatchPlan(title, where, date, time, who){
+  const sel = who?.length ? who : PEOPLE.map(p => p.id);
   openSheet(`📅 Watch ${title}`, `<label class="field"><span>Day</span><input type="date" id="wpDate" value="${date || today()}"></label>
     <label class="field"><span>Time</span><input type="time" id="wpTime" value="${time || '19:30'}"></label>
-    <p class="muted small">Adds it to the calendar for everyone, and asks who's in.</p>
+    <div class="field"><label>Who's watching?</label>${personChips(sel)}</div>
+    <p class="muted small">Adds it to their calendars and asks if they can make it.</p>
     <div class="sheet-acts"><button class="btn primary" data-act="wpSave" data-id="${esc(title)}|${esc(where || '')}">Add to calendar</button></div>`);
 }
 
@@ -4904,7 +4936,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v13.4</p>`);
+    <p class="muted small">Doughty HQ v13.5</p>`);
 }
 
 function sheetChangePin(){
@@ -5062,7 +5094,7 @@ const GAME_ACT = {
   wpSave: guard(async v => {
     const [title, where] = v.split('|'), date = $('#wpDate')?.value || today(), start = $('#wpTime')?.value || '19:30';
     const endM = Math.min(23 * 60 + 59, toMin(start) + 90), end = `${String(Math.floor(endM / 60)).padStart(2, '0')}:${String(endM % 60).padStart(2, '0')}`;
-    await S.store.add('events', clean({ title: `📺 ${title}`, type: 'outing', date, allDay: false, start, end, who: PEOPLE.map(p => p.id), repeat: 'none', notes: where ? `On ${where}` : '', askRsvp: true, by: S.me, createdAt: now() }));
+    await S.store.add('events', clean({ title: `📺 ${title}`, type: 'outing', date, allDay: false, start, end, who: (w => w.length ? w : PEOPLE.map(p => p.id))(pickedPeople(sheetRoot())), repeat: 'none', notes: where ? `On ${where}` : '', askRsvp: true, by: S.me, createdAt: now() }));
     closeSheet(); toast(`📅 ${title} is on the calendar for ${longDate(date)}, ${time12(start)}`);
   }),
   tmSvc(k){ S.tmSvc = k; render(); },
@@ -5073,7 +5105,7 @@ const GAME_ACT = {
     openSheet(esc(x.title), `<div class="tvsheet">${x.poster ? `<img src="${esc(x.poster)}" alt="">` : ''}<div><b>${kind === 'movie' ? '🎬 Film' : '📺 TV show'}${x.year ? ` · ${x.year}` : ''}</b>${x.score ? `<div class="small">⭐ ${x.score}/10</div>` : ''}
       <div class="small muted" id="tmWhere">Checking where to watch…</div></div></div>${x.sum ? `<p class="small">${esc(x.sum)}</p>` : ''}
       <div class="sheet-acts" style="flex-direction:column;gap:8px">${wlHas(x.title) ? '<p class="small muted">🍿 Already on the watchlist</p>' : `<button class="btn" data-act="tmToList">🍿 Add to our watchlist</button>`}
-        <button class="btn primary" data-act="tmWatch">📅 Watch it together</button></div>`);
+        <button class="btn" data-act="tmTrailerGo">▶️ Watch the trailer</button><button class="btn primary" data-act="tmWatch">📅 Watch it together</button></div>`);
     tmWhere(kind, id).then(w => { x.where = w; const el = $('#tmWhere'); if (el) el.textContent = w.length ? `On ${w.slice(0, 4).join(', ')}` : 'Not on a UK streaming service right now'; });
   },
   tmToList: guard(async () => { const x = G.tmOpenItem; if (!x) return; const w = x.where || await tmWhere(x.kind, x.id);
@@ -5105,8 +5137,21 @@ const GAME_ACT = {
   wlPick: guard(async i => { const sh = G.tvRes?.[+i]; if (!sh) return; await wlAddItem({ title: sh.name, where: sh.webChannel?.name || sh.network?.name || undefined, kind: 'tv', img: sh.image?.medium || undefined, tvmaze: sh.id }); closeSheet(); }),
   wlFree: guard(async () => { const q = ($('#tvq')?.value || '').trim(); if (!q) return; await wlAddItem({ title: q, where: $('#wlWhere')?.value || undefined, kind: $('#wlKind .on')?.dataset.v || 'film' }); closeSheet(); }),
   wlVote: guard(async id => { const w = wl().find(x => x.id === id); if (!w) return; const votes = { ...(w.votes || {}) }; if (votes[S.me]) delete votes[S.me]; else votes[S.me] = true; await S.store.update('watchlist', id, { votes }); }),
-  wlPlan(id){ const w = wl().find(x => x.id === id); if (w) sheetWatchPlan(w.title, w.where); },
-  wlDone: guard(async id => { const w = wl().find(x => x.id === id); if (!w) return; await S.store.update('watchlist', id, { watched: true, watchedAt: now() }); toast(`✅ ${w.title} watched. Hope it was good!`); }),
+  wlPlan(id){ const w = wl().find(x => x.id === id); if (!w) return;
+    const who = w.status === 'watching' ? Object.keys(w.carry || {}).filter(p => w.carry[p]) : Object.keys(w.votes || {}).filter(p => w.votes[p]);
+    sheetWatchPlan(w.title, w.where, null, null, who); },
+  wlStart: guard(async id => { const w = wl().find(x => x.id === id); if (!w) return; await S.store.update('watchlist', id, { status: 'watching', startedAt: now(), carry: {} }); toast(`▶️ ${w.title} is in Watching now. Say if you want to carry on after an episode or two.`); }),
+  wlCarry: guard(async v => { const [id, k] = v.split('|'), w = wl().find(x => x.id === id); if (!w) return; const carry = { ...(w.carry || {}) }, val = k === '1';
+    if (carry[S.me] === val) delete carry[S.me]; else carry[S.me] = val; await S.store.update('watchlist', id, { carry }); }),
+  wlEnd: guard(async v => { const [id, how] = v.split('|'), w = wl().find(x => x.id === id); if (!w) return;
+    if (how === 'stopped' && !await ask(`Stop watching ${w.title}?`)) return;
+    await S.store.update('watchlist', id, { watched: true, watchedAt: now(), ended: how, status: how });
+    openSheet(how === 'stopped' ? `🛑 ${esc(w.title)}` : `⭐ How was ${esc(w.title)}?`, `<p class="muted small" style="margin-top:0">Give it a rating. Everyone can add theirs from the Watched list.</p><div class="bigstars">${stars(0, 'wlRate', id)}</div>
+      <div class="sheet-acts"><button class="btn" data-act="closeSheet">Maybe later</button></div>`); }),
+  wlRate: guard(async v => { const [id, n] = v.split('|'), w = wl().find(x => x.id === id); if (!w) return;
+    await S.store.update('watchlist', id, { ratings: { ...(w.ratings || {}), [S.me]: +n } }); if ($('.bigstars')) { closeSheet(); toast(`${'⭐'.repeat(+n)} Thanks!`); } }),
+  wlTrailer(id){ const w = wl().find(x => x.id === id); if (w) tmTrailer(w.tmKind || (w.kind === 'film' ? 'movie' : 'tv'), w.tmdb, w.title); },
+  tmTrailerGo(){ const x = G.tmOpenItem; if (x) tmTrailer(x.kind, x.id, x.title); },
   wlDel: guard(async id => { const w = wl().find(x => x.id === id); if (!w || !await ask(`Take ${w.title} off the watchlist?`)) return; await S.store.remove('watchlist', id); }),
   sc3d(){ sc3dOpen(); },
   drinkSheet(){ openSheet('What are you drinking?', `<p class="muted small" style="margin-top:0">Everyone sees it on the table when the board's zoomed in 😄</p><div class="drinkgrid">${SC_DRINKS.map(([k, ic, n]) => `<button class="${drinkOf(S.me) === k ? 'on' : ''}" data-act="pickDrink" data-id="${k}"><span>${drinkIcon(k)}</span>${n}</button>`).join('')}</div>`); },
