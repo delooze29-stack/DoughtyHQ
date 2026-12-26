@@ -698,6 +698,32 @@ async function handleTmdb(request, env) {
   return out;
 }
 
+// critics' scores (Rotten Tomatoes, IMDb, Metacritic) from OMDb. Needs the free OMDB_KEY secret; the key never leaves Cloudflare
+async function handleOmdb(request, env) {
+  const url = new URL(request.url), H = { 'access-control-allow-origin': APP_ORIGIN, 'access-control-allow-methods': 'GET, OPTIONS', 'content-type': 'application/json' };
+  if (request.method === 'OPTIONS') return new Response(null, { headers: H });
+  const origin = request.headers.get('origin');
+  if (origin && origin !== APP_ORIGIN) return new Response('Forbidden', { status: 403 });
+  const kind = url.searchParams.get('kind') === 'tv' ? 'tv' : 'movie', id = url.searchParams.get('id') || '';
+  if (!/^\d+$/.test(id)) return new Response('{}', { status: 400, headers: H });
+  if (!env.OMDB_KEY || !env.TMDB_TOKEN) return new Response('{"off":true}', { headers: H });
+  const key = new Request('https://omdb.cache/' + kind + '/' + id), cache = caches.default;
+  let r = await cache.match(key);
+  if (!r) {
+    const ex = await fetch(`https://api.themoviedb.org/3/${kind}/${id}/external_ids`, { headers: { Authorization: 'Bearer ' + env.TMDB_TOKEN } }).then(x => x.json()).catch(() => ({}));
+    let out = {};
+    if (ex.imdb_id) {
+      const o = await fetch(`https://www.omdbapi.com/?i=${ex.imdb_id}&apikey=${env.OMDB_KEY}`).then(x => x.json()).catch(() => ({}));
+      const get = src => (o.Ratings || []).find(x => x.Source === src)?.Value || '';
+      out = { imdb: o.imdbRating && o.imdbRating !== 'N/A' ? o.imdbRating : '', rt: get('Rotten Tomatoes'), mc: o.Metascore && o.Metascore !== 'N/A' ? o.Metascore : '', imdbId: ex.imdb_id };
+    }
+    r = new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=604800' } });
+    await cache.put(key, r.clone());
+  }
+  const res = new Response(r.body, r); for (const [k, v] of Object.entries(H)) res.headers.set(k, v);
+  return res;
+}
+
 export default {
   async scheduled(event, env, ctx) {
     const { mins } = ukClock();
@@ -706,6 +732,7 @@ export default {
     ctx.waitUntil(watchTick(env).catch(e => console.log('watch', e.message)));
   },
   async fetch(request, env) {
+    if (new URL(request.url).pathname === '/omdb') return handleOmdb(request, env).catch(e => new Response('{}', { status: 500 }));
     if (new URL(request.url).pathname.startsWith('/tmdb/')) return handleTmdb(request, env).catch(e => new Response('Error: ' + e.message, { status: 500 }));
     if (new URL(request.url).pathname === '/notify') return handleNotify(request, env).catch(e => new Response('Error: ' + e.message, { status: 500, headers: CORS }));
     if (request.method !== 'POST') return new Response('Doughty HQ Alexa skill is running.');
