@@ -230,8 +230,9 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .bc.ship.v.bow::before{top:8%;clip-path:polygon(50% 0,100% 35%,100% 100%,0 100%,0 35%)}
 .bc.ship.v.stern::before{bottom:6%;border-radius:0 0 25% 25%}
 .bc.ship.mid::after{content:'';position:absolute;width:28%;height:28%;border-radius:50%;background:#4e5864;box-shadow:inset 0 0 0 2px #aab4be;z-index:1}
-.bc.ship.pick::before{background:linear-gradient(#ffd75e,#e0a800);border-color:#fff3b0}
-.bc.ship.pick.v::before{background:linear-gradient(90deg,#ffd75e,#e0a800)}
+.bc.ship.bpick::before{background:linear-gradient(#ffd75e,#e0a800);border-color:#fff3b0}
+.bc.ship.bpick.v::before{background:linear-gradient(90deg,#ffd75e,#e0a800)}
+.bschip{display:inline-flex;align-items:center;gap:8px}.bschip .shipsvg{flex:none}
 .bc.prev{background:#7fd18b!important}.bc.prevbad{background:#e57373!important}
 .bc.hit{background:#e67e22}.bc.hit::before{opacity:.55}
 .bc.sunk{background:#922b21}.bc.sunk::before{opacity:.7;filter:grayscale(1) brightness(.6)}
@@ -2887,7 +2888,7 @@ function bsGrid(g, p, opts){
   let h = '';
   for (let c = 0; c < BS_N * BS_N; c++) {
     const shot = s[c], pt = part[c], show = (opts.own || sunk.has(c)) && pt;
-    const cls = ['bc', show ? `ship ${pt.v ? 'v' : 'h'} ${pt.end}` : '', show && pt.n === pickName ? 'pick' : '', shot ? (shot.h ? (sunk.has(c) ? 'sunk' : 'hit') : 'miss') : ''].join(' ');
+    const cls = ['bc', show ? `ship ${pt.v ? 'v' : 'h'} ${pt.end}` : '', show && pt.n === pickName ? 'bpick' : '', shot ? (shot.h ? (sunk.has(c) ? 'sunk' : 'hit') : 'miss') : ''].join(' ');
     h += `<button class="${cls}" data-cell="${c}" ${opts.act && !shot ? `data-act="${opts.act}" data-id="${c}"` : ''}>${shot ? `<span class="mk">${shot.h ? (sunk.has(c) ? '💥' : '🔥') : '•'}</span>` : ''}</button>`;
   }
   return `<div class="bsgrid ${opts.small ? 'small' : ''} ${opts.setup ? 'setup' : ''}">${h}</div>`;
@@ -2900,7 +2901,7 @@ function viewBattleships(g){
       ${mineReady ? `<p class="muted">Your fleet is ready! Waiting for everyone else to place theirs…</p>${bsGrid(g, S.me, { own: true, fleet: fleetOf(g, S.me) })}` : `
       <p class="muted small">Drag a ship to move it, or tap a ship to pick it then tap where it should go. 🔄 turns the picked ship.</p>
       ${bsGrid(g, S.me, { own: true, fleet: G.draft, act: 'bsPlace', setup: true })}
-      <div class="chips" style="margin:8px 0">${BS_FLEET.map(([n, len], i) => `<button class="chip ${G.bShip === i ? 'on' : ''}" data-act="bsShip" data-id="${i}">${'▬'.repeat(len)} ${n}</button>`).join('')}</div>
+      <div class="chips" style="margin:8px 0">${BS_FLEET.map(([n, len], i) => `<button class="chip bschip ${G.bShip === i ? 'on' : ''}" data-act="bsShip" data-id="${i}">${shipSvg(len, G.bShip === i)}<span>${n}</span></button>`).join('')}</div>
       <div class="gbtns"><button class="btn" data-act="bsRotate">🔄 Turn</button><button class="btn" data-act="bsShuffle">🎲 Shuffle</button><button class="btn primary" data-act="bsReady">I'm ready!</button></div>`}`;
   }
   const out = g.out || [], foes = g.players.filter(p => p !== S.me && !out.includes(p)), mine = isMyTurn(g);
@@ -3018,7 +3019,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v8.2</p>`);
+    <p class="muted small">Doughty HQ v8.3</p>`);
 }
 
 function sheetChangePin(){
@@ -3053,6 +3054,13 @@ function limitHit(){
 }
 const guard = fn => async (...a) => { const slow = setTimeout(() => toast('Still saving… check your internet'), 8000); try { await fn(...a); } catch (e) { console.error(e); if (e.code === 'resource-exhausted') { limitHit(); return; } toast(e.code === 'permission-denied' ? 'Not allowed (permission denied)' : 'Could not save (' + (e.code || e.message || 'error') + ')'); } finally { clearTimeout(slow); } };
 
+function shipSvg(len, on){
+  const w = len * 22 + 6, top = on ? '#ffd75e' : '#9aa6b2', bot = on ? '#e0a800' : '#6b7785', id = 'sg' + len + (on ? 'y' : 'g');
+  let dots = ''; for (let i = 1; i < len - 1 || (len === 2 && i === 1 && false); i++) dots += `<circle cx="${6 + i * 22 + 4}" cy="8" r="2.6" fill="#4e5864" stroke="#aab4be" stroke-width="1"/>`;
+  return `<svg class="shipsvg" viewBox="0 0 ${w} 16" width="${w}" height="18" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bot}"/></linearGradient></defs>
+    <path d="M1 8 L9 2 H${w - 4} Q${w - 1} 2 ${w - 1} 5 V11 Q${w - 1} 14 ${w - 4} 14 H9 Z" fill="url(#${id})" stroke="#4e5864" stroke-width="1"/>${dots}
+    <rect x="${w / 2 - 5}" y="4" width="10" height="5" rx="1.5" fill="${on ? '#b98a00' : '#5c6773'}"/></svg>`;
+}
 function bsTry(n, start, vert){
   const len = BS_FLEET.find(x => x[0] === n)[1], r0 = Math.floor(start / BS_N), c0 = start % BS_N;
   if (start < 0 || (vert ? r0 + len > BS_N : c0 + len > BS_N)) return null;
