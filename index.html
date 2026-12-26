@@ -390,6 +390,32 @@ button.ast{background:#fff;box-shadow:0 2px 0 #c98a2a}button.ast:active{transfor
 .tvsheet{display:flex;gap:12px;margin-bottom:8px}
 .tmrow{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}.tmc{flex:none;width:96px;text-align:left;font:600 11px/1.25 system-ui;color:inherit;position:relative;scroll-snap-align:start}.tmc img{width:96px;height:144px;object-fit:cover;border-radius:8px;display:block;margin-bottom:4px;background:var(--soft);box-shadow:var(--shadow)}.tmc span:not(.tmin){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tmin{position:absolute;top:4px;right:4px;font-size:16px}.tvsheet img{width:90px;border-radius:8px;flex:none}
 .famgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 -14px 12px;padding:4px 14px 8px;position:sticky;top:var(--hdrh,60px);z-index:15;background:var(--bg);backdrop-filter:blur(8px)}.famgrid button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px 5px;border-radius:12px;background:var(--card);box-shadow:var(--shadow);font:600 12px/1.2 system-ui;color:var(--muted);border:2px solid transparent}.famgrid button span{font-size:18px;line-height:1.1}.famgrid button.on{border-color:var(--accent);color:var(--ink);font-weight:800}
+#s3{position:fixed;inset:0;z-index:2000;background:radial-gradient(circle at 50% 20%,#2a3346,#0b0f16 70%);color:#fff;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none;padding-top:env(safe-area-inset-top)}
+.s3top{display:flex;align-items:center;gap:10px;padding:12px 14px}.s3top span{flex:1;opacity:.7;font-size:13px}.s3top button{width:38px;height:38px;border-radius:50%;background:#ffffff22;color:#fff;font-size:17px}
+.s3stage{flex:1;display:grid;place-items:center;perspective:1100px;perspective-origin:50% 10%;overflow:hidden}
+.s3world{position:relative;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+.s3table{position:absolute;inset:-26%;border-radius:30px;background:repeating-linear-gradient(90deg,#0000 0 26px,#0000000f 26px 28px),linear-gradient(135deg,#8a5a2f,#6b4220 55%,#7d5129);box-shadow:inset 0 0 0 6px #5a3518,0 40px 80px #000a}
+.s3board{position:absolute;inset:0;display:grid;grid-template-columns:repeat(15,1fr);gap:1px;padding:2%;background:#b9ab8d;border-radius:8px;box-shadow:0 0 0 6px #c9b68f,0 14px 24px #0008;transform:translateZ(3px);transform-style:preserve-3d}
+.s3q{background:#e8dfc8;display:grid;place-items:center;font:700 6px/1 system-ui;color:#fff}.s3q.TW{background:#c0392b}.s3q.DW{background:#e8909a}.s3q.TL{background:#2471a3}.s3q.DL{background:#85c1e9}
+.s3t{position:relative;display:grid;place-items:center;background:linear-gradient(#ffe7a8,#f0c978);color:#3b2a10;font:800 clamp(9px,2.6vw,15px)/1 system-ui;border-radius:2px;transform:translateZ(3px);box-shadow:0 3px 0 #a9823c,0 5px 4px #0006}
+.s3t i{position:absolute;right:6%;bottom:4%;font:700 5px/1 system-ui;font-style:normal}.s3t.last{box-shadow:inset 0 0 0 2px var(--lc),0 3px 0 #a9823c,0 5px 4px #0006}
+.s3rack{position:absolute;display:flex;gap:3%;justify-content:center;align-items:flex-end;width:62%;height:9%;padding:0 2% 1%;transform-style:preserve-3d;transform-origin:50% 100%}
+.s3rack .wood{position:absolute;inset:auto 0 0;height:42%;border-radius:4px;background:linear-gradient(#a66a33,#6f4019);box-shadow:0 4px 6px #0006}
+.s3rack b{position:relative;z-index:1;flex:1;aspect-ratio:1/1.1;border-radius:3px;background:linear-gradient(135deg,#e9c77d,#cfa65a);box-shadow:inset 0 -2px 0 #a9823c;display:grid;place-items:center;font:800 clamp(9px,2.6vw,16px)/1 system-ui;color:#3b2a10}
+.s3rack.r0{left:19%;bottom:-17%;transform:rotateX(-78deg)}.s3rack.r1{left:-37%;top:45.5%;transform:rotate(90deg) rotateX(-78deg)}.s3rack.r2{left:19%;top:-17%;transform:rotate(180deg) rotateX(-78deg)}.s3rack.r3{right:-37%;top:45.5%;transform:rotate(-90deg) rotateX(-78deg)}
+.s3name{position:absolute;font:700 11px/1 system-ui;color:#fff;background:#0008;padding:4px 9px;border-radius:20px;white-space:nowrap}
+.s3name.n0{left:50%;bottom:-23%;transform:translateX(-50%)}.s3name.n1{left:-23%;top:50%;transform:translate(-50%,-50%) rotate(90deg)}.s3name.n2{left:50%;top:-23%;transform:translate(-50%,0) rotate(180deg)}.s3name.n3{right:-23%;top:50%;transform:translate(50%,-50%) rotate(-90deg)}
+.s3obj{position:absolute;width:0;height:0;transform-style:preserve-3d}
+.s3d{position:absolute;left:0;top:0;border-radius:50%}
+.s3handle{position:absolute;left:0;top:0;border-radius:50%;box-sizing:border-box}
+.s3steamw{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
+.s3steam{position:absolute;bottom:0;width:10px;height:34px;border-radius:50%;background:radial-gradient(ellipse at 50% 70%,#ffffffb0,#fff0 70%);filter:blur(2px);opacity:0;animation:s3steam 2.7s ease-out infinite}
+@keyframes s3steam{0%{transform:translateY(0) scale(.6);opacity:0}25%{opacity:.75}100%{transform:translateY(-38px) scale(1.5) translateX(5px);opacity:0}}
+.s3ice{position:absolute;left:-8px;top:-8px;width:12px;height:12px;border-radius:3px;background:#f4fbffcc;box-shadow:9px 6px 0 #f4fbffaa}
+.s3straw{position:absolute;left:3px;top:0;width:4px;border-radius:2px;background:repeating-linear-gradient(#e53935 0 6px,#fff 6px 12px);transform-origin:50% 0}
+.s3bagn{position:absolute;left:-14px;top:-9px;width:28px;text-align:center;font:800 15px/18px system-ui;color:#fff}
+.s3seats{display:flex;gap:6px;padding:8px 14px}.s3seats button{flex:1;padding:10px 4px;border-radius:12px;background:#ffffff1a;color:#fff;font:700 13px system-ui}.s3seats button.on{background:#ffd54a;color:#2a1d00}
+.s3hint{text-align:center;font-size:12px;opacity:.6;margin:0 0 calc(12px + env(safe-area-inset-bottom))}
 .glog{margin-top:12px;font-size:13px}.glog ul{margin:6px 0;padding-left:18px}.glog li{margin:4px 0}
 .glog .away{color:#b3261e;font-weight:700}
 .bsgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:#1d4e89;padding:4px;border-radius:10px;width:100%;max-width:440px;margin:0 auto;background-image:radial-gradient(circle at 30% 20%,#2a63a5,#1d4e89)}
@@ -3607,7 +3633,7 @@ function viewScrabble(g){
     ${g.status === 'done' ? gameOverBanner(g) : `<div class="gturn">${mine ? '<b>Your go!</b>' : `Waiting for <b>${esc(P(curPid(g)).name)}</b>`} · <span id="gTimer">${timeLeftTxt(g)}</span> · 🎒 ${left} left in the bag · ${scUK(g) ? '🇬🇧 UK words' : '🇬🇧🇺🇸 UK + US words'}</div>`}
     ${lastPlay ? `<div class="lastgo"><span class="pdot" style="background:${lastCol}"></span> Last go: <b>${esc(P(lastPlay.pid).name)}</b> played <b>${lastPlay.words.map(esc).join(', ')}</b> for ${lastPlay.pts}</div>` : ''}
     <div class="sczoom"><button class="btn" data-act="scZoom" data-id="-1" aria-label="Zoom out">➖</button><span>${Math.round(scZoomOf() * 100)}%</span><button class="btn" data-act="scZoom" data-id="1" aria-label="Zoom in">➕</button>${scZoomOf() > 1 ? '<button class="btn" data-act="scZoom" data-id="0">100%</button>' : ''}
-      ${g.players.includes(S.me) ? `<button class="btn drinkbtn" data-act="drinkSheet">${SC_DRINKS.find(d => d[0] === drinkOf(S.me))?.[1] || '🫖'} My drink</button>` : ''}</div>
+      <button class="btn" data-act="sc3d" aria-label="3D view">🧊 3D</button>${g.players.includes(S.me) ? `<button class="btn drinkbtn" data-act="drinkSheet">${SC_DRINKS.find(d => d[0] === drinkOf(S.me))?.[1] || '🫖'} My drink</button>` : ''}</div>
     <div class="scwrap zoomed" id="scwrap"><div class="sctable on" style="${scTableStyle(scZoomOf())}">${scSeats(g)}<div class="scboard">${cells}</div></div></div>
     ${g.status === 'playing' ? `
     <div class="rackwood stick"><div class="rack" id="gRackRow">${slots.map((i, pos) => i === null || usedIdx.has(i) ? `<button class="rslot" data-act="gSlot" data-id="${pos}" data-pos="${pos}" aria-label="Empty space"></button>` : `<button class="rt ${G.sel === i ? 'sel' : ''} ${G.swap.has(i) ? 'sw' : ''}" data-act="gRack" data-id="${i}" data-pos="${pos}" data-l="${rackL[i]}">${rackL[i] === '?' ? '' : rackL[i]}<i>${SC_VAL[rackL[i]] || ''}</i></button>`).join('')}</div></div>
@@ -4580,6 +4606,57 @@ function tvGridScroll(force){
   g.scrollLeft = Math.max(0, t * EPX); G.epgKey = key; G.epgPos = [g.scrollLeft, 0];
 }
 document.addEventListener('scroll', e => { if (e.target?.id === 'epg') G.epgPos = [e.target.scrollLeft, e.target.scrollTop]; }, true);
+/* ---- Scrabble 3D view: a bonus look at the game on the table. Drag to look around; it's for looking, you play in the normal view ---- */
+function sc3dOpen(){
+  const g = myGame(); if (!g) return;
+  const W = Math.min(innerWidth * .9, 520), u = W / 100;   // u = 1% of the board's width
+  const board = g.board || {}, lastSet = new Set(g.lastCells || []), lastPlay = [...(g.log || [])].reverse().find(x => x.words), lastCol = lastPlay ? P(lastPlay.pid).color : '#e53935';
+  let cells = '';
+  for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++) { const k = r + ',' + c, t = board[k], pm = SC_PREM[k];
+    cells += t ? `<div class="s3t ${lastSet.has(k) ? 'last' : ''}" style="${lastSet.has(k) ? `--lc:${lastCol}` : ''}">${t.l}<i>${t.blank ? '' : SC_VAL[t.l]}</i></div>` : `<div class="s3q ${pm || ''}">${k === '7,7' ? '★' : pm || ''}</div>`; }
+  // a solid round thing, built from thin discs stacked up
+  const disc = (d, z, bg, extra = '') => `<div class="s3d" style="width:${d}px;height:${d}px;margin:${-d / 2}px 0 0 ${-d / 2}px;transform:translateZ(${z}px);background:${bg};${extra}"></div>`;
+  const cyl = (d, h, side, n = 12) => Array.from({ length: n }, (_, i) => disc(d, i * h / (n - 1), side)).join('');
+  const steam = (h) => `<div class="s3steamw" style="transform:translateZ(${h}px) rotateX(-90deg)">${[0, 1, 2].map(i => `<i class="s3steam" style="animation-delay:${i * .9}s;left:${(i - 1) * 7 - 5}px"></i>`).join('')}</div>`;
+  function drink(p){
+    const d = drinkOf(p), c = P(p).color, D = 12 * u, H = 10 * u;
+    if (d === 'tea' || d === 'coffee') {
+      const liquid = d === 'tea' ? '#b9845a' : '#4a2a14';
+      return cyl(D, H, `radial-gradient(circle at 35% 35%,${c},${c} 60%,#0003)`) + disc(D * .82, H + .5, '#f1ede6') + disc(D * .7, H - 1.5 * u, `radial-gradient(circle at 40% 40%,${liquid}cc,${liquid})`)
+        + `<div class="s3handle" style="width:${H * .7}px;height:${H * .7}px;border:${u * 1.4}px solid ${c};transform:translate(${D / 2 - u}px,-50%) translateZ(${H * .5}px) rotateX(90deg)"></div>` + steam(H);
+    }
+    const fill = { beer: '#e0a526', milk: '#fbfbf8', water: '#cfeaf8', juice: '#ffa726' }[d] || '#ffa726';
+    return Array.from({ length: 10 }, (_, i) => disc(D * .86, i * H / 9, i < 8 ? fill + 'ee' : '#eef8ffaa', 'box-shadow:inset 0 0 0 2px #ffffff88')).join('')
+      + (d === 'beer' ? disc(D * .84, H * .9, 'radial-gradient(circle,#fff6e0,#f1e2b8)') : '') + (d === 'water' ? `<div class="s3ice" style="transform:translateZ(${H * .8}px)"></div>` : '')
+      + (d === 'juice' ? `<div class="s3straw" style="height:${H * 1.5}px;transform:translateZ(${H * .4}px) rotateX(-75deg) rotateY(18deg)"></div>` : '');
+  }
+  const others = g.players.filter(p => p !== S.me), spots = others.length === 1 ? ['r2'] : others.length === 2 ? ['r1', 'r3'] : ['r1', 'r2', 'r3'];
+  const seatOf = { [S.me]: 'r0' }; others.forEach((p, i) => seatOf[p] = spots[i]);
+  const backs = n => '<b class="back"></b>'.repeat(n), mine = myRack(g);
+  const racks = g.players.map(p => { const sp = seatOf[p], n = gDec(g.racks?.[p], g.id + p).length;
+    return `<div class="s3rack ${sp}"><span class="wood"></span>${p === S.me ? mine.map(l => `<b>${l === '?' ? '' : l}</b>`).join('') : backs(n)}</div><span class="s3name n${sp[1]}">${p === S.me ? 'You' : esc(P(p).name)} · ${g.scores?.[p] || 0}</span>`; }).join('');
+  const cupPos = { r0: [76, 112], r1: [-14, 22], r2: [16, -14], r3: [114, 78] };
+  const cups = g.players.map(p => { const [x, y] = cupPos[seatOf[p]]; return `<div class="s3obj" style="left:${x}%;top:${y}%">${drink(p)}</div>`; }).join('');
+  const plate = `<div class="s3obj" style="left:-14%;top:-14%">${cyl(17 * u, u, '#e8e8e8', 3)}${disc(17 * u, u * 1.1, 'radial-gradient(circle,#fafafa 60%,#e6e6e6 62%)')}${[[-3, -2], [3, -1], [0, 3]].map(([x, y]) => disc(5.5 * u, u * 1.6, 'radial-gradient(circle at 40% 40%,#d9a05a,#a86c2e)', `left:${x * u}px;top:${y * u}px`)).join('')}</div>`;
+  const bowl = `<div class="s3obj" style="left:-14%;top:112%">${Array.from({ length: 8 }, (_, i) => disc((10 + i) * u, i * u * .8, i % 2 ? '#fff' : '#e53935')).join('')}${disc(16 * u, 6 * u, 'radial-gradient(circle,#fff8e1 40%,#ffe8a0 70%,#fff3c4)')}</div>`;
+  const bag = `<div class="s3obj" style="left:114%;top:-14%">${Array.from({ length: 9 }, (_, i) => disc(u * (14 - Math.abs(i - 3) * 1.4), i * u, `radial-gradient(circle at 40% 35%,#9c4dcc,#6a1b9a 65%)`)).join('')}<div class="s3bagn" style="transform:translateZ(${10 * u}px)">${bagOf(g).length}</div></div>`;
+  const o = document.createElement('div'); o.id = 's3';
+  o.innerHTML = `<div class="s3top"><b>🧊 3D view</b><span>Drag to look around</span><button data-s3="close" aria-label="Close">✕</button></div>
+    <div class="s3stage"><div class="s3world" style="width:${W}px;height:${W}px"><div class="s3table"></div><div class="s3board">${cells}</div>${racks}${cups}${plate}${bowl}${bag}</div></div>
+    <div class="s3seats"><button data-s3="seat" data-v="0" class="on">My seat</button>${others.map(p => `<button data-s3="seat" data-v="${{ r1: 90, r2: 180, r3: 270 }[seatOf[p]]}">${esc(P(p).name)}</button>`).join('')}</div>
+    <p class="s3hint">You play in the normal view. This is just for looking 😄</p>`;
+  document.body.appendChild(o);
+  const world = o.querySelector('.s3world'); let tilt = 50, rot = 0, drag = null;
+  const apply = () => { world.style.transform = `rotateX(${tilt}deg) rotateZ(${rot}deg) scale(.66)`; };
+  apply();
+  o.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (b) return; drag = { x: e.clientX, y: e.clientY, r: rot, t: tilt }; world.style.transition = 'none'; });
+  o.addEventListener('pointermove', e => { if (!drag) return; rot = drag.r - (e.clientX - drag.x) * .4; tilt = Math.max(12, Math.min(68, drag.t - (e.clientY - drag.y) * .25)); apply(); });
+  const end = () => { drag = null; world.style.transition = ''; }; o.addEventListener('pointerup', end); o.addEventListener('pointercancel', end);
+  o.addEventListener('click', e => { const b = e.target.closest('[data-s3]'); if (!b) return;
+    if (b.dataset.s3 === 'close') o.remove();
+    if (b.dataset.s3 === 'seat') { rot = +b.dataset.v; o.querySelectorAll('[data-s3=seat]').forEach(z => z.classList.toggle('on', z === b)); apply(); } });
+}
+
 function tvFind(id){ for (const d of Object.values(TVC)) { const x = d.items?.find(i => String(i.id) === String(id)); if (x) return x; } return null; }
 async function wlAddItem(item){
   if (wlHas(item.title)) { toast(`${item.title} is already on the list`); return; }
@@ -4776,7 +4853,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v12.8</p>`);
+    <p class="muted small">Doughty HQ v12.9</p>`);
 }
 
 function sheetChangePin(){
@@ -4980,6 +5057,7 @@ const GAME_ACT = {
   wlPlan(id){ const w = wl().find(x => x.id === id); if (w) sheetWatchPlan(w.title, w.where); },
   wlDone: guard(async id => { const w = wl().find(x => x.id === id); if (!w) return; await S.store.update('watchlist', id, { watched: true, watchedAt: now() }); toast(`✅ ${w.title} watched. Hope it was good!`); }),
   wlDel: guard(async id => { const w = wl().find(x => x.id === id); if (!w || !await ask(`Take ${w.title} off the watchlist?`)) return; await S.store.remove('watchlist', id); }),
+  sc3d(){ sc3dOpen(); },
   drinkSheet(){ openSheet('What are you drinking?', `<p class="muted small" style="margin-top:0">Everyone sees it on the table when the board's zoomed in 😄</p><div class="drinkgrid">${SC_DRINKS.map(([k, ic, n]) => `<button class="${drinkOf(S.me) === k ? 'on' : ''}" data-act="pickDrink" data-id="${k}"><span>${ic}</span>${n}</button>`).join('')}</div>`); },
   pickDrink: guard(async k => { const old = S.data.profiles?.find(x => x.id === S.me) || {}; const { id, ...rest } = old; await S.store.put('profiles', S.me, clean({ ...rest, drink: k, updated: now() })); closeSheet(); toast(`${SC_DRINKS.find(d => d[0] === k)?.[1]} Enjoy your ${SC_DRINKS.find(d => d[0] === k)?.[2].toLowerCase()}!`); }),
   scBd(i){ const g = myGame(), x = g?.log?.[+i]; if (!x?.words) return;
