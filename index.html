@@ -283,6 +283,33 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .btn.big{font-size:18px;padding:14px}
 .ddo{padding:10px}.ddoh{display:flex;gap:8px;align-items:center;font-size:13px;flex-wrap:wrap}
 .ddoh .pill{font-size:11px;padding:2px 8px;border-radius:10px;background:#2e7d32;color:#fff;font-weight:700}
+.gnewd{margin:4px 0 12px}.gnewd summary{font-weight:800;padding:8px 0;cursor:pointer}
+.gnew{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.gnew .btn{display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 6px;font-weight:700}.gnew .btn span{font-size:24px}.gnew .btn small{font-weight:400;opacity:.7;font-size:11px}
+.qkey{text-align:center;font-size:14px;margin:6px 0 8px;line-height:1.9}
+.pdot{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;border-radius:8px;vertical-align:-3px;color:#fff;font-size:10px;font-weight:800;padding:0 3px}
+.c4{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;background:#1f4fbf;padding:8px;border-radius:14px;max-width:420px;margin:0 auto}
+.c4c{aspect-ratio:1;border-radius:50%;background:#0d1b3d;position:relative;overflow:hidden}
+.c4c i{position:absolute;inset:3px;border-radius:50%;box-shadow:inset 0 -4px 0 #0003}
+.c4c i.drop{animation:c4drop .45s cubic-bezier(.5,0,.6,1.3)}.c4c i.won{outline:3px solid #fff;animation:ddglow .6s infinite alternate}
+@keyframes c4drop{from{transform:translateY(-400%)}to{transform:none}}
+.ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:300px;margin:8px auto}
+.ttt button{aspect-ratio:1;border-radius:14px;background:var(--card);box-shadow:var(--shadow);font-size:52px;font-weight:800;line-height:1}
+.ttt button.won{background:#fff3c4}
+.bxs{width:100%;max-width:400px;display:block;margin:0 auto;touch-action:manipulation}
+.bxs .lastln{animation:ddglow .7s 3 alternate}
+.drb{display:grid;grid-template-columns:repeat(8,1fr);max-width:420px;margin:0 auto;border:4px solid #5d3a1a;border-radius:6px;overflow:hidden}
+.drb button{aspect-ratio:1;position:relative;border-radius:0}.drb .lt{background:#f0d9b5}.drb .dk{background:#9b6a3c}
+.drb .last{box-shadow:inset 0 0 0 3px #f5a62399}.drb .tgt::after{content:"";position:absolute;inset:35%;border-radius:50%;background:#fff9;box-shadow:0 0 0 3px #2e9d55}
+.drb i{position:absolute;inset:12%;border-radius:50%;box-shadow:inset 0 -3px 0 #0005,0 2px 3px #0006;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:15px}
+.drb i.sel{outline:3px solid #fff;transform:scale(1.08)}.drb i.can{outline:2px dashed #fff9}
+.acard{max-width:300px;margin:0 auto;border-radius:18px;padding:12px;background:linear-gradient(160deg,#ffe9a8,#ffc86b);color:#3a2500;box-shadow:var(--shadow);text-align:center}
+.acard .aem{font-size:64px;line-height:1.1}.acard>b{display:block;font-size:20px;margin-bottom:6px}
+.ast{display:flex;justify-content:space-between;align-items:center;width:100%;padding:9px 10px;margin:4px 0;border-radius:10px;background:#fff8;font:inherit;color:inherit;text-align:left}
+button.ast{background:#fff;box-shadow:0 2px 0 #c98a2a}button.ast:active{transform:translateY(2px);box-shadow:none}
+.ast small{font-weight:400;opacity:.7}
+.alast{display:grid;gap:4px;margin:6px 0}.alast div{padding:6px 8px;border-radius:8px;background:var(--soft)}.alast div span{display:block;font-size:12px;opacity:.8}
+.alast div.win{background:#2e9d5530;outline:2px solid #2e9d55}
 .glog{margin-top:12px;font-size:13px}.glog ul{margin:6px 0;padding-left:18px}.glog li{margin:4px 0}
 .glog .away{color:#b3261e;font-weight:700}
 .bsgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:#1d4e89;padding:4px;border-radius:10px;width:100%;max-width:440px;margin:0 auto;background-image:radial-gradient(circle at 30% 20%,#2a63a5,#1d4e89)}
@@ -3122,7 +3149,9 @@ function flashMsg(id, scroll = true){
 /* =====================================================================
    GAMES: Family Scrabble and 4-player Battleships
    ===================================================================== */
-const GAME_TYPES = { scrabble: { name: 'Family Scrabble', icon: '🔤', min: 2, max: 4 }, battleships: { name: 'Battleships', icon: '🚢', min: 2, max: 4 }, dogs: { name: 'Doggy Dice', icon: '🐶', min: 2, max: 4 } };
+const GAME_TYPES = { scrabble: { name: 'Family Scrabble', icon: '🔤', min: 2, max: 4 }, battleships: { name: 'Battleships', icon: '🚢', min: 2, max: 4 }, dogs: { name: 'Doggy Dice', icon: '🐶', min: 2, max: 4 },
+  c4: { name: 'Connect 4', icon: '🔴', min: 2, max: 2 }, ttt: { name: 'Noughts & Crosses', icon: '❌', min: 2, max: 2 }, draughts: { name: 'Draughts', icon: '⚫', min: 2, max: 2 },
+  boxes: { name: 'Boxes', icon: '📦', min: 2, max: 4 }, animal: { name: 'Animal Stats', icon: '🦁', min: 2, max: 4 } };
 const TURN_MINS = 15;
 const gamesAll = () => (S.data.games || []).slice().sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
 const myGames = () => gamesAll().filter(g => (g.players || []).includes(S.me));
@@ -3181,6 +3210,7 @@ async function timeoutTurn(g){
     const who = curPid(fresh), log = [...(fresh.log || []), { pid: who, timeout: true, at: Date.now() }].slice(-40);
     const patch = { log, updatedAt: Date.now(), ...nextTurnPatch(fresh) };
     if (fresh.type === 'dogs') patch.cur = null;
+    if (fresh.type === 'draughts') patch.chain = null;
     if (fresh.type === 'scrabble') { patch.passes = (fresh.passes || 0) + 1; if (patch.passes >= fresh.players.length * 2) Object.assign(patch, scrabbleEndPatch({ ...fresh, ...patch })); }
     await S.store.update('games', g.id, patch);
     if (who === S.me) { G.placed = []; toast(`⏰ Time's up! Your go was skipped`); }
@@ -3189,7 +3219,7 @@ async function timeoutTurn(g){
 }
 function nextTurnPatch(g){
   let t = g.turn, guard = 0;
-  do { t++; guard++; } while (g.type === 'battleships' && (g.out || []).includes(g.players[t % g.players.length]) && guard < 10);
+  do { t++; guard++; } while ((g.type === 'battleships' || g.type === 'animal') && (g.out || []).includes(g.players[t % g.players.length]) && guard < 10);
   return { turn: t, turnOpened: null, turnKey: (g.turnKey || 0) + 1 };
 }
 
@@ -3588,6 +3618,147 @@ async function ddEndTurn(g, patch){
   else gamePush(curPid({ ...g, ...full }), '🐶 Your go in Doggy Dice!', `${P(S.me).name} has had their go`, g.id);
 }
 
+/* ================= QUICK GAMES: Connect 4, Noughts & Crosses, Draughts, Boxes, Animal Stats ================= */
+const myGame = () => (S.data.games || []).find(x => x.id === S.gameId);
+const rematchBtn = g => g.players.includes(S.me) ? `<button class="btn primary" style="width:100%;margin-bottom:8px" data-act="gameRematch" data-id="${g.id}">🔁 Play again</button>` : '';
+function turnBar(g, extra = ''){
+  return g.status === 'done' ? gameOverBanner(g) + rematchBtn(g)
+    : `<div class="gturn">${isMyTurn(g) ? '<b>Your go!</b>' : `Waiting for <b>${esc(P(curPid(g)).name)}</b>`} · <span id="gTimer">${timeLeftTxt(g)}</span>${extra}</div>`;
+}
+const pDot = (p, txt = '') => `<span class="pdot" style="background:${P(p).color}">${txt}</span>`;
+// save a move: opts.winners ends the game, opts.again keeps the same player, opts.turn hands the go to a player
+async function qMove(g, patch, text, opts = {}){
+  const T = GAME_TYPES[g.type];
+  const full = { ...patch, updatedAt: Date.now(), log: [...(g.log || []), clean({ pid: S.me, text, at: Date.now(), away: awayForMove(g) || undefined })].slice(-40) };
+  if (opts.winners) Object.assign(full, { status: 'done', winners: opts.winners, endedAt: Date.now() });
+  else if (opts.again) Object.assign(full, { turnOpened: null, turnKey: (g.turnKey || 0) + 1 });
+  else if (opts.turn !== undefined) Object.assign(full, { turn: opts.turn, turnOpened: null, turnKey: (g.turnKey || 0) + 1 });
+  else Object.assign(full, nextTurnPatch({ ...g, ...patch }));
+  await S.store.update('games', g.id, full);
+  if (opts.winners) { if (opts.winners.includes(S.me)) burst(['🏆', '🎉', '⭐']);
+    g.players.forEach(p => gamePush(p, `🏆 ${T.name} is over!`, opts.winners.length === 1 ? `${P(opts.winners[0]).name} won` : "It's a draw!", g.id)); }
+  else if (!opts.again) gamePush(curPid({ ...g, ...full }), `${T.icon} Your go in ${T.name}!`, text ? `${P(S.me).name} ${text}` : '', g.id);
+}
+// four (or three) in a row: returns the winning squares, or null
+function lineWin(get, w, h, need){
+  for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
+    const v = get(r, c); if (v === null) continue;
+    for (const [dr, dc] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+      const cells = []; for (let k = 0; k < need; k++) { const rr = r + dr * k, cc = c + dc * k; if (rr < 0 || rr >= h || cc < 0 || cc >= w || get(rr, cc) !== v) break; cells.push(rr * w + cc); }
+      if (cells.length === need) return cells;
+    }
+  }
+  return null;
+}
+
+/* ---- Connect 4 ---- */
+const C4W = 7, C4H = 6;
+function viewC4(g){
+  const b = g.board, mine = isMyTurn(g), win = new Set(g.win || []);
+  const cells = [...b].map((v, i) => `<button class="c4c" ${mine ? `data-act="c4Drop" data-id="${i % C4W}"` : 'tabindex="-1"'}>${v !== '.' ? `<i class="${i === g.lastMove ? 'drop' : ''} ${win.has(i) ? 'won' : ''}" style="background:${P(g.players[+v]).color}"></i>` : ''}</button>`).join('');
+  return `${turnBar(g)}<div class="qkey">${g.players.map(p => `${pDot(p)} ${esc(P(p).name)}`).join(' &nbsp; ')}</div>
+    ${mine ? '<p class="small muted" style="margin:0 0 6px;text-align:center">Tap a column to drop your counter</p>' : ''}
+    <div class="c4">${cells}</div>${gameLog(g)}`;
+}
+/* ---- Noughts & crosses ---- */
+function viewTTT(g){
+  const b = g.board, mine = isMyTurn(g), win = new Set(g.win || []), mark = ['✕', '◯'];
+  return `${turnBar(g)}<div class="qkey">${g.players.map((p, i) => `<b style="color:${P(p).color}">${mark[i]}</b> ${esc(P(p).name)}`).join(' &nbsp; ')}</div>
+    <div class="ttt">${[...b].map((v, i) => `<button class="${win.has(i) ? 'won' : ''}" ${mine && v === '.' ? `data-act="tttGo" data-id="${i}"` : 'tabindex="-1"'} style="color:${v !== '.' ? P(g.players[+v]).color : ''}">${v !== '.' ? mark[+v] : ''}</button>`).join('')}</div>${gameLog(g)}`;
+}
+/* ---- Boxes (dots and boxes) ---- */
+const BX = 5, BX_LINES = (BX + 1) * BX * 2;
+const bxH = (r, c) => r * BX + c, bxV = (r, c) => (BX + 1) * BX + r * (BX + 1) + c;
+const bxEdges = (r, c) => [bxH(r, c), bxH(r + 1, c), bxV(r, c), bxV(r, c + 1)];
+function viewBoxes(g){
+  const L = g.lines, B = g.boxes, mine = isMyTurn(g), S0 = 40, pad = 14, W = BX * S0 + pad * 2;
+  const col = i => P(g.players[+i]).color;
+  let svg = '';
+  for (let r = 0; r < BX; r++) for (let c = 0; c < BX; c++) { const v = B[r * BX + c]; if (v !== '.') svg += `<rect x="${pad + c * S0 + 3}" y="${pad + r * S0 + 3}" width="${S0 - 6}" height="${S0 - 6}" rx="5" fill="${col(v)}" opacity=".35"/><text x="${pad + c * S0 + S0 / 2}" y="${pad + r * S0 + S0 / 2 + 6}" text-anchor="middle" font-size="17" font-weight="800" fill="${col(v)}">${esc(P(g.players[+v]).name[0])}</text>`; }
+  const line = (i, x1, y1, x2, y2) => { const v = L[i], last = i === g.lastMove;
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${v !== '.' ? col(v) : 'var(--line)'}" stroke-width="${v !== '.' ? 6 : 3}" stroke-linecap="round" ${v === '.' ? 'stroke-dasharray="2 6"' : ''} ${last ? 'class="lastln"' : ''}/>
+      ${v === '.' && mine ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="22" data-act="bxGo" data-id="${i}" style="cursor:pointer"/>` : ''}`; };
+  for (let r = 0; r <= BX; r++) for (let c = 0; c < BX; c++) svg += line(bxH(r, c), pad + c * S0, pad + r * S0, pad + (c + 1) * S0, pad + r * S0);
+  for (let r = 0; r < BX; r++) for (let c = 0; c <= BX; c++) svg += line(bxV(r, c), pad + c * S0, pad + r * S0, pad + c * S0, pad + (r + 1) * S0);
+  for (let r = 0; r <= BX; r++) for (let c = 0; c <= BX; c++) svg += `<circle cx="${pad + c * S0}" cy="${pad + r * S0}" r="4.5" fill="var(--ink)"/>`;
+  return `${turnBar(g)}<div class="qkey">${g.players.map(p => `${pDot(p)} ${esc(P(p).name)} <b>${g.scores?.[p] || 0}</b>`).join(' &nbsp; ')}</div>
+    ${mine ? '<p class="small muted" style="margin:0 0 6px;text-align:center">Tap between two dots to draw a line. Finish a box and you go again!</p>' : ''}
+    <svg class="bxs" viewBox="0 0 ${W} ${W}">${svg}</svg>${gameLog(g)}`;
+}
+/* ---- Draughts (English rules: you must take if you can, keep jumping, kings move both ways) ---- */
+function drInit(){ let b = ''; for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const dark = (r + c) % 2 === 1; b += dark && r < 3 ? 'b' : dark && r > 4 ? 'a' : '.'; } return b; }
+function drMoves(b, side, from = null){
+  const caps = [], steps = [];
+  for (let i = 0; i < 64; i++) {
+    const ch = b[i]; if (ch === '.' || ch.toLowerCase() !== side || (from !== null && i !== from)) continue;
+    const r = i >> 3, c = i & 7, king = ch !== side;
+    const dirs = king ? [[-1, -1], [-1, 1], [1, -1], [1, 1]] : side === 'a' ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]];
+    for (const [dr, dc] of dirs) {
+      const r1 = r + dr, c1 = c + dc; if (r1 < 0 || r1 > 7 || c1 < 0 || c1 > 7) continue;
+      const j = r1 * 8 + c1;
+      if (b[j] === '.') steps.push({ from: i, to: j });
+      else if (b[j].toLowerCase() !== side) { const r2 = r1 + dr, c2 = c1 + dc; if (r2 >= 0 && r2 <= 7 && c2 >= 0 && c2 <= 7 && b[r2 * 8 + c2] === '.') caps.push({ from: i, to: r2 * 8 + c2, cap: j }); }
+    }
+  }
+  return caps.length ? caps : from !== null ? [] : steps;
+}
+const drSide = g => g.players.indexOf(S.me) === 1 ? 'b' : 'a';
+function viewDraughts(g){
+  const b = g.board, mine = isMyTurn(g), side = drSide(g), flip = side === 'b';
+  const moves = mine ? drMoves(b, side, g.chain ?? null) : [];
+  const sel = g.chain ?? G.drSel, targets = new Set(moves.filter(m => m.from === sel).map(m => m.to)), movable = new Set(moves.map(m => m.from));
+  const colA = P(g.players[0]).color, colB = P(g.players[1]).color;
+  let cells = '';
+  for (let d = 0; d < 64; d++) {
+    const i = flip ? 63 - d : d, r = i >> 3, c = i & 7, dark = (r + c) % 2 === 1, ch = b[i];
+    const piece = ch === '.' ? '' : `<i class="${i === sel ? 'sel' : ''} ${mine && movable.has(i) && sel == null ? 'can' : ''}" style="background:${ch.toLowerCase() === 'a' ? colA : colB}">${ch === 'A' || ch === 'B' ? '👑' : ''}</i>`;
+    const act = targets.has(i) ? `data-act="drTo" data-id="${i}"` : mine && movable.has(i) ? `data-act="drPick" data-id="${i}"` : 'tabindex="-1"';
+    cells += `<button class="${dark ? 'dk' : 'lt'} ${targets.has(i) ? 'tgt' : ''} ${(g.lastMove || []).includes(i) ? 'last' : ''}" ${act}>${piece}</button>`;
+  }
+  const count = s => [...b].filter(x => x.toLowerCase() === s).length;
+  const forced = mine && moves[0]?.cap !== undefined;
+  return `${turnBar(g)}<div class="qkey">${pDot(g.players[0], count('a'))} ${esc(P(g.players[0]).name)} &nbsp; ${pDot(g.players[1], count('b'))} ${esc(P(g.players[1]).name)}</div>
+    ${mine ? `<p class="small muted" style="margin:0 0 6px;text-align:center">${g.chain != null ? '⚡ Keep jumping with the same piece!' : forced ? '⚠️ You have to take a piece!' : 'Tap one of your pieces, then where it goes'}</p>` : ''}
+    <div class="drb">${cells}</div>${gameLog(g)}`;
+}
+/* ---- Animal Stats (our own animal card game: highest number wins the cards) ---- */
+const AS_STATS = [['Top speed', 'km/h'], ['Weight', 'kg'], ['Lifespan', 'years'], ['Size', 'cm'], ['Scare factor', '/10']];
+const AS_CARDS = [
+  ['Cheetah','🐆',110,50,12,130,8],['Lion','🦁',80,190,14,250,9],['Tiger','🐅',65,220,15,300,10],['Elephant','🐘',40,6000,65,650,7],
+  ['Giraffe','🦒',60,1200,25,550,3],['Horse','🐎',88,500,28,240,2],['Kangaroo','🦘',70,85,20,160,4],['Polar bear','🐻‍❄️',40,450,25,250,10],
+  ['Gorilla','🦍',40,160,40,170,7],['Crocodile','🐊',35,500,70,500,10],['Hippo','🦛',30,1500,45,400,9],['Rhino','🦏',50,2300,45,380,8],
+  ['Zebra','🦓',65,350,25,250,2],['Wolf','🐺',60,45,13,160,7],['Fox','🦊',50,7,4,90,3],['Rabbit','🐇',56,2,9,40,1],
+  ['Squirrel','🐿️',32,0.5,6,45,1],['Hedgehog','🦔',8,1,5,25,1],['Owl','🦉',65,2,25,65,4],['Eagle','🦅',160,6,30,90,6],
+  ['Penguin','🐧',9,30,20,115,1],['Dolphin','🐬',55,200,40,300,2],['Shark','🦈',50,1100,70,500,10],['Blue whale','🐋',30,150000,90,3000,3],
+  ['Octopus','🐙',40,15,3,300,5],['Cobra','🐍',18,6,20,400,9],['Camel','🐫',65,600,45,300,3],['Panda','🐼',32,100,20,150,2],
+  ['Sloth','🦥',0.3,5,30,60,1],['Flamingo','🦩',55,3,40,130,1],['Deer','🦌',70,150,15,200,3],['Pig','🐖',17,150,18,160,2],
+  ['Greyhound','🐕',72,30,12,75,2],['Cat','🐈',48,4,15,46,3],['Giant tortoise','🐢',0.3,300,150,120,1],['Bear','🐻',56,300,25,200,9]
+];
+const AS_ROUNDS = 40;
+const asHand = (g, p) => { try { return JSON.parse(gDec(g.hands?.[p], g.id + p) || '[]'); } catch { return []; } };
+function newAnimal(id, players){
+  const deck = shuffleArr(AS_CARDS.map((_, i) => i)), h = Object.fromEntries(players.map(p => [p, []]));
+  deck.forEach((c, k) => h[players[k % players.length]].push(c));
+  return { hands: Object.fromEntries(players.map(p => [p, gEnc(JSON.stringify(h[p]), id + p)])), counts: Object.fromEntries(players.map(p => [p, h[p].length])), pot: [], out: [], round: 0, last: null };
+}
+const fmtStat = v => v >= 1000 ? v.toLocaleString('en-GB') : String(v);
+function animalCard(ci, { pick = false, hi = null } = {}){
+  const c = AS_CARDS[ci];
+  return `<div class="acard"><div class="aem">${c[1]}</div><b>${esc(c[0])}</b>
+    ${AS_STATS.map(([n, u], s) => `<${pick ? `button data-act="asPick" data-id="${s}"` : 'div'} class="ast ${hi === s ? 'hi' : ''}"><span>${n}</span><b>${fmtStat(c[2 + s])} <small>${u}</small></b></${pick ? 'button' : 'div'}>`).join('')}</div>`;
+}
+function viewAnimal(g){
+  const mine = isMyTurn(g), hand = asHand(g, S.me), out = g.out || [], L = g.last;
+  const counts = `<div class="qkey">${g.players.map(p => `${pDot(p)} ${esc(P(p).name)} <b>${out.includes(p) ? '☠️' : (g.counts?.[p] || 0) + '🃏'}</b>`).join(' &nbsp; ')}${g.pot?.length ? ` &nbsp; 🫙 ${g.pot.length} in the middle` : ''}</div>`;
+  const last = L ? `<div class="card" style="padding:10px"><b>Round ${L.round}: ${esc(P(L.by).name)} picked ${AS_STATS[L.stat][0]}</b>
+    <div class="alast">${Object.entries(L.cards).map(([p, ci]) => `<div class="${L.win === p ? 'win' : ''}">${AS_CARDS[ci][1]} <b>${esc(P(p).name)}</b><span>${esc(AS_CARDS[ci][0])}: ${fmtStat(AS_CARDS[ci][2 + L.stat])} ${AS_STATS[L.stat][1]}</span></div>`).join('')}</div>
+    <div class="small">${L.win ? `🏆 ${esc(P(L.win).name)} won the cards!` : '🤝 A tie! The cards go in the middle for the next winner'}</div></div>` : '';
+  return `${turnBar(g, ` · round ${(g.round || 0) + 1} of ${AS_ROUNDS}`)}${counts}${last}
+    ${out.includes(S.me) ? '<p class="muted">☠️ You\'re out of cards. Watch the others battle it out!</p>' : hand.length ? `<p class="small muted" style="margin:6px 0 4px;text-align:center">${mine ? 'Your top card. Tap the stat you think will win!' : 'Your top card'}</p>${animalCard(hand[0], { pick: mine && g.status === 'playing' })}` : ''}
+    ${gameLog(g)}
+    <details class="glog"><summary>How to play</summary><ul><li>Everyone gets a pile of animal cards. You only see your top card.</li><li>When it's your go, pick the stat you think beats everyone else's top card. Highest number wins all the cards.</li><li>If it's a tie, the cards go in the middle and the next winner takes them too.</li><li>Run out of cards and you're out. After ${AS_ROUNDS} rounds, whoever has the most cards wins.</li></ul></details>`;
+}
+
 /* ================= shared bits ================= */
 function inviteView(g){
   if (g.status === 'declined') return `<div class="gover" style="background:var(--soft);color:inherit">🙅 Not enough people wanted to play this time.</div>`;
@@ -3612,6 +3783,7 @@ function nudgeBar(g){
 }
 function gameOverBanner(g){
   const w = g.winners || [];
+  if (!w.length) return `<div class="gover">🤝 It's a draw!</div>`;
   return `<div class="gover">🏆 ${w.length > 1 ? `It's a draw between ${w.map(p => esc(P(p).name)).join(' & ')}!` : `${esc(P(w[0]).name)} wins!`}</div>`;
 }
 function gameLog(g){
@@ -3639,15 +3811,15 @@ function viewGames(){
     return `<div class="ghead"><button class="gback" data-act="gameBack" aria-label="Back">‹</button><div style="flex:1;min-width:0"><b style="font-size:18px">${T.icon} ${T.name}</b><span class="muted small" style="display:block">${g.players.map(p => esc(P(p).name)).join(', ')}</span></div>
       ${canSetJobs() || g.by === S.me ? `<button class="gback" data-act="gameMenu" data-id="${g.id}" aria-label="Game options">⋯</button>` : ''}</div>
       ${nudgeBar(g)}
-      ${g.status === 'invite' || g.status === 'declined' ? inviteView(g) : g.type === 'scrabble' ? viewScrabble(g) : g.type === 'dogs' ? viewDogs(g) : viewBattleships(g)}`;
+      ${g.status === 'invite' || g.status === 'declined' ? inviteView(g) : ({ scrabble: viewScrabble, dogs: viewDogs, c4: viewC4, ttt: viewTTT, draughts: viewDraughts, boxes: viewBoxes, animal: viewAnimal }[g.type] || viewBattleships)(g)}`;
   }
   setTimeout(syncResults, 0);
   const list = myGames(), others = gamesAll().filter(g => !g.players.includes(S.me) && g.status !== 'done');
   const card = g => { const T = GAME_TYPES[g.type], mine = isMyTurn(g) || (g.status === 'setup' && !(g.ready || {})[S.me]) || (g.status === 'invite' && !g.accepted?.[S.me]);
     const st = g.status === 'invite' ? (g.accepted?.[S.me] ? 'Waiting for others' : '📨 Invited!') : g.status === 'declined' ? 'Called off' : g.status === 'done' ? `🏆 ${(g.winners || []).map(p => esc(P(p).name)).join(' & ')} won` : g.status === 'setup' ? (mine ? 'Place your fleet!' : 'Placing fleets…') : mine ? 'Your go!' : `${esc(P(curPid(g)).name)}'s go`;
-    return `<button class="card gcard" data-act="openGame" data-id="${g.id}"><span class="gic">${T.icon}</span><span style="flex:1;min-width:0"><b>${T.name}</b><span class="small muted" style="display:block">${g.players.map(p => esc(P(p).name)).join(' · ')}${g.type === 'scrabble' ? ' · ' + g.players.map(p => g.scores?.[p] || 0).join('–') : g.type === 'dogs' && g.pl ? ' · 🏅 ' + g.players.map(p => g.pl[p]?.scored?.length || 0).join('–') : ''}</span></span><span class="pill ${mine && g.status !== 'done' ? 'go' : ''}">${st}</span></button>`; };
+    return `<button class="card gcard" data-act="openGame" data-id="${g.id}"><span class="gic">${T.icon}</span><span style="flex:1;min-width:0"><b>${T.name}</b><span class="small muted" style="display:block">${g.players.map(p => esc(P(p).name)).join(' · ')}${g.type === 'scrabble' ? ' · ' + g.players.map(p => g.scores?.[p] || 0).join('–') : g.type === 'dogs' && g.pl ? ' · 🏅 ' + g.players.map(p => g.pl[p]?.scored?.length || 0).join('–') : g.type === 'boxes' && g.scores ? ' · ' + g.players.map(p => g.scores[p] || 0).join('–') : g.type === 'animal' && g.counts ? ' · ' + g.players.map(p => g.counts[p] || 0).join('–') + ' cards' : ''}</span></span><span class="pill ${mine && g.status !== 'done' ? 'go' : ''}">${st}</span></button>`; };
   const live = list.filter(g => g.status !== 'done' && g.status !== 'declined'), done = list.filter(g => g.status === 'done').slice(0, 6);
-  return `<div class="gbtns" style="margin:4px 0 12px"><button class="btn primary" data-act="newGame" data-id="scrabble">🔤 New Scrabble</button><button class="btn primary" data-act="newGame" data-id="battleships">🚢 New Battleships</button><button class="btn primary" data-act="newGame" data-id="dogs">🐶 New Doggy Dice</button></div>
+  return `<details class="gnewd" ${myGames().some(g => g.status !== 'done' && g.status !== 'declined') ? '' : 'open'}><summary>➕ Start a new game</summary><div class="gnew">${Object.entries(GAME_TYPES).map(([k, T]) => `<button class="btn" data-act="newGame" data-id="${k}"><span>${T.icon}</span>${T.name}<small>${T.max === 2 ? '2 players' : `${T.min}–${T.max} players`}</small></button>`).join('')}</div></details>
     ${live.length ? live.map(card).join('') : '<p class="muted">No games on the go. Start one above!</p>'}
     ${others.length ? `<h3 class="sub">Other family games</h3>${others.map(card).join('')}` : ''}
     ${done.length ? `<h3 class="sub">Finished</h3>${done.map(card).join('')}` : ''}
@@ -3662,9 +3834,9 @@ async function syncResults(){
     const have = new Set((S.data.gameresults || []).map(r => r.id));
     for (const g of (S.data.games || []).filter(g => g.status === 'done' && !have.has(g.id))) {
       const r = { type: g.type, players: g.players, winners: g.winners || [], endedAt: g.endedAt || g.updatedAt || Date.now() };
-      if (g.type === 'scrabble') { r.scores = g.scores; if (g.best) r.best = g.best; }
+      if (g.type === 'scrabble' || g.type === 'boxes') { r.scores = g.scores; if (g.best) r.best = g.best; }
       else if (g.type === 'dogs') r.dogs = Object.fromEntries(g.players.map(p => [p, g.pl?.[p]?.scored?.length || 0]));
-      else { const hits = {}; for (const t of Object.values(g.shots || {})) for (const x of Object.values(t)) if (x.h) hits[x.by] = (hits[x.by] || 0) + 1; r.hits = hits; }
+      else if (g.type === 'battleships') { const hits = {}; for (const t of Object.values(g.shots || {})) for (const x of Object.values(t)) if (x.h) hits[x.by] = (hits[x.by] || 0) + 1; r.hits = hits; }
       await S.store.put('gameresults', g.id, r);
     }
   } catch {} finally { resultsSyncing = false; }
@@ -3673,7 +3845,7 @@ function recordsView(){
   const R = (S.data.gameresults || []).slice().sort((a, b) => b.endedAt - a.endedAt);
   if (!R.length) return '';
   const row = (type, p) => { const mine = R.filter(r => r.type === type && r.players.includes(p)); return { played: mine.length, won: mine.filter(r => r.winners.includes(p)).length,
-    best: type === 'scrabble' ? Math.max(0, ...mine.map(r => r.scores?.[p] || 0)) : type === 'dogs' ? mine.reduce((a, r) => a + (r.dogs?.[p] || 0), 0) : mine.reduce((a, r) => a + (r.hits?.[p] || 0), 0) }; };
+    best: type === 'scrabble' ? Math.max(0, ...mine.map(r => r.scores?.[p] || 0)) : type === 'dogs' ? mine.reduce((a, r) => a + (r.dogs?.[p] || 0), 0) : type === 'boxes' ? Math.max(0, ...mine.map(r => r.scores?.[p] || 0)) : type !== 'battleships' ? mine.filter(r => r.winners.length !== 1).length : mine.reduce((a, r) => a + (r.hits?.[p] || 0), 0) }; };
   const table = (type, label, third) => {
     const rows = PEOPLE.map(x => ({ p: x.id, ...row(type, x.id) })).filter(x => x.played).sort((a, b) => b.won - a.won || b.best - a.best);
     if (!rows.length) return '';
@@ -3684,11 +3856,20 @@ function recordsView(){
   let top = null, move = null;
   for (const r of sc) { for (const p of r.players) if (!top || (r.scores?.[p] || 0) > top.pts) top = { p, pts: r.scores?.[p] || 0, at: r.endedAt };
     if (r.best && (!move || r.best.pts > move.pts)) move = { ...r.best, at: r.endedAt }; }
-  const hist = R.slice(0, 8).map(r => `<li>${GAME_TYPES[r.type].icon} ${niceDate(ymd(new Date(r.endedAt)))}: <b>${r.winners.map(p => esc(P(p).name)).join(' & ') || 'nobody'}</b> won${r.type === 'scrabble' ? ` (${r.players.map(p => `${esc(P(p).name)} ${r.scores?.[p] ?? 0}`).join(', ')})` : ` against ${r.players.filter(p => !r.winners.includes(p)).map(p => esc(P(p).name)).join(', ')}`}</li>`).join('');
+  const hist = R.slice(0, 8).map(r => `<li>${GAME_TYPES[r.type].icon} ${niceDate(ymd(new Date(r.endedAt)))}: ${r.winners.length !== 1 ? `🤝 <b>draw</b> between ${r.players.map(p => esc(P(p).name)).join(' & ')}` : `<b>${esc(P(r.winners[0]).name)}</b> won`}${r.winners.length !== 1 ? '' : r.type === 'scrabble' ? ` (${r.players.map(p => `${esc(P(p).name)} ${r.scores?.[p] ?? 0}`).join(', ')})` : ` against ${r.players.filter(p => !r.winners.includes(p)).map(p => esc(P(p).name)).join(', ')}`}</li>`).join('');
   return `<h3 class="sub">🏆 Family records</h3>
-    ${table('scrabble', '🔤 Scrabble', 'Best score')}${table('battleships', '🚢 Battleships', 'Hits')}${table('dogs', '🐶 Doggy Dice', 'Dogs shown')}
+    ${table('scrabble', '🔤 Scrabble', 'Best score')}${table('battleships', '🚢 Battleships', 'Hits')}${table('dogs', '🐶 Doggy Dice', 'Dogs shown')}${table('c4', '🔴 Connect 4', 'Draws')}${table('ttt', '❌ Noughts & Crosses', 'Draws')}${table('draughts', '⚫ Draughts', 'Draws')}${table('boxes', '📦 Boxes', 'Best score')}${table('animal', '🦁 Animal Stats', 'Draws')}
     ${top || move ? `<div class="card" style="padding:10px 12px;margin:0 0 10px">${top ? `<div>⭐ Highest Scrabble score: <b>${top.pts}</b> by ${esc(P(top.p).name)}</div>` : ''}${move ? `<div>💥 Best single go: <b>${move.words.map(esc).join(', ')}</b> for ${move.pts} by ${esc(P(move.pid).name)}</div>` : ''}</div>` : ''}
     <details class="glog"><summary>Past games (${R.length})</summary><ul>${hist}</ul></details>`;
+}
+async function createGame(type, players){
+  const T = GAME_TYPES[type];
+    const id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await S.store.put('games', id, { type, players, by: S.me, status: 'invite', accepted: { [S.me]: true }, declined: [], createdAt: Date.now(), updatedAt: Date.now(), turn: 0, turnKey: 0, turnOpened: null, log: [] });
+    closeSheet();
+    for (const p of players) gamePush(p, `${T.icon} ${P(S.me).name} has invited you to ${T.name}!`, 'Tap to join or say no thanks', id);
+    toast('🎮 Invites sent! It starts when everyone says yes');
+    GAME_ACT.openGame(id);
 }
 const gameWaiting = () => myGames().filter(g => isMyTurn(g) || (g.status === 'setup' && !(g.ready || {})[S.me]) || (g.status === 'invite' && !g.accepted?.[S.me]));
 async function startInvited(g, players){
@@ -3696,7 +3877,13 @@ async function startInvited(g, players){
   if (players.length < T.min) return;
   players = shuffleArr([...players]);
   const patch = { players, status: g.type === 'battleships' ? 'setup' : 'playing', turn: 0, turnKey: 0, turnOpened: null, updatedAt: Date.now() };
-  if (g.type === 'scrabble') Object.assign(patch, newScrabble(g.id, players)); else if (g.type === 'dogs') Object.assign(patch, newDogs(players)); else Object.assign(patch, { fleets: {}, ready: {}, shots: {}, out: [] });
+  if (g.type === 'scrabble') Object.assign(patch, newScrabble(g.id, players)); else if (g.type === 'dogs') Object.assign(patch, newDogs(players));
+  else if (g.type === 'c4') Object.assign(patch, { board: '.'.repeat(C4W * C4H), win: [] });
+  else if (g.type === 'ttt') Object.assign(patch, { board: '.........', win: [] });
+  else if (g.type === 'draughts') Object.assign(patch, { board: drInit(), chain: null, quiet: 0 });
+  else if (g.type === 'boxes') Object.assign(patch, { lines: '.'.repeat(BX_LINES), boxes: '.'.repeat(BX * BX), scores: Object.fromEntries(players.map(p => [p, 0])) });
+  else if (g.type === 'animal') Object.assign(patch, newAnimal(g.id, players));
+  else Object.assign(patch, { fleets: {}, ready: {}, shots: {}, out: [] });
   await S.store.update('games', g.id, patch);
   for (const p of players) gamePush(p, `${T.icon} ${T.name} is starting!`, g.type !== 'battleships' ? (p === players[0] ? "You're first. Your go!" : `${P(players[0]).name} goes first`) : 'Place your fleet', g.id);
 }
@@ -3744,7 +3931,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v10.6</p>`);
+    <p class="muted small">Doughty HQ v10.7</p>`);
 }
 
 function sheetChangePin(){
@@ -3829,20 +4016,15 @@ const GAME_ACT = {
   gameBack(){ S.gameId = null; clearInterval(gameTick); render(); },
   newGame(type){
     const T = GAME_TYPES[type];
-    openSheet(`${T.icon} New ${T.name}`, `<p class="muted small" style="margin-top:0">Who's playing? (${T.min} to ${T.max} players, you're in already)</p>
+    openSheet(`${T.icon} New ${T.name}`, `<p class="muted small" style="margin-top:0">${T.max === 2 ? 'Who are you playing against?' : `Who's playing? (${T.min} to ${T.max} players, you're in already)`}</p>
       <div class="chips">${PEOPLE.map(p => `<button type="button" class="chip person ${p.id === S.me ? 'on' : ''}" ${p.id === S.me ? '' : 'data-act="chip"'} data-id="${p.id}"><span style="color:${P(p.id).color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}</div>
       <div class="sheet-acts" style="margin-top:12px"><button class="btn primary" data-act="newGameGo" data-id="${type}">Start game</button></div>`);
   },
   newGameGo: guard(async type => {
     const T = GAME_TYPES[type], players = [S.me, ...pickedPeople(sheetRoot()).filter(p => p !== S.me)];
     if (players.length < T.min) { toast(`Pick at least ${T.min - 1} other player`); return; }
-    if (players.length > T.max) { toast(`That's too many, ${T.max} players max`); return; }
-    const id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    await S.store.put('games', id, { type, players, by: S.me, status: 'invite', accepted: { [S.me]: true }, declined: [], createdAt: Date.now(), updatedAt: Date.now(), turn: 0, turnKey: 0, turnOpened: null, log: [] });
-    closeSheet();
-    for (const p of players) gamePush(p, `${T.icon} ${P(S.me).name} has invited you to ${T.name}!`, 'Tap to join or say no thanks', id);
-    toast('🎮 Invites sent! It starts when everyone says yes');
-    GAME_ACT.openGame(id);
+    if (players.length > T.max) { toast(T.max === 2 ? 'Just pick one person for this game' : `That's too many, ${T.max} players max`); return; }
+    await createGame(type, players);
   }),
   gameNudge(v){
     const [id, p] = v.split('|'), g = (S.data.games || []).find(x => x.id === id); if (!g) return;
@@ -3865,6 +4047,7 @@ const GAME_ACT = {
     const who = curPid(g), patch = { log: [...(g.log || []), { pid: who, text: `had their go skipped by ${P(S.me).name}`, at: Date.now() }].slice(-40), updatedAt: Date.now(), ...nextTurnPatch(g) };
     if (g.type === 'scrabble') patch.passes = (g.passes || 0) + 1;
     if (g.type === 'dogs') patch.cur = null;
+    if (g.type === 'draughts') patch.chain = null;
     await S.store.update('games', id, patch); closeSheet(); gamePush(curPid({ ...g, ...patch }), `🎮 Your go in ${GAME_TYPES[g.type].name}`, '', id);
   }),
   gameDelete: guard(async id => { if (!await ask('Delete this game for everyone?')) return; await S.store.remove('games', id); closeSheet(); S.gameId = null; render(); }),
@@ -3988,6 +4171,76 @@ const GAME_ACT = {
     if (patch.status === 'done') g.players.forEach(p => gamePush(p, '🏆 Battleships is over!', `${P(alive[0]).name} won`, g.id));
     else gamePush(curPid({ ...g, ...patch }), '🚢 Your go in Battleships!', '', g.id);
   }),
+
+  /* quick games */
+  gameRematch: guard(async id => {
+    const g = (S.data.games || []).find(x => x.id === id); if (!g) return;
+    await createGame(g.type, [S.me, ...g.players.filter(p => p !== S.me)]);
+  }),
+  c4Drop: guard(async col => {
+    const g = myGame(); if (!g || !isMyTurn(g)) return;
+    col = +col; const b = [...g.board]; let r = C4H - 1; while (r >= 0 && b[r * C4W + col] !== '.') r--;
+    if (r < 0) { toast('That column is full'); return; }
+    const i = r * C4W + col, me = String(g.players.indexOf(S.me)); b[i] = me;
+    const win = lineWin((rr, cc) => b[rr * C4W + cc] === '.' ? null : b[rr * C4W + cc], C4W, C4H, 4);
+    const patch = { board: b.join(''), lastMove: i, win: win || [] };
+    await qMove(g, patch, `dropped in column ${col + 1}${win ? ' and got four in a row! 🎉' : ''}`, win ? { winners: [S.me] } : !b.includes('.') ? { winners: [] } : {});
+  }),
+  tttGo: guard(async i => {
+    const g = myGame(); if (!g || !isMyTurn(g)) return;
+    i = +i; const b = [...g.board]; if (b[i] !== '.') return; b[i] = String(g.players.indexOf(S.me));
+    const win = lineWin((r, c) => b[r * 3 + c] === '.' ? null : b[r * 3 + c], 3, 3, 3);
+    await qMove(g, { board: b.join(''), win: win || [] }, win ? 'got three in a row! 🎉' : 'had their go', win ? { winners: [S.me] } : !b.includes('.') ? { winners: [] } : {});
+  }),
+  bxGo: guard(async i => {
+    const g = myGame(); if (!g || !isMyTurn(g)) return;
+    i = +i; const L = [...g.lines], B = [...g.boxes]; if (L[i] !== '.') return;
+    const me = String(g.players.indexOf(S.me)); L[i] = me;
+    let got = 0;
+    for (let r = 0; r < BX; r++) for (let c = 0; c < BX; c++) if (B[r * BX + c] === '.' && bxEdges(r, c).includes(i) && bxEdges(r, c).every(e => L[e] !== '.')) { B[r * BX + c] = me; got++; }
+    const scores = Object.fromEntries(g.players.map((p, k) => [p, B.filter(x => x === String(k)).length]));
+    const patch = { lines: L.join(''), boxes: B.join(''), scores, lastMove: i };
+    if (!B.includes('.')) { const top = Math.max(...Object.values(scores)); return qMove(g, patch, `finished the last box`, { winners: g.players.filter(p => scores[p] === top) }); }
+    if (got) toast(`📦 You got ${got > 1 ? 'two boxes' : 'a box'}! Go again`);
+    await qMove(g, patch, got ? `got ${got > 1 ? 'two boxes' : 'a box'} 📦` : 'drew a line', got ? { again: true } : {});
+  }),
+  drPick(i){ const g = myGame(); if (!g || g.chain != null) return; G.drSel = G.drSel === +i ? null : +i; render(); },
+  drTo: guard(async i => {
+    const g = myGame(); if (!g || !isMyTurn(g)) return;
+    const side = drSide(g), from = g.chain ?? G.drSel, m = drMoves(g.board, side, g.chain ?? null).find(x => x.from === from && x.to === +i); if (!m) return;
+    const b = [...g.board]; b[m.to] = b[m.from]; b[m.from] = '.'; if (m.cap !== undefined) b[m.cap] = '.';
+    const r = m.to >> 3, crowned = b[m.to] === side && ((side === 'a' && r === 0) || (side === 'b' && r === 7));
+    if (crowned) b[m.to] = side.toUpperCase();
+    G.drSel = null;
+    const board = b.join(''), opp = side === 'a' ? 'b' : 'a', quiet = m.cap !== undefined ? 0 : (g.quiet || 0) + 1;
+    const patch = { board, quiet, lastMove: [m.from, m.to] };
+    if (m.cap !== undefined && !crowned && drMoves(board, side, m.to).length) { toast('⚡ You can jump again!'); return qMove(g, { ...patch, chain: m.to }, 'took a piece and keeps jumping ⚡', { again: true }); }
+    patch.chain = null;
+    const txt = `${m.cap !== undefined ? 'took a piece' : 'moved'}${crowned ? ' and got a king 👑' : ''}`;
+    if (!board.toLowerCase().includes(opp) || !drMoves(board, opp).length) return qMove(g, patch, txt + ' and won! 🎉', { winners: [S.me] });
+    if (quiet >= 80) return qMove(g, patch, txt + '. No pieces taken for 40 goes each, so it\'s a draw', { winners: [] });
+    await qMove(g, patch, txt);
+  }),
+  asPick: guard(async s => {
+    const g = myGame(); if (!g || !isMyTurn(g)) return;
+    s = +s; const alive = g.players.filter(p => !(g.out || []).includes(p) && asHand(g, p).length);
+    const hands = Object.fromEntries(g.players.map(p => [p, asHand(g, p)])), cards = {};
+    for (const p of alive) cards[p] = hands[p].shift();
+    const top = Math.max(...alive.map(p => AS_CARDS[cards[p]][2 + s])), best = alive.filter(p => AS_CARDS[cards[p]][2 + s] === top);
+    let pot = [...(g.pot || [])], win = null;
+    if (best.length === 1) { win = best[0]; hands[win].push(...alive.map(p => cards[p]), ...pot); pot = []; }
+    else pot.push(...alive.map(p => cards[p]));
+    const out = g.players.filter(p => !hands[p].length), still = g.players.filter(p => hands[p].length), round = (g.round || 0) + 1;
+    const patch = { hands: Object.fromEntries(g.players.map(p => [p, gEnc(JSON.stringify(hands[p]), g.id + p)])), counts: Object.fromEntries(g.players.map(p => [p, hands[p].length])),
+      pot, out, round, last: { by: S.me, stat: s, cards, win, round } };
+    const txt = `picked ${AS_STATS[s][0]}: ${win ? `${P(win).name} won with the ${AS_CARDS[cards[win]][0]}` : "it's a tie!"}`;
+    toast(win === S.me ? '🏆 You won the cards!' : win ? `${P(win).name} won that one` : '🤝 A tie!');
+    if (still.length <= 1) return qMove(g, patch, txt, { winners: still });
+    if (round >= AS_ROUNDS) { const most = Math.max(...still.map(p => hands[p].length)); return qMove(g, patch, txt, { winners: still.filter(p => hands[p].length === most) }); }
+    const next = win || (still.includes(S.me) ? S.me : still[0]);
+    await qMove(g, patch, txt, { turn: g.players.indexOf(next) });
+  }),
+
   /* doggy dice */
   ddTrick: guard(async t => {
     const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g) || g.cur || (g.asleep || []).includes(t)) return;
@@ -4105,7 +4358,7 @@ const ACT = {
   fab(){
     if (S.tab === 'calendar') return sheetEvent();
     if (S.tab === 'school' || (S.tab === 'lists' && S.listTab === 'school')) return sheetHomework();
-    if (S.tab === 'games') return GAME_ACT.newGame('scrabble');
+    if (S.tab === 'games') { S.gameId = null; render(); const d = $('.gnewd'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth' }); } return; }
     if (S.tab === 'board') return sheetNotice();
     if (S.tab === 'lists') {
       if (S.listTab === 'requests') return canSetJobs() ? sheetRequest() : toast('Only Mum and Dad can set jobs');
