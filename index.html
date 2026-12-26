@@ -180,6 +180,45 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .msg.sel .bubble{outline:2px solid var(--accent)}
 @keyframes msgflash{0%,60%{background:rgba(255,200,0,.35)}100%{background:transparent}}
 .msg.flash{animation:msgflash 1.6s ease;border-radius:14px}
+/* games */
+.ghead{display:flex;align-items:center;gap:10px;margin:2px 0 6px}
+.gback{width:40px;height:40px;border-radius:50%;border:0;background:var(--line);font-size:22px;color:inherit;flex:none}
+.gcard{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin:0 0 8px;padding:12px;font:inherit;color:inherit}
+.gcard .gic{font-size:26px}
+.gcard .pill{font-size:12px;padding:3px 10px;border-radius:12px;background:var(--line);white-space:nowrap}
+.gcard .pill.go{background:#2e7d32;color:#fff;font-weight:700}
+.gbtns{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.gbtns .btn{flex:1;min-width:0;padding-left:8px;padding-right:8px}
+.gscores{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.gp{display:flex;align-items:center;gap:5px;padding:3px 9px 3px 3px;border-radius:20px;background:var(--card);border:1px solid var(--line);font-size:13px}
+.gp.on{border-color:#2e7d32;box-shadow:0 0 0 1px #2e7d32}
+.gturn{font-size:13px;margin:4px 0 8px;color:var(--muted)}
+.gturn b{color:var(--ink)}
+.scboard{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:#b9ab8d;padding:2px;border-radius:6px;touch-action:manipulation}
+.sq{aspect-ratio:1;border:0;padding:0;background:#e8dfc8;font:700 7px/1 system-ui;color:#fff;display:grid;place-items:center;border-radius:1px;position:relative;min-width:0}
+.sq.TW{background:#c0392b}.sq.DW{background:#e8909a}.sq.TL{background:#2471a3}.sq.DL{background:#85c1e9}
+.sq.tile{background:#f5d48a;color:#3b2a10;font-size:13px;box-shadow:inset 0 -2px 0 #d9b15c}
+.sq.tile i{position:absolute;right:1px;bottom:0;font:600 6px/1 system-ui;font-style:normal}
+.sq.tile.new{background:#ffe9a6;outline:2px solid #2e7d32;z-index:1}
+.sq.tile.last{box-shadow:inset 0 -2px 0 #d9b15c,0 0 0 1.5px #e08a00}
+.rack{display:flex;gap:5px;justify-content:center;margin:10px 0 4px}
+.rt{width:42px;height:42px;border-radius:7px;border:0;background:#f5d48a;color:#3b2a10;font:800 20px/1 system-ui;position:relative;box-shadow:inset 0 -3px 0 #d9b15c}
+.rt i{position:absolute;right:3px;bottom:3px;font:700 9px/1 system-ui;font-style:normal}
+.rt.sel{transform:translateY(-6px);outline:3px solid #2e7d32}
+.rt.sw{outline:3px solid #b3261e;opacity:.7}
+.rt.gone{background:transparent;box-shadow:inset 0 0 0 2px var(--line)}
+.letters{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.letters .rt{width:100%}
+.gchk{font-size:13px;text-align:center;padding:6px;border-radius:8px;background:var(--soft);margin:6px 0}
+.gchk.bad{background:#fde7e5;color:#8a1c14}.gchk.ok{background:#e6f4e7;color:#1d5a22}
+.gover{font-size:18px;font-weight:800;text-align:center;padding:12px;border-radius:12px;background:#fff3c4;color:#5c4400;margin:8px 0}
+.glog{margin-top:12px;font-size:13px}.glog ul{margin:6px 0;padding-left:18px}.glog li{margin:4px 0}
+.glog .away{color:#b3261e;font-weight:700}
+.bsgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:#1d4e89;padding:3px;border-radius:8px;max-width:340px;margin:0 auto}
+.bsgrid.small{max-width:200px}
+.bc{aspect-ratio:1;border:0;border-radius:3px;background:#3c7dc4;color:#fff;font-size:15px;display:grid;place-items:center;padding:0;min-width:0}
+.bsgrid.small .bc{font-size:10px}
+.bc.ship{background:#8d99a6}.bc.miss{background:#2d6aad;color:#cfe3f7}.bc.hit{background:#e67e22}.bc.sunk{background:#922b21}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -483,7 +522,7 @@ const SHOP_CATS = [
 ];
 const guessCat = t => { const s = t.toLowerCase(); for (const c of SHOP_CATS) if (c[2] && c[2].test(s)) return c[0]; return 'other'; };
 const NOTICE_COLOURS = ['#fff3b0','#ffd6e0','#cfe8ff','#d4f5dd','#eadcff','#ffe1c2'];
-const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls','profiles','delreqs','presence','reminders','elfgame','config'];
+const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls','profiles','delreqs','presence','reminders','elfgame','config','games'];
 
 /* =====================================================================
    DATA LAYER — same API for Firebase (live) and localStorage (demo)
@@ -583,7 +622,7 @@ async function makeFirebaseStore(cfg){
    ===================================================================== */
 const S = {
   store: null, me: null,
-  tab: ls.get('dhq-tab', 'home'), listTab: ls.get('dhq-listtab', 'requests'), reqFilter: 'open',
+  tab: ls.get('dhq-tab', 'home') === 'school' ? 'lists' : ls.get('dhq-tab', 'home'), listTab: ls.get('dhq-listtab', 'requests'), reqFilter: 'open',
   calMonth: today().slice(0,7) + '-01', calDay: today(),
   chatId: null, ttPerson: SCHOOL_KIDS.includes(ls.get('dhq-ttperson')) ? ls.get('dhq-ttperson') : SCHOOL_KIDS[0], ttKey: null, photoMode: null, pendingTT: null, pendingCal: null,
   data: Object.fromEntries(COLS.map(c => [c, []])), loaded: {},
@@ -611,7 +650,7 @@ let rq = 0;
 function scheduleRender(){ if (rq) return; rq = requestAnimationFrame(() => { rq = 0; render(); }); }
 
 /* ---------- alerts for new things while the app is open in the background ---------- */
-const NOTIFY_KINDS = [['messages','💬 Chat messages'],['requests','🙋 Jobs asked of me'],['notices','📌 New notices'],['events','📅 New things in the calendar'],
+const NOTIFY_KINDS = [['messages','💬 Chat messages'],['games','🎮 Game turns'],['requests','🙋 Jobs asked of me'],['notices','📌 New notices'],['events','📅 New things in the calendar'],
   ['polls','🗳️ New family votes'],['delreqs','🗑️ Requests to delete things'],['comments','💬 Comments on jobs, chores & calendar'],['rsvp',"✅ Replies to things I've arranged"],['chorechk','🧹 Chores to check, and checked'],['reminders','⏰ Reminders, and who did them'],['pollresult','🏆 Vote results'],['pollother','✏️ New answers added to votes'],['elffound','🧝 When Jessica finds an elf'],['teascore','⭐ Marks for tea I cooked'],['meals',"🍽️ What's for tea"],['shifts','💼 Work hours added'],['homework',"📚 Jessica's homework"],['shopping','🛒 Things added to shopping']];
 const notifyPrefs = () => ({ elffound: true, pollother: true, pollresult: true, teascore: true, reminders: true, chorechk: true, rsvp: true, delreqs: true, comments: true, meals: true, messages: true, requests: true, notices: true, events: true, polls: true, shifts: true, homework: true, shopping: false, ...ls.get('dhq-notify-' + S.me, {}) });
 const shiftTxt = r => `${niceDate(r.date)}${r.off ? ' · day off' : ' · ' + time12(r.start) + (r.end ? '–' + time12(r.end) : '')}`;
@@ -695,6 +734,7 @@ function describe(col, r, viewer){
     if (col === 'shopping') return { title: `🛒 ${n(r.by)} added to shopping`, body: r.text, go: 'shopping|' };
     if (col === 'delreqs') return { title: `🗑️ ${n(r.by)} asks to delete ${COL_NAME[r.col] || 'something'}`, body: r.label || '', go: 'delreq|' + r.id };
     if (col === 'comments') return { title: `💬 ${n(r.by)} commented on "${String(r.on).slice(0, 40)}"`, body: r.text, go: r.go || r.where + '|' };
+    if (col === 'games') return { title: r.title, body: r.body || 'Doughty HQ games', go: r.go };
     if (col === 'elffound') return { title: `🧝 ${n(r.by)} found ${P(r.elf).name}!`, body: r.n >= 2 ? 'Both elves found today 🎉' : 'One still hiding…', go: 'home|' };
     if (col === 'pollother') return { title: `✏️ ${n(r.by)} added "${r.text}"`, body: `${r.question}: you can change your vote`, go: 'votes|' };
     if (col === 'pollresult') return r.draw ? { title: `🤝 Draw! "${r.question}"`, body: `${r.winners.join(' vs ')}: family meeting needed!`, go: 'votes|' } : { title: isYesNo(r) ? `🏆 The answer is ${r.winners[0]}!` : `🏆 Vote result: ${r.winners[0]} wins!`, body: r.question, go: 'votes|' };
@@ -715,6 +755,7 @@ function recipients(col, r){
   if (col === 'delreqs') return others.filter(id => JOB_SETTERS.includes(id));
   if (col === 'rsvp') return others.filter(id => id === r.owner);
   if (col === 'elffound') return others.filter(id => JOB_SETTERS.includes(id));
+  if (col === 'games') return others.filter(id => id === r.to);
   if (col === 'teascore') return others.filter(id => (r.cooks || []).includes(id));
   if (col === 'reminders') return others.filter(id => !r.who?.length || r.who.includes(id) || JOB_SETTERS.includes(id));
   if (col === 'chorechk') return r.kind2 === 'ask' ? others.filter(id => checkersFor(r.by).includes(id)) : others.filter(id => id === r.to);
@@ -885,6 +926,7 @@ function teaThumbs(ds, m){
 /* ---------- waiting for me ---------- */
 function waitingForMe(){
   const out = [], me = S.me, t = today();
+  for (const g of gameWaiting()) out.push({ icon: GAME_TYPES[g.type].icon, text: g.status === 'setup' ? `<b>Place your fleet</b> in Battleships` : `<b>Your go</b> in ${GAME_TYPES[g.type].name}`, sub: g.status === 'setup' ? '' : timeLeftTxt(g), go: 'game|' + g.id });
   for (const x of openPolls()) if (!(me in (x.votes || {}))) out.push({ icon: '🗳️', text: `You need to vote: <b>${esc(x.question)}</b>`, sub: `${esc(P(x.by).name)} asked · ${stamp(x.createdAt)}`, go: 'votes|' });
   for (const r of S.data.requests.filter(r => r.status !== 'done' && r.by !== me && (r.to === me || (r.to === 'anyone' && r.status === 'open') || r.claimedBy === me)))
     out.push({ icon: '🙋', text: r.to === me ? `${esc(P(r.by).name)} has given you a job: <b>${esc(r.text)}</b>` : r.claimedBy === me ? `Still to finish: <b>${esc(r.text)}</b>` : `Job for anyone: <b>${esc(r.text)}</b>`,
@@ -1005,9 +1047,10 @@ const ICONS = {
   board:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.5L18 8l-3.5 3 1 4.8L12 13.5 8.5 15.8l1-4.8L6 8l4.2-.5z"/><path d="M12 14v7"/></svg>',
   school:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/><path d="M22 9v6"/></svg>',
   lists:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></svg>',
+  games:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="15.5" cy="12" r=".8" fill="currentColor"/><circle cx="17.5" cy="14" r=".8" fill="currentColor"/></svg>',
   chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
 };
-const TABS = [['home','Home'],['calendar','Calendar'],['school','School'],['lists','Lists'],['board','Notices'],['chat','Chat']];
+const TABS = [['home','Home'],['calendar','Calendar'],['lists','Family'],['games','Games'],['board','Notices'],['chat','Chat']];
 
 function render(){
   if (!S.me) { $('#shell')?.remove(); renderLogin(); return; }
@@ -1031,8 +1074,9 @@ function render(){
   { const hb = $('header [data-act="settings"]'), h = av(S.me); if (hb && hb.innerHTML !== h) hb.innerHTML = h; }
   setBadge('lists', reqsForMe().length);
   setBadge('chat', unreadChat());
+  setBadge('games', gameWaiting().length);
   $('#composer').hidden = S.tab !== 'chat' || !S.chatId;
-  $('#fab').hidden = S.tab === 'chat' || (S.tab === 'lists' && S.listTab === 'requests' && !canSetJobs());
+  $('#fab').hidden = S.tab === 'chat' || S.tab === 'games' || (S.tab === 'lists' && S.listTab === 'requests' && !canSetJobs());
   try { updateSendAs(); placeElves(); } catch {}
   if (S.tab === 'chat') afterChat();
 }
@@ -1179,6 +1223,7 @@ function evRow(e, ds){
 const isShopTrip = e => /\b(shop|shops|shopping|food shop|tesco|aldi|lidl|asda|sainsbury'?s?|morrisons|co-?op|iceland|waitrose|m&s|marks|farm foods|b&m|costco|supermarket|groceries)\b/i.test(e.title || '');
 
 const VIEWS = {
+  games(){ return viewGames(); },
   school(){ return LISTS.school() + schoolExtras(); },
   home(){
     const t = today(), me = S.me, h = new Date().getHours();
@@ -1364,8 +1409,8 @@ const VIEWS = {
   },
 
   lists(){
-    const segs = [['requests','Jobs'],['shopping','Shopping'],['reminders','Reminders'],['work','Work'],['votes','Votes'],['chores','Chores'],['meals','Meals'],['cars','Cars'],['info','Info']];
-    return `<div class="seg scroll">${segs.map(([id,l]) => `<button class="${S.listTab === id ? 'on' : ''}" data-act="goList" data-id="${id}">${l}</button>`).join('')}</div>` + LISTS[S.listTab]();
+    const segs = [['school','School'],['requests','Jobs'],['shopping','Shopping'],['reminders','Reminders'],['work','Work'],['votes','Votes'],['chores','Chores'],['meals','Meals'],['cars','Cars'],['info','Info']];
+    return `<div class="seg scroll">${segs.map(([id,l]) => `<button class="${S.listTab === id ? 'on' : ''}" data-act="goList" data-id="${id}">${l}</button>`).join('')}</div>` + (S.listTab === 'school' ? VIEWS.school() : LISTS[S.listTab]());
   },
 
   chat(){
@@ -2349,7 +2394,7 @@ const elfHunter = () => SCHOOL_KIDS.includes(S.me);
 const ELF_SPOTS = [
   { tab: 'home', pos: 'left', hint: 'Home (side)' }, { tab: 'home', pos: 'bottom', hint: 'Home (bottom)' }, { tab: 'home', pos: 'fab', hint: 'Home, by the ＋' },
   { tab: 'calendar', pos: 'right', hint: 'Calendar (side)' }, { tab: 'calendar', pos: 'top', hint: 'Calendar (top)' },
-  { tab: 'school', pos: 'left', hint: 'School (side)' }, { tab: 'school', pos: 'bottom', hint: 'School (bottom)' },
+  { tab: 'lists', list: 'school', pos: 'left', hint: 'Family → School' }, { tab: 'games', pos: 'bottom', hint: 'Games (bottom)' },
   { tab: 'lists', list: 'shopping', pos: 'right', hint: 'Lists → Shopping' }, { tab: 'lists', list: 'meals', pos: 'left', hint: 'Lists → Meals' },
   { tab: 'lists', list: 'chores', pos: 'bottom', hint: 'Lists → Chores' }, { tab: 'lists', list: 'votes', pos: 'right', hint: 'Lists → Votes' },
   { tab: 'lists', list: 'reminders', pos: 'top', hint: 'Lists → Reminders' }, { tab: 'lists', list: 'work', pos: 'left', hint: 'Lists → Work' },
@@ -2636,6 +2681,265 @@ function flashMsg(id, scroll = true){
   el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
 }
 
+/* =====================================================================
+   GAMES: Family Scrabble and 4-player Battleships
+   ===================================================================== */
+const GAME_TYPES = { scrabble: { name: 'Family Scrabble', icon: '🔤', min: 2, max: 4 }, battleships: { name: 'Battleships', icon: '🚢', min: 2, max: 4 } };
+const TURN_MINS = 15;
+const gamesAll = () => (S.data.games || []).slice().sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+const myGames = () => gamesAll().filter(g => (g.players || []).includes(S.me));
+const curPid = g => g.players[g.turn % g.players.length];
+const isMyTurn = g => g.status === 'playing' && curPid(g) === S.me;
+// light scrambling so racks and fleets aren't readable at a glance in the database
+function gEnc(str, key){ let o = ''; for (let i = 0; i < str.length; i++) o += String.fromCharCode(str.charCodeAt(i) ^ ((key.charCodeAt(i % key.length) & 15) + 1)); return btoa(unescape(encodeURIComponent(o))); }
+function gDec(b64, key){ if (!b64) return ''; const s = decodeURIComponent(escape(atob(b64))); let o = ''; for (let i = 0; i < s.length; i++) o += String.fromCharCode(s.charCodeAt(i) ^ ((key.charCodeAt(i % key.length) & 15) + 1)); return o; }
+const shuffleArr = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fmtSecs = s => s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`;
+const gamePush = (to, title, body, gid) => to !== S.me && queuePush('games', { to, title, body, go: 'game|' + gid });
+
+/* ---- turn timer (starts the first time the player opens the game on their go) and the 👀 left-the-app flag ---- */
+const awayKey = g => `dhq-away-${g.id}-${g.turnKey || 0}`;
+function awayInfo(g){ return { n: 0, s: 0, ...(ls.get(awayKey(g)) || {}) }; }
+document.addEventListener('visibilitychange', () => {
+  const g = S.tab === 'games' && S.gameId && (S.data.games || []).find(x => x.id === S.gameId);
+  if (!g || !isMyTurn(g) || !g.turnOpened) return;
+  const a = awayInfo(g);
+  if (document.hidden) { a.since = Date.now(); }
+  else if (a.since) { const secs = Math.round((Date.now() - a.since) / 1000); delete a.since; if (secs >= 2) { a.n++; a.s += secs; toast('👀 Everyone will see you left the app during your go'); } }
+  ls.set(awayKey(g), a);
+});
+function awayForMove(g){ const a = awayInfo(g); if (a.since) { const secs = Math.round((Date.now() - a.since) / 1000); if (secs >= 2) { a.n++; a.s += secs; } } ls.set(awayKey(g), null); return a.n ? { n: a.n, s: a.s } : null; }
+const deadline = g => g.turnOpened ? g.turnOpened + TURN_MINS * 60e3 : null;
+function timeLeftTxt(g){ const d = deadline(g); if (!d) return `${TURN_MINS} min once they open it`; const ms = Math.max(0, d - Date.now()); return `${Math.floor(ms / 60e3)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')} left`; }
+async function startTurnClock(g){
+  if (!isMyTurn(g) || g.turnOpened) return;
+  try { await S.store.update('games', g.id, { turnOpened: Date.now() }); } catch {}
+}
+let gameTick = null;
+function runGameTick(){
+  clearInterval(gameTick);
+  gameTick = setInterval(() => {
+    const g = S.tab === 'games' && S.gameId && (S.data.games || []).find(x => x.id === S.gameId);
+    if (!g) { clearInterval(gameTick); return; }
+    const el = $('#gTimer'); if (el) el.textContent = timeLeftTxt(g);
+    if (g.status === 'playing' && deadline(g) && Date.now() > deadline(g)) timeoutTurn(g);
+  }, 1000);
+}
+let timingOut = false;
+async function timeoutTurn(g){
+  if (timingOut) return; timingOut = true;
+  try {
+    const fresh = await S.store.get('games', g.id);
+    if (!fresh || fresh.status !== 'playing' || fresh.turnKey !== g.turnKey || !deadline(fresh) || Date.now() < deadline(fresh)) return;
+    const who = curPid(fresh), log = [...(fresh.log || []), { pid: who, timeout: true, at: Date.now() }].slice(-40);
+    const patch = { log, updatedAt: Date.now(), ...nextTurnPatch(fresh) };
+    if (fresh.type === 'scrabble') { patch.passes = (fresh.passes || 0) + 1; if (patch.passes >= fresh.players.length * 2) Object.assign(patch, scrabbleEndPatch({ ...fresh, ...patch })); }
+    await S.store.update('games', g.id, patch);
+    if (who === S.me) { G.placed = []; toast(`⏰ Time's up! Your go was skipped`); }
+    if (patch.status !== 'done') gamePush(curPid({ ...fresh, ...patch }), `🎮 Your go in ${GAME_TYPES[fresh.type].name}`, `${P(who).name} ran out of time`, g.id);
+  } catch {} finally { timingOut = false; }
+}
+function nextTurnPatch(g){
+  let t = g.turn, guard = 0;
+  do { t++; guard++; } while (g.type === 'battleships' && (g.out || []).includes(g.players[t % g.players.length]) && guard < 10);
+  return { turn: t, turnOpened: null, turnKey: (g.turnKey || 0) + 1 };
+}
+
+/* ---- local state for the game screen ---- */
+const G = { placed: [], sel: null, swap: new Set(), rackOrder: null, bTarget: null, bShip: null, bVert: false };
+
+/* ================= SCRABBLE ================= */
+const SC_DIST = 'A9B2C2D4E12F2G3H2I9J1K1L4M2N6O8P2Q1R6S4T6U4V2W2X1Y2Z1?2';
+const SC_VAL = { A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10,'?':0 };
+const SC_PREM = (() => {
+  const m = {}, set = (t, list) => list.forEach(([r, c]) => { m[r + ',' + c] = t; });
+  set('TW', [[0,0],[0,7],[0,14],[7,0],[7,14],[14,0],[14,7],[14,14]]);
+  const dw = [[7,7]]; for (let i = 1; i <= 4; i++) dw.push([i,i],[i,14-i],[14-i,i],[14-i,14-i]); set('DW', dw);
+  set('TL', [[1,5],[1,9],[5,1],[5,5],[5,9],[5,13],[9,1],[9,5],[9,9],[9,13],[13,5],[13,9]]);
+  set('DL', [[0,3],[0,11],[2,6],[2,8],[3,0],[3,7],[3,14],[6,2],[6,6],[6,8],[6,12],[7,3],[7,11],[8,2],[8,6],[8,8],[8,12],[11,0],[11,7],[11,14],[12,6],[12,8],[14,3],[14,11]]);
+  return m;
+})();
+let DICT = null, dictLoading = null;
+function loadDict(){
+  if (DICT) return Promise.resolve(DICT);
+  return dictLoading ??= fetch('./words.txt').then(r => r.text()).then(t => (DICT = new Set(t.split('\n')))).catch(e => { dictLoading = null; throw e; });
+}
+function newScrabble(id, players){
+  const bag = []; for (const [, l, n] of SC_DIST.matchAll(/([A-Z?])(\d+)/g)) for (let i = 0; i < +n; i++) bag.push(l);
+  shuffleArr(bag); const racks = {};
+  for (const p of players) racks[p] = gEnc(bag.splice(0, 7).join(''), id + p);
+  return { bag: gEnc(bag.join(''), id), racks, board: {}, scores: Object.fromEntries(players.map(p => [p, 0])), passes: 0 };
+}
+const myRack = g => gDec(g.racks?.[S.me], g.id + S.me).split('').filter(Boolean);
+const bagOf = g => gDec(g.bag, g.id).split('').filter(Boolean);
+function rackView(g){
+  const r = myRack(g);
+  if (!G.rackOrder || G.rackOrder.length !== r.length || G.rackFor !== g.id + g.turnKey + r.join('')) { G.rackOrder = r.map((_, i) => i); G.rackFor = g.id + g.turnKey + r.join(''); }
+  return G.rackOrder.map(i => ({ i, l: r[i] }));
+}
+function scrabbleCheck(g){
+  const board = g.board || {}, pl = G.placed;
+  if (!pl.length) return { err: 'Put some tiles on the board first' };
+  const rows = new Set(pl.map(p => p.r)), cols = new Set(pl.map(p => p.c));
+  if (rows.size > 1 && cols.size > 1) return { err: 'Tiles must all be in one line, across or down' };
+  const all = { ...board }; for (const p of pl) all[p.r + ',' + p.c] = { l: p.l, blank: p.blank, nw: true };
+  const at = (r, c) => all[r + ',' + c];
+  let horiz = rows.size === 1 && (pl.length > 1 || at(pl[0].r, pl[0].c - 1) || at(pl[0].r, pl[0].c + 1));
+  if (pl.length === 1 && !horiz && !at(pl[0].r - 1, pl[0].c) && !at(pl[0].r + 1, pl[0].c)) horiz = true;
+  const line = horiz ? pl.map(p => p.c) : pl.map(p => p.r), fixed = horiz ? pl[0].r : pl[0].c;
+  for (let k = Math.min(...line); k <= Math.max(...line); k++) if (!(horiz ? at(fixed, k) : at(k, fixed))) return { err: 'There can\u2019t be gaps between your tiles' };
+  const empty = !Object.keys(board).length;
+  if (empty) { if (!pl.some(p => p.r === 7 && p.c === 7)) return { err: 'The first word has to go over the ★ in the middle' }; if (pl.length < 2) return { err: 'The first word needs at least 2 letters' }; }
+  else if (!pl.some(p => [[1,0],[-1,0],[0,1],[0,-1]].some(([dr, dc]) => board[(p.r + dr) + ',' + (p.c + dc)]))) return { err: 'Your word has to join on to tiles already on the board' };
+  const wordAt = (r, c, dr, dc) => {
+    while (at(r - dr, c - dc)) { r -= dr; c -= dc; }
+    const cells = []; while (at(r, c)) { cells.push({ r, c, ...at(r, c) }); r += dr; c += dc; }
+    return cells;
+  };
+  const words = [], seen = new Set();
+  const addWord = cells => {
+    if (cells.length < 2) return; const k = cells.map(x => x.r + ',' + x.c).join('|'); if (seen.has(k)) return; seen.add(k);
+    let sum = 0, mult = 1;
+    for (const x of cells) { const v = x.blank ? 0 : SC_VAL[x.l]; const pm = x.nw ? SC_PREM[x.r + ',' + x.c] : null;
+      sum += v * (pm === 'DL' ? 2 : pm === 'TL' ? 3 : 1); if (pm === 'DW') mult *= 2; if (pm === 'TW') mult *= 3; }
+    words.push({ w: cells.map(x => x.l).join(''), pts: sum * mult });
+  };
+  addWord(wordAt(pl[0].r, pl[0].c, horiz ? 0 : 1, horiz ? 1 : 0));
+  for (const p of pl) addWord(wordAt(p.r, p.c, horiz ? 1 : 0, horiz ? 0 : 1));
+  if (!words.length) return { err: 'That doesn\u2019t make a word' };
+  const bad = DICT ? words.filter(x => !DICT.has(x.w.toLowerCase())).map(x => x.w) : [];
+  if (bad.length) return { err: `${bad.join(', ')} ${bad.length > 1 ? 'aren\u2019t words' : 'isn\u2019t a word'} in the dictionary`, bad };
+  const bingo = pl.length === 7 ? 50 : 0;
+  return { words, bingo, total: words.reduce((a, x) => a + x.pts, 0) + bingo };
+}
+function scrabbleEndPatch(g){
+  const scores = { ...g.scores }; let bonus = 0, finisher = null;
+  for (const p of g.players) { const r = gDec(g.racks?.[p], g.id + p); const v = [...r].reduce((a, l) => a + (SC_VAL[l] || 0), 0); scores[p] -= v; bonus += v; if (!r.length) finisher = p; }
+  if (finisher) scores[finisher] += bonus;
+  const top = Math.max(...g.players.map(p => scores[p])), winners = g.players.filter(p => scores[p] === top);
+  return { scores, status: 'done', winners, endedAt: Date.now() };
+}
+function viewScrabble(g){
+  const board = g.board || {}, mine = isMyTurn(g), rack = rackView(g), placedAt = Object.fromEntries(G.placed.map(p => [p.r + ',' + p.c, p]));
+  const usedIdx = new Set(G.placed.map(p => p.i)), chk = mine && G.placed.length ? scrabbleCheck(g) : null;
+  let cells = '';
+  for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++) {
+    const k = r + ',' + c, t = board[k], p = placedAt[k], pm = SC_PREM[k];
+    const last = (g.lastCells || []).includes(k);
+    if (t || p) { const x = t || p; cells += `<button class="sq tile ${p ? 'new' : ''} ${last ? 'last' : ''}" ${p ? `data-act="gUnplace" data-id="${k}"` : ''}>${x.l}<i>${x.blank ? '' : SC_VAL[x.l]}</i></button>`; }
+    else cells += `<button class="sq ${pm || ''}" data-act="gCell" data-id="${k}">${k === '7,7' ? '★' : pm ? pm : ''}</button>`;
+  }
+  const sc = g.players.map(p => `<span class="gp ${curPid(g) === p && g.status === 'playing' ? 'on' : ''}">${av(p, 'sm')}<b>${esc(P(p).name)}</b> ${g.scores?.[p] || 0}</span>`).join('');
+  const left = bagOf(g).length;
+  return `<div class="gscores">${sc}</div>
+    ${g.status === 'done' ? gameOverBanner(g) : `<div class="gturn">${mine ? '<b>Your go!</b>' : `Waiting for <b>${esc(P(curPid(g)).name)}</b>`} · <span id="gTimer">${timeLeftTxt(g)}</span> · 🎒 ${left} left in the bag</div>`}
+    <div class="scboard">${cells}</div>
+    ${g.status === 'playing' ? `
+    <div class="rack">${rack.map(({ i, l }) => usedIdx.has(i) ? `<span class="rt gone"></span>` : `<button class="rt ${G.sel === i ? 'sel' : ''} ${G.swap.has(i) ? 'sw' : ''}" data-act="gRack" data-id="${i}">${l === '?' ? '' : l}<i>${SC_VAL[l] || ''}</i></button>`).join('')}</div>
+    ${mine ? `${chk ? `<div class="gchk ${chk.err ? 'bad' : 'ok'}">${chk.err ? esc(chk.err) : `${chk.words.map(w => `${w.w} ${w.pts}`).join(' + ')}${chk.bingo ? ' + 50 for using all 7!' : ''} = <b>${chk.total} points</b>`}</div>` : `<div class="gchk">Tap a letter, then tap a square. Tap a placed letter to take it back.</div>`}
+      <div class="gbtns">${G.swapMode ? `<button class="btn primary" data-act="gSwapGo">${G.swap.size ? `Swap ${G.swap.size} tile${G.swap.size > 1 ? 's' : ''}` : 'Pick tiles to swap'}</button><button class="btn" data-act="gSwapCancel">Cancel</button>` : `
+        <button class="btn primary" data-act="gPlay" ${chk && !chk.err ? '' : 'aria-disabled="true"'}>Play</button>
+        <button class="btn" data-act="gRecall">↩ Back</button><button class="btn" data-act="gShuffle">🔀</button>
+        <button class="btn" data-act="gSwapMode">Swap</button><button class="btn" data-act="gPass">Pass</button>`}</div>` : `<div class="gchk">These are your letters. You can plan your word while you wait 🤔</div>`}` : ''}
+    ${gameLog(g)}`;
+}
+
+/* ================= BATTLESHIPS ================= */
+const BS_N = 8, BS_FLEET = [['Battleship', 4], ['Cruiser', 3], ['Submarine', 3], ['Destroyer', 2]];
+function randomFleet(){
+  for (let tries = 0; tries < 500; tries++) {
+    const used = new Set(), ships = []; let ok = true;
+    for (const [n, len] of BS_FLEET) {
+      let placed = false;
+      for (let k = 0; k < 100 && !placed; k++) { const v = Math.random() < .5, r = Math.floor(Math.random() * (v ? BS_N - len + 1 : BS_N)), c = Math.floor(Math.random() * (v ? BS_N : BS_N - len + 1));
+        const cells = Array.from({ length: len }, (_, i) => (r + (v ? i : 0)) * BS_N + c + (v ? 0 : i));
+        if (cells.every(x => !used.has(x))) { cells.forEach(x => used.add(x)); ships.push({ n, cells }); placed = true; } }
+      if (!placed) { ok = false; break; }
+    }
+    if (ok) return ships;
+  }
+}
+const fleetOf = (g, p) => { try { return JSON.parse(gDec(g.fleets?.[p], g.id + p) || 'null'); } catch { return null; } };
+const shotsOn = (g, p) => g.shots?.[p] || {};
+function sunkShips(g, p){ const f = fleetOf(g, p) || [], s = shotsOn(g, p); return f.filter(sh => sh.cells.every(c => s[c])); }
+function bsGrid(g, p, opts){
+  const f = opts.fleet || fleetOf(g, p) || [], s = shotsOn(g, p), shipAt = {}, sunk = new Set();
+  f.forEach(sh => sh.cells.forEach(c => { shipAt[c] = sh.n; }));
+  if (!opts.fleet) sunkShips(g, p).forEach(sh => sh.cells.forEach(c => sunk.add(c)));
+  let h = '';
+  for (let c = 0; c < BS_N * BS_N; c++) {
+    const shot = s[c], show = opts.own && shipAt[c];
+    const cls = shot ? (shot.h ? (sunk.has(c) ? 'sunk' : 'hit') : 'miss') : show ? 'ship' : '';
+    h += `<button class="bc ${cls} ${opts.pick && G.bShip !== null && !shot ? '' : ''}" ${opts.act && !shot ? `data-act="${opts.act}" data-id="${c}"` : ''}>${shot ? (shot.h ? (sunk.has(c) ? '💥' : '🔥') : '•') : ''}</button>`;
+  }
+  return `<div class="bsgrid ${opts.small ? 'small' : ''}">${h}</div>`;
+}
+function viewBattleships(g){
+  if (g.status === 'setup') {
+    const ready = g.ready || {}, mineReady = ready[S.me];
+    G.draft ??= (fleetOf(g, S.me) || randomFleet());
+    return `<div class="gturn">${g.players.map(p => `${esc(P(p).name)} ${ready[p] ? '✅' : '⏳'}`).join(' · ')}</div>
+      ${mineReady ? `<p class="muted">Your fleet is ready! Waiting for everyone else to place theirs…</p>${bsGrid(g, S.me, { own: true, fleet: fleetOf(g, S.me) })}` : `
+      <p class="muted small">Place your fleet. Shuffle until you're happy, or pick a ship below and tap where it should start.</p>
+      ${bsGrid(g, S.me, { own: true, fleet: G.draft, act: 'bsPlace' })}
+      <div class="chips" style="margin:8px 0">${BS_FLEET.map(([n, len], i) => `<button class="chip ${G.bShip === i ? 'on' : ''}" data-act="bsShip" data-id="${i}">${n} (${len})</button>`).join('')}
+        <button class="chip" data-act="bsRotate">${G.bVert ? '↕ Down' : '↔ Across'}</button></div>
+      <div class="gbtns"><button class="btn" data-act="bsShuffle">🎲 Shuffle</button><button class="btn primary" data-act="bsReady">I'm ready!</button></div>`}`;
+  }
+  const out = g.out || [], foes = g.players.filter(p => p !== S.me && !out.includes(p)), mine = isMyTurn(g);
+  if (!G.bTarget || !foes.includes(G.bTarget)) G.bTarget = foes[0];
+  const tgt = G.bTarget;
+  return `${g.status === 'done' ? gameOverBanner(g) : `<div class="gturn">${mine ? '<b>Your go! Pick a fleet to fire at</b>' : `Waiting for <b>${esc(P(curPid(g)).name)}</b>`} · <span id="gTimer">${timeLeftTxt(g)}</span></div>`}
+    <div class="chips">${g.players.filter(p => p !== S.me).map(p => `<button class="chip ${p === tgt ? 'on' : ''}" ${out.includes(p) ? 'disabled' : `data-act="bsTarget" data-id="${p}"`}>${out.includes(p) ? '☠️' : '🎯'} ${esc(P(p).name)} <span class="muted">${sunkShips(g, p).length}/${BS_FLEET.length} sunk</span></button>`).join('')}</div>
+    ${tgt ? `<p class="small muted" style="margin:6px 0">${esc(P(tgt).name)}'s waters</p>${bsGrid(g, tgt, { act: mine && g.status === 'playing' ? 'bsFire' : null })}` : ''}
+    <p class="small muted" style="margin:10px 0 4px">Your fleet ${out.includes(S.me) ? '☠️ sunk' : ''}</p>${bsGrid(g, S.me, { own: true, small: true })}
+    ${gameLog(g)}`;
+}
+
+/* ================= shared bits ================= */
+function gameOverBanner(g){
+  const w = g.winners || [];
+  return `<div class="gover">🏆 ${w.length > 1 ? `It's a draw between ${w.map(p => esc(P(p).name)).join(' & ')}!` : `${esc(P(w[0]).name)} wins!`}</div>`;
+}
+function gameLog(g){
+  const rows = (g.log || []).slice(-12).reverse().map(x => {
+    const away = x.away ? ` <span class="away">👀 left the app ${x.away.n}× (${fmtSecs(x.away.s)})</span>` : '';
+    let t;
+    if (x.timeout) t = `⏰ ran out of time`;
+    else if (x.pass) t = 'passed';
+    else if (x.swap) t = `swapped ${x.swap} tile${x.swap > 1 ? 's' : ''}`;
+    else if (x.words) t = `played <b>${x.words.map(esc).join(', ')}</b> for ${x.pts}${x.bingo ? ' (used all 7! 🎉)' : ''}`;
+    else if (x.fire) t = `fired at ${esc(P(x.fire).name)}: ${x.h ? (x.sunk ? `💥 sunk the ${esc(x.sunk)}!` : '🔥 hit!') : 'missed'}${x.out ? ` ☠️ ${esc(P(x.fire).name)} is out!` : ''}`;
+    else t = esc(x.text || '');
+    return `<li><b>${esc(P(x.pid).name)}</b> ${t}${away} <span class="muted small">${clock(x.at)}</span></li>`;
+  }).join('');
+  return rows ? `<details class="glog" open><summary>What's happened</summary><ul>${rows}</ul></details>` : '';
+}
+function viewGames(){
+  if (S.gameId) {
+    const g = (S.data.games || []).find(x => x.id === S.gameId);
+    if (!g) { S.gameId = null; return viewGames(); }
+    if (isMyTurn(g) && !g.turnOpened) setTimeout(() => startTurnClock(g), 0);
+    setTimeout(runGameTick, 0);
+    const T = GAME_TYPES[g.type];
+    return `<div class="ghead"><button class="gback" data-act="gameBack" aria-label="Back">‹</button><div style="flex:1;min-width:0"><b style="font-size:18px">${T.icon} ${T.name}</b><span class="muted small" style="display:block">${g.players.map(p => esc(P(p).name)).join(', ')}</span></div>
+      ${canSetJobs() || g.by === S.me ? `<button class="gback" data-act="gameMenu" data-id="${g.id}" aria-label="Game options">⋯</button>` : ''}</div>
+      ${g.type === 'scrabble' ? viewScrabble(g) : viewBattleships(g)}`;
+  }
+  const list = myGames(), others = gamesAll().filter(g => !g.players.includes(S.me) && g.status !== 'done');
+  const card = g => { const T = GAME_TYPES[g.type], mine = isMyTurn(g) || (g.status === 'setup' && !(g.ready || {})[S.me]);
+    const st = g.status === 'done' ? `🏆 ${(g.winners || []).map(p => esc(P(p).name)).join(' & ')} won` : g.status === 'setup' ? (mine ? 'Place your fleet!' : 'Placing fleets…') : mine ? 'Your go!' : `${esc(P(curPid(g)).name)}'s go`;
+    return `<button class="card gcard" data-act="openGame" data-id="${g.id}"><span class="gic">${T.icon}</span><span style="flex:1;min-width:0"><b>${T.name}</b><span class="small muted" style="display:block">${g.players.map(p => esc(P(p).name)).join(' · ')}${g.type === 'scrabble' ? ' · ' + g.players.map(p => g.scores?.[p] || 0).join('–') : ''}</span></span><span class="pill ${mine && g.status !== 'done' ? 'go' : ''}">${st}</span></button>`; };
+  const live = list.filter(g => g.status !== 'done'), done = list.filter(g => g.status === 'done').slice(0, 6);
+  return `<div class="gbtns" style="margin:4px 0 12px"><button class="btn primary" data-act="newGame" data-id="scrabble">🔤 New Scrabble</button><button class="btn primary" data-act="newGame" data-id="battleships">🚢 New Battleships</button></div>
+    ${live.length ? live.map(card).join('') : '<p class="muted">No games on the go. Start one above!</p>'}
+    ${others.length ? `<h3 class="sub">Other family games</h3>${others.map(card).join('')}` : ''}
+    ${done.length ? `<h3 class="sub">Finished</h3>${done.map(card).join('')}` : ''}
+    <p class="small muted" style="margin-top:14px">⏱ You get ${TURN_MINS} minutes for your go, starting when you first open the game. 👀 If you leave the app during your go, everyone sees it next to your move!</p>`;
+}
+const gameWaiting = () => myGames().filter(g => isMyTurn(g) || (g.status === 'setup' && !(g.ready || {})[S.me]));
+
+
 function sheetSettings(){
   const perm = 'Notification' in window ? Notification.permission : 'unsupported';
   openSheet('Settings', `
@@ -2660,7 +2964,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v7.5</p>`);
+    <p class="muted small">Doughty HQ v8.0</p>`);
 }
 
 function sheetChangePin(){
@@ -2695,6 +2999,139 @@ function limitHit(){
 }
 const guard = fn => async (...a) => { const slow = setTimeout(() => toast('Still saving… check your internet'), 8000); try { await fn(...a); } catch (e) { console.error(e); if (e.code === 'resource-exhausted') { limitHit(); return; } toast(e.code === 'permission-denied' ? 'Not allowed (permission denied)' : 'Could not save (' + (e.code || e.message || 'error') + ')'); } finally { clearTimeout(slow); } };
 
+const GAME_ACT = {
+  openGame(id){ S.gameId = id; G.placed = []; G.sel = null; G.swap = new Set(); G.draft = null; G.bShip = null; S.tab = 'games'; ls.set('dhq-tab', 'games'); scrollTo(0, 0); render();
+    const g = (S.data.games || []).find(x => x.id === id); if (g?.type === 'scrabble') loadDict().then(() => render()).catch(() => toast("Couldn't load the dictionary, check your internet")); },
+  gameBack(){ S.gameId = null; clearInterval(gameTick); render(); },
+  newGame(type){
+    const T = GAME_TYPES[type];
+    openSheet(`${T.icon} New ${T.name}`, `<p class="muted small" style="margin-top:0">Who's playing? (${T.min} to ${T.max} players, you're in already)</p>
+      <div class="chips">${PEOPLE.map(p => `<button type="button" class="chip person ${p.id === S.me ? 'on' : ''}" ${p.id === S.me ? '' : 'data-act="chip"'} data-id="${p.id}"><span style="color:${P(p.id).color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}</div>
+      <div class="sheet-acts" style="margin-top:12px"><button class="btn primary" data-act="newGameGo" data-id="${type}">Start game</button></div>`);
+  },
+  newGameGo: guard(async type => {
+    const T = GAME_TYPES[type], players = [S.me, ...pickedPeople(sheetRoot()).filter(p => p !== S.me)];
+    if (players.length < T.min) { toast(`Pick at least ${T.min - 1} other player`); return; }
+    if (players.length > T.max) { toast(`That's too many, ${T.max} players max`); return; }
+    shuffleArr(players);
+    const id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const base = { type, players, by: S.me, createdAt: Date.now(), updatedAt: Date.now(), turn: 0, turnKey: 0, turnOpened: null, log: [] };
+    if (type === 'scrabble') Object.assign(base, { status: 'playing' }, newScrabble(id, players));
+    else Object.assign(base, { status: 'setup', fleets: {}, ready: {}, shots: {}, out: [] });
+    await S.store.put('games', id, base);
+    closeSheet();
+    for (const p of players) gamePush(p, `${T.icon} ${P(S.me).name} started ${T.name}!`, type === 'scrabble' ? (p === players[0] ? "You're first. Your go!" : `${P(players[0]).name} goes first`) : 'Place your fleet to start', id);
+    GAME_ACT.openGame(id);
+  }),
+  gameMenu(id){
+    const g = (S.data.games || []).find(x => x.id === id); if (!g) return;
+    openSheet('Game options', `${g.status === 'playing' && !isMyTurn(g) ? `<button class="btn" style="width:100%;margin:4px 0" data-act="gameSkip" data-id="${id}">⏭ Skip ${esc(P(curPid(g)).name)}'s go</button>` : ''}
+      ${canSetJobs() ? `<button class="btn" style="width:100%;margin:4px 0;color:#b3261e" data-act="gameDelete" data-id="${id}">🗑️ Delete this game</button>` : ''}`);
+  },
+  gameSkip: guard(async id => {
+    const g = (S.data.games || []).find(x => x.id === id); if (!g || !await ask(`Skip ${P(curPid(g)).name}'s go?`)) return;
+    const who = curPid(g), patch = { log: [...(g.log || []), { pid: who, text: `had their go skipped by ${P(S.me).name}`, at: Date.now() }].slice(-40), updatedAt: Date.now(), ...nextTurnPatch(g) };
+    if (g.type === 'scrabble') patch.passes = (g.passes || 0) + 1;
+    await S.store.update('games', id, patch); closeSheet(); gamePush(curPid({ ...g, ...patch }), `🎮 Your go in ${GAME_TYPES[g.type].name}`, '', id);
+  }),
+  gameDelete: guard(async id => { if (!await ask('Delete this game for everyone?')) return; await S.store.remove('games', id); closeSheet(); S.gameId = null; render(); }),
+
+  /* scrabble moves */
+  gRack(i){
+    i = +i; const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g) return;
+    if (G.swapMode) { G.swap.has(i) ? G.swap.delete(i) : G.swap.add(i); render(); return; }
+    G.sel = G.sel === i ? null : i; render();
+  },
+  gCell(k){
+    const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g)) return;
+    if (G.sel === null) { toast('Tap one of your letters first'); return; }
+    const [r, c] = k.split(',').map(Number), l = myRack(g)[G.sel];
+    if (l === '?') { G.pendingBlank = { r, c, i: G.sel };
+      openSheet('Blank tile: pick a letter', `<div class="letters">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(x => `<button class="rt" data-act="gBlank" data-id="${x}">${x}</button>`).join('')}</div>`); return; }
+    G.placed.push({ r, c, i: G.sel, l }); G.sel = null; render();
+  },
+  gBlank(x){ const b = G.pendingBlank; if (!b) return; G.placed.push({ ...b, l: x, blank: true }); G.pendingBlank = null; G.sel = null; closeSheet(); render(); },
+  gUnplace(k){ G.placed = G.placed.filter(p => p.r + ',' + p.c !== k); render(); },
+  gRecall(){ G.placed = []; G.sel = null; render(); },
+  gShuffle(){ shuffleArr(G.rackOrder); render(); },
+  gSwapMode(){ const g = (S.data.games || []).find(x => x.id === S.gameId); if (bagOf(g).length < 7) { toast('You can only swap when there are 7 or more tiles in the bag'); return; } G.placed = []; G.swapMode = true; G.swap = new Set(); toast('Tap the letters you want to swap'); render(); },
+  gSwapCancel(){ G.swapMode = false; G.swap = new Set(); render(); },
+  gSwapGo: guard(async () => {
+    if (!G.swap.size) { toast('Tap the letters you want to swap first'); return; }
+    const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g)) return;
+    const rack = myRack(g), out = [...G.swap].map(i => rack[i]), keep = rack.filter((_, i) => !G.swap.has(i)), bag = bagOf(g);
+    const drawn = bag.splice(0, out.length); bag.push(...out); shuffleArr(bag);
+    const patch = { racks: { ...g.racks, [S.me]: gEnc([...keep, ...drawn].join(''), g.id + S.me) }, bag: gEnc(bag.join(''), g.id), passes: (g.passes || 0) + 1,
+      log: [...(g.log || []), { pid: S.me, swap: out.length, at: Date.now(), away: awayForMove(g) }].slice(-40), updatedAt: Date.now(), ...nextTurnPatch(g) };
+    G.swapMode = false; G.swap = new Set(); await S.store.update('games', g.id, clean(patch));
+    gamePush(curPid({ ...g, ...patch }), '🔤 Your go in Scrabble!', `${P(S.me).name} swapped tiles`, g.id);
+  }),
+  gPass: guard(async () => {
+    const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g) || !await ask('Pass your go?')) return;
+    const patch = { passes: (g.passes || 0) + 1, log: [...(g.log || []), { pid: S.me, pass: true, at: Date.now(), away: awayForMove(g) }].slice(-40), updatedAt: Date.now(), ...nextTurnPatch(g) };
+    if (patch.passes >= g.players.length * 2) Object.assign(patch, scrabbleEndPatch({ ...g, ...patch }));
+    G.placed = []; await S.store.update('games', g.id, clean(patch));
+    if (patch.status !== 'done') gamePush(curPid({ ...g, ...patch }), '🔤 Your go in Scrabble!', `${P(S.me).name} passed`, g.id);
+  }),
+  gPlay: guard(async () => {
+    const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g)) return;
+    await loadDict(); const chk = scrabbleCheck(g); if (chk.err) { toast(chk.err); return; }
+    const board = { ...(g.board || {}) }; for (const p of G.placed) board[p.r + ',' + p.c] = clean({ l: p.l, blank: p.blank || undefined, by: S.me });
+    const used = new Set(G.placed.map(p => p.i)), keep = myRack(g).filter((_, i) => !used.has(i)), bag = bagOf(g), drawn = bag.splice(0, 7 - keep.length);
+    const newRack = [...keep, ...drawn], scores = { ...g.scores, [S.me]: (g.scores?.[S.me] || 0) + chk.total };
+    const patch = { board, scores, racks: { ...g.racks, [S.me]: gEnc(newRack.join(''), g.id + S.me) }, bag: gEnc(bag.join(''), g.id), passes: 0, lastCells: G.placed.map(p => p.r + ',' + p.c),
+      log: [...(g.log || []), clean({ pid: S.me, words: chk.words.map(w => w.w), pts: chk.total, bingo: chk.bingo || undefined, at: Date.now(), away: awayForMove(g) })].slice(-40), updatedAt: Date.now(), ...nextTurnPatch(g) };
+    if (!newRack.length && !bag.length) Object.assign(patch, scrabbleEndPatch({ ...g, ...patch }));
+    G.placed = []; G.sel = null;
+    await S.store.update('games', g.id, patch);
+    if (chk.bingo) burst(['🔤', '⭐', '🎉']);
+    toast(`+${chk.total} points!`);
+    if (patch.status === 'done') g.players.forEach(p => gamePush(p, '🏆 Scrabble is over!', patch.winners.length > 1 ? "It's a draw!" : `${P(patch.winners[0]).name} won`, g.id));
+    else gamePush(curPid({ ...g, ...patch }), '🔤 Your go in Scrabble!', `${P(S.me).name} played ${chk.words[0].w} for ${chk.total}`, g.id);
+  }),
+
+  /* battleships */
+  bsShuffle(){ G.draft = randomFleet(); render(); },
+  bsShip(i){ G.bShip = +i; render(); },
+  bsRotate(){ G.bVert = !G.bVert; render(); },
+  bsPlace(c){
+    if (G.bShip === null) { toast('Pick a ship below first, or press Shuffle'); return; }
+    c = +c; const [n, len] = BS_FLEET[G.bShip], r0 = Math.floor(c / BS_N), c0 = c % BS_N;
+    if (G.bVert ? r0 + len > BS_N : c0 + len > BS_N) { toast("It won't fit there"); return; }
+    const cells = Array.from({ length: len }, (_, i) => G.bVert ? c + i * BS_N : c + i);
+    const others = G.draft.filter(s => s.n !== n), taken = new Set(others.flatMap(s => s.cells));
+    if (cells.some(x => taken.has(x))) { toast('That overlaps another ship'); return; }
+    G.draft = [...others, { n, cells }]; G.bShip = null; render();
+  },
+  bsReady: guard(async () => {
+    const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g) return;
+    const ready = { ...(g.ready || {}), [S.me]: true }, all = g.players.every(p => ready[p]);
+    const patch = { fleets: { ...(g.fleets || {}), [S.me]: gEnc(JSON.stringify(G.draft), g.id + S.me) }, ready, updatedAt: Date.now() };
+    if (all) Object.assign(patch, { status: 'playing', turn: 0, turnOpened: null, turnKey: 1 });
+    await S.store.update('games', g.id, patch); G.draft = null;
+    if (all) gamePush(g.players[0], '🚢 Battleships has started!', "You fire first. Your go!", g.id);
+  }),
+  bsTarget(p){ G.bTarget = p; render(); },
+  bsFire: guard(async c => {
+    const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g)) return;
+    const tgt = G.bTarget; c = +c; if (shotsOn(g, tgt)[c]) return;
+    const fleet = fleetOf(g, tgt) || [], ship = fleet.find(s => s.cells.includes(c)), h = !!ship;
+    const shots = { ...(g.shots || {}), [tgt]: { ...shotsOn(g, tgt), [c]: clean({ h: h || undefined, by: S.me }) } };
+    const sunk = ship && ship.cells.every(x => shots[tgt][x]) ? ship.n : null;
+    const allSunk = fleet.every(s => s.cells.every(x => shots[tgt][x])), out = allSunk ? [...(g.out || []), tgt] : (g.out || []);
+    const patch = { shots, out, log: [...(g.log || []), clean({ pid: S.me, fire: tgt, h: h || undefined, sunk: sunk || undefined, out: allSunk || undefined, at: Date.now(), away: awayForMove(g) })].slice(-40), updatedAt: Date.now() };
+    const alive = g.players.filter(p => !out.includes(p));
+    if (alive.length <= 1) Object.assign(patch, { status: 'done', winners: alive, endedAt: Date.now() });
+    else Object.assign(patch, nextTurnPatch({ ...g, out }));
+    await S.store.update('games', g.id, patch);
+    toast(h ? (sunk ? `💥 You sunk ${P(tgt).name}'s ${sunk}!` : '🔥 Hit!') : 'Splash… a miss');
+    if (h) burst(sunk ? ['💥', '🔥', '🚢'] : ['🔥']);
+    if (h) gamePush(tgt, sunk ? `💥 ${P(S.me).name} sunk your ${sunk}!` : `🔥 ${P(S.me).name} hit one of your ships!`, allSunk ? "Your whole fleet is sunk. You're out!" : 'Battleships', g.id);
+    if (patch.status === 'done') g.players.forEach(p => gamePush(p, '🏆 Battleships is over!', `${P(alive[0]).name} won`, g.id));
+    else gamePush(curPid({ ...g, ...patch }), '🚢 Your go in Battleships!', '', g.id);
+  }),
+};
+
 const ACT = {
   /* login */
   pick(id){ S.login = { user: id || null, pin:'', mode:'signin', first:'', msg:'', busy:false }; renderLogin(); },
@@ -2702,11 +3139,12 @@ const ACT = {
   loginMode(){ const L = S.login; L.mode = L.mode === 'signin' ? 'create' : 'signin'; L.pin = ''; L.first = ''; L.msg = ''; renderLogin(); },
 
   /* navigation */
-  tab(id){ S.tab = id; ls.set('dhq-tab', id); scrollTo(0,0); render(); },
+  tab(id){ if (id === 'school') { S.listTab = 'school'; ls.set('dhq-listtab', 'school'); id = 'lists'; } if (id === 'games' && S.tab === 'games') S.gameId = null; S.tab = id; ls.set('dhq-tab', id); scrollTo(0,0); render(); },
   goList(id){ S.listTab = id; ls.set('dhq-listtab', id); if (S.tab !== 'lists') { S.tab = 'lists'; ls.set('dhq-tab','lists'); scrollTo(0,0); } render(); },
   fab(){
     if (S.tab === 'calendar') return sheetEvent();
-    if (S.tab === 'school') return sheetHomework();
+    if (S.tab === 'school' || (S.tab === 'lists' && S.listTab === 'school')) return sheetHomework();
+    if (S.tab === 'games') return GAME_ACT.newGame('scrabble');
     if (S.tab === 'board') return sheetNotice();
     if (S.tab === 'lists') {
       if (S.listTab === 'requests') return canSetJobs() ? sheetRequest() : toast('Only Mum and Dad can set jobs');
@@ -3032,6 +3470,7 @@ const ACT = {
     const [where, x] = id.split('|'); closeSheet();
     if (where === 'chat') { S.chatId = x; return ACT.tab('chat'); }
     if (where === 'school') return ACT.tab('school');
+    if (where === 'game') return GAME_ACT.openGame(x);
     if (where === 'meal') return sheetMeal(x);
     if (where === 'riddle') return sheetRiddle();
     if (where === 'elfquiz') return sheetElfQuizMenu();
@@ -3458,6 +3897,7 @@ applyTheme();
     return;
   }
   { const add0 = S.store.add.bind(S.store); S.store.add = async (col, data) => { const id = await add0(col, data); try { if (col !== 'reminders') queuePush(col, { ...data, id }); } catch {} return id; }; }
+  Object.assign(ACT, GAME_ACT);
   document.addEventListener('change', async e => {
     if (!['chatPhotoIn','chatCamIn'].includes(e.target.id) || !e.target.files?.[0]) return;
     const c = getChat(S.chatId); if (!c) return;
