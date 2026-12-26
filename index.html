@@ -4638,7 +4638,9 @@ function viewStreaming(){
 }
 // trailers: TMDB knows the YouTube trailer. If we can't find it, search YouTube instead
 async function tmTrailer(kind, id, title){
-  const yt = () => window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(title + ' trailer'), '_blank');
+  G.ytQ = title + ' trailer';
+  const yt = () => openSheet(`▶️ ${esc(title)}`, `<p class="muted">Sorry, there's no trailer for this one that can play in the app.</p>
+    <div class="sheet-acts"><button class="btn" data-act="closeSheet">OK</button><button class="btn" data-act="ytSearch">Look on YouTube</button></div>`);
   let key = null;
   if (id) {
     try { const r = await tmGet(`/${kind}/${id}/videos?language=en-GB`), v = (r.results || []).filter(x => x.site === 'YouTube');
@@ -4936,7 +4938,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v13.5</p>`);
+    <p class="muted small">Doughty HQ v13.6</p>`);
 }
 
 function sheetChangePin(){
@@ -5151,6 +5153,7 @@ const GAME_ACT = {
   wlRate: guard(async v => { const [id, n] = v.split('|'), w = wl().find(x => x.id === id); if (!w) return;
     await S.store.update('watchlist', id, { ratings: { ...(w.ratings || {}), [S.me]: +n } }); if ($('.bigstars')) { closeSheet(); toast(`${'⭐'.repeat(+n)} Thanks!`); } }),
   wlTrailer(id){ const w = wl().find(x => x.id === id); if (w) tmTrailer(w.tmKind || (w.kind === 'film' ? 'movie' : 'tv'), w.tmdb, w.title); },
+  ytSearch(){ window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(G.ytQ || ''), '_blank'); },
   tmTrailerGo(){ const x = G.tmOpenItem; if (x) tmTrailer(x.kind, x.id, x.title); },
   wlDel: guard(async id => { const w = wl().find(x => x.id === id); if (!w || !await ask(`Take ${w.title} off the watchlist?`)) return; await S.store.remove('watchlist', id); }),
   sc3d(){ sc3dOpen(); },
