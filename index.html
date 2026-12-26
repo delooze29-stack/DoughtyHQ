@@ -1315,7 +1315,20 @@ const ICONS = {
 };
 const TABS = [['home','Home'],['calendar','Calendar'],['lists','Family'],['games','Games'],['board','Notices'],['chat','Chat']];
 
+// planned TV shows saved before we used real finish times: match them to the guide and put the right finish time in
+async function fixWatchTimes(){
+  const t = today(), mine = (S.data.events || []).filter(e => /^📺 /.test(e.title || '') && e.date >= addDays(t, -1) && e.start && (e.by === S.me || canSetJobs()));
+  for (const ds of [...new Set(mine.map(e => e.date))]) {
+    const g = await fetch(`./tv/${ds}.json`, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null); if (!g) continue;
+    for (const e of mine.filter(x => x.date === ds)) {
+      const name = (e.watch || e.title.replace(/^📺\s*/, '')).toLowerCase(), ch = (e.notes || '').replace(/^On /, '');
+      const p = g.p.find(r => r.t.toLowerCase() === name && r.s === e.start && (!ch || g.channels[r.c].n === ch));
+      if (p?.e && p.e > p.s && p.e !== e.end) await S.store.update('events', e.id, { end: p.e }).catch(() => {});
+    }
+  }
+}
 function render(){
+  if (!G.wfix && S.me && S.data.events?.length) { G.wfix = 1; setTimeout(fixWatchTimes, 1500); }
   if (!S.me) { $('#shell')?.remove(); renderLogin(); return; }
   if (!$('#shell')) { buildShell(); applyTheme(); }
   document.documentElement.classList.toggle('kid', !canSetJobs());
@@ -4950,7 +4963,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v13.8</p>`);
+    <p class="muted small">Doughty HQ v13.9</p>`);
 }
 
 function sheetChangePin(){
