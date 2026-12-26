@@ -3175,7 +3175,7 @@ const GAME_TYPES = { scrabble: { name: 'Family Scrabble', icon: '🔤', min: 2, 
   c4: { name: 'Connect 4', icon: '🔴', min: 2, max: 2 }, ttt: { name: 'Noughts & Crosses', icon: '❌', min: 2, max: 2 }, draughts: { name: 'Draughts', icon: '⚫', min: 2, max: 2 },
   boxes: { name: 'Boxes', icon: '📦', min: 2, max: 4 }, animal: { name: 'Animal & Car Stats', icon: '🦁', min: 2, max: 4 } };
 // bowling is being tested on its own first: switch this on to add the game and the vote bowl-off
-const BOWL_ON = false;
+const BOWL_ON = true;
 if (BOWL_ON) GAME_TYPES.bowling = { name: 'Bowling', icon: '🎳', min: 2, max: 4 };
 const TURN_MINS = 15;
 const gamesAll = () => (S.data.games || []).slice().sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
@@ -4315,7 +4315,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v10.9</p>`);
+    <p class="muted small">Doughty HQ v11.0</p>`);
 }
 
 function sheetChangePin(){
