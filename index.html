@@ -354,6 +354,7 @@ button.ast{background:#fff;box-shadow:0 2px 0 #c98a2a}button.ast:active{transfor
 .slwrap{padding:6px;border-radius:14px;max-width:460px;margin:0 auto;box-shadow:var(--shadow)}.slb{width:100%;display:block;border-radius:8px}
 .sldice{margin:8px 0}.sldie{display:inline-block;font-size:26px;line-height:1;vertical-align:-4px}.sldie.spin{animation:slspin .25s linear infinite}@keyframes slspin{to{transform:rotate(360deg)}}
 .slpick{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0}.slpick button{aspect-ratio:1;border-radius:12px;background:var(--soft);font-size:22px;display:grid;place-items:center;border:2px solid transparent}.slpick button.on{border-color:var(--accent);background:var(--card)}
+.bd{font-size:12px;opacity:.85;margin-top:4px;line-height:1.45}.bdd summary{cursor:pointer;list-style:none}.bdd summary::-webkit-details-marker{display:none}.bdd .bd{padding:4px 0 2px 10px;border-left:2px solid var(--line)}
 .glog{margin-top:12px;font-size:13px}.glog ul{margin:6px 0;padding-left:18px}.glog li{margin:4px 0}
 .glog .away{color:#b3261e;font-weight:700}
 .bsgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:#1d4e89;padding:4px;border-radius:10px;width:100%;max-width:440px;margin:0 auto;background-image:radial-gradient(circle at 30% 20%,#2a63a5,#1d4e89)}
@@ -3338,10 +3339,13 @@ function scrabbleCheck(g, pl = G.placed){
   const words = [], seen = new Set();
   const addWord = cells => {
     if (cells.length < 2) return; const k = cells.map(x => x.r + ',' + x.c).join('|'); if (seen.has(k)) return; seen.add(k);
-    let sum = 0, mult = 1;
+    let sum = 0, mult = 1; const parts = [], wm = [];
     for (const x of cells) { const v = x.blank ? 0 : SC_VAL[x.l]; const pm = x.nw ? SC_PREM[x.r + ',' + x.c] : null;
-      sum += v * (pm === 'DL' ? 2 : pm === 'TL' ? 3 : 1); if (pm === 'DW') mult *= 2; if (pm === 'TW') mult *= 3; }
-    words.push({ w: cells.map(x => x.l).join(''), pts: sum * mult });
+      sum += v * (pm === 'DL' ? 2 : pm === 'TL' ? 3 : 1); if (pm === 'DW') { mult *= 2; wm.push('×2 double word'); } if (pm === 'TW') { mult *= 3; wm.push('×3 triple word'); }
+      parts.push(`${x.l}${x.blank ? ' (blank) 0' : ' ' + v}${pm === 'DL' ? ' ×2' : pm === 'TL' ? ' ×3' : ''}`); }
+    // how the word scored, e.g. "Z 10 ×2 + E 1 + E 1 + S 1 = 23, ×3 triple word = 69"
+    const bd = `${cells.map(x => x.l).join('')}: ${parts.join(' + ')} = ${sum}${wm.length ? `, ${wm.join(', ')} = ${sum * mult}` : ''}`;
+    words.push({ w: cells.map(x => x.l).join(''), pts: sum * mult, bd });
   };
   addWord(wordAt(pl[0].r, pl[0].c, horiz ? 0 : 1, horiz ? 1 : 0));
   for (const p of pl) addWord(wordAt(p.r, p.c, horiz ? 1 : 0, horiz ? 0 : 1));
@@ -3528,7 +3532,7 @@ function viewScrabble(g){
     ${g.status === 'playing' ? `
     <div class="rackwood ${scZoomOf() > 1 ? 'stick' : ''}"><div class="rack" id="gRackRow">${slots.map((i, pos) => i === null || usedIdx.has(i) ? `<button class="rslot" data-act="gSlot" data-id="${pos}" data-pos="${pos}" aria-label="Empty space"></button>` : `<button class="rt ${G.sel === i ? 'sel' : ''} ${G.swap.has(i) ? 'sw' : ''}" data-act="gRack" data-id="${i}" data-pos="${pos}" data-l="${rackL[i]}">${rackL[i] === '?' ? '' : rackL[i]}<i>${SC_VAL[rackL[i]] || ''}</i></button>`).join('')}</div></div>
     <div class="small muted" style="text-align:center;margin-bottom:4px">Tap a letter then a square, or drag it. Move letters along the rack and leave gaps as you like</div>
-    ${mine ? `${G.selB ? `<div class="gchk ok">✋ Picked up <b>${esc(placedAt[G.selB]?.l || '')}</b>. Tap an empty square to move it, another new letter or a rack letter to swap, or tap it again to put it back on the rack.</div>` : chk ? `<div class="gchk ${chk.err ? 'bad' : 'ok'}">${chk.err ? esc(chk.err) : `${chk.words.map(w => `${w.w} ${w.pts}`).join(' + ')}${chk.bingo ? ' + 50 for using all 7!' : ''} = <b>${chk.total} points</b>`}</div>` : `<div class="gchk">Tap a letter, then tap a square. Tap a letter you've put down to move it or swap it.</div>`}
+    ${mine ? `${G.selB ? `<div class="gchk ok">✋ Picked up <b>${esc(placedAt[G.selB]?.l || '')}</b>. Tap an empty square to move it, another new letter or a rack letter to swap, or tap it again to put it back on the rack.</div>` : chk ? `<div class="gchk ${chk.err ? 'bad' : 'ok'}">${chk.err ? esc(chk.err) : `${chk.words.map(w => `${w.w} ${w.pts}`).join(' + ')}${chk.bingo ? ' + 50 for using all 7!' : ''} = <b>${chk.total} points</b><div class="bd">${chk.words.map(w => `<div>${esc(w.bd)}</div>`).join('')}</div>`}</div>` : `<div class="gchk">Tap a letter, then tap a square. Tap a letter you've put down to move it or swap it.</div>`}
       <div class="gbtns">${G.swapMode ? `<button class="btn primary" data-act="gSwapGo">${G.swap.size ? `Swap ${G.swap.size} tile${G.swap.size > 1 ? 's' : ''}` : 'Pick tiles to swap'}</button><button class="btn" data-act="gSwapCancel">Cancel</button>` : `
         <button class="btn primary" data-act="gPlay" ${chk && !chk.err ? '' : 'aria-disabled="true"'}>Play</button>
         <button class="btn" data-act="gRecall">↩ Back</button><button class="btn" data-act="gShuffle">🔀</button>
@@ -4379,6 +4383,7 @@ function gameOverBanner(g){
   return `<div class="gover">🏆 ${w.length > 1 ? `It's a draw between ${w.map(p => esc(P(p).name)).join(' & ')}!` : `${esc(P(w[0]).name)} wins!`}</div>`;
 }
 function gameLog(g){
+  const lastPlay = [...(g.log || [])].reverse().find(x => x.bd);
   const rows = (g.log || []).slice(-12).reverse().map(x => {
     const away = x.away ? ` <span class="away">👀 left the app ${x.away.n}× (${fmtSecs(x.away.s)})</span>` : '';
     let t;
@@ -4386,6 +4391,7 @@ function gameLog(g){
     else if (x.hint) t = `used a 💡 hint (−${HINT_COST} points)`;
     else if (x.pass) t = 'passed';
     else if (x.swap) t = `swapped ${x.swap} tile${x.swap > 1 ? 's' : ''}`;
+    else if (x.words && x.bd) t = `<details class="bdd" ${x === lastPlay ? 'open' : ''}><summary>played <b>${x.words.map(esc).join(', ')}</b> for ${x.pts}${x.bingo ? ' (used all 7! 🎉)' : ''} <span class="muted small">how?</span></summary><div class="bd">${x.bd.map(b => `<div>${esc(b)}</div>`).join('')}${x.bingo ? '<div>+ 50 bonus for using all 7 tiles</div>' : ''}${x.bd.length > 1 || x.bingo ? `<div><b>Total ${x.pts}</b></div>` : ''}</div></details>`;
     else if (x.words) t = `played <b>${x.words.map(esc).join(', ')}</b> for ${x.pts}${x.bingo ? ' (used all 7! 🎉)' : ''}`;
     else if (x.fire) t = `fired at ${esc(P(x.fire).name)}: ${x.h ? (x.sunk ? `💥 sunk the ${esc(x.sunk)}!` : '🔥 hit!') : 'missed'}${x.out ? ` ☠️ ${esc(P(x.fire).name)} is out!` : ''}`;
     else t = esc(x.text || '');
@@ -4526,7 +4532,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v11.6</p>`);
+    <p class="muted small">Doughty HQ v11.7</p>`);
 }
 
 function sheetChangePin(){
@@ -4734,7 +4740,7 @@ const GAME_ACT = {
     const used = new Set(G.placed.map(p => p.i)), keep = myRack(g).filter((_, i) => !used.has(i)), bag = bagOf(g), drawn = bag.splice(0, 7 - keep.length);
     const newRack = [...keep, ...drawn], scores = { ...g.scores, [S.me]: (g.scores?.[S.me] || 0) + chk.total };
     const patch = { board, scores, racks: { ...g.racks, [S.me]: gEnc(newRack.join(''), g.id + S.me) }, bag: gEnc(bag.join(''), g.id), passes: 0, lastCells: G.placed.map(p => p.r + ',' + p.c),
-      log: [...(g.log || []), clean({ pid: S.me, words: chk.words.map(w => w.w), pts: chk.total, bingo: chk.bingo || undefined, at: Date.now(), away: awayForMove(g) })].slice(-40), updatedAt: Date.now(), ...nextTurnPatch(g) };
+      log: [...(g.log || []), clean({ pid: S.me, words: chk.words.map(w => w.w), bd: chk.words.map(w => w.bd), pts: chk.total, bingo: chk.bingo || undefined, at: Date.now(), away: awayForMove(g) })].slice(-40), updatedAt: Date.now(), ...nextTurnPatch(g) };
     if (!g.best || chk.total > g.best.pts) patch.best = { pid: S.me, words: chk.words.map(w => w.w), pts: chk.total };
     if (!newRack.length && !bag.length) Object.assign(patch, scrabbleEndPatch({ ...g, ...patch }));
     G.placed = []; G.sel = null;
