@@ -229,7 +229,7 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .gturn{font-size:13px;margin:4px 0 8px;color:var(--muted)}
 .gturn b{color:var(--ink)}
 .scwrap{border-radius:6px}
-.scwrap.zoomed{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;max-height:calc(100vh - 330px - var(--safe-b));min-height:220px;touch-action:none}
+.scwrap.zoomed{overflow:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;max-height:calc(100vh - 330px - var(--safe-b));min-height:220px;touch-action:none}
 .rackwood.stick{position:sticky;bottom:calc(66px + var(--safe-b));z-index:20}
 .sctable{position:relative;box-sizing:border-box;--z:1}
 .sctable.on{background:repeating-linear-gradient(90deg,#00000000 0 26px,#0000000d 26px 28px),linear-gradient(135deg,#8a5a2f,#6b4220 55%,#7d5129);border-radius:16px;box-shadow:inset 0 0 0 4px #5a3518}
@@ -255,7 +255,15 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .sq.tile{background:#f5d48a;color:#3b2a10;font-size:calc(13px * var(--z, 1));box-shadow:inset 0 -2px 0 #d9b15c}
 .sq.tile i{position:absolute;right:1px;bottom:0;font:600 calc(6px * var(--z, 1))/1 system-ui;font-style:normal}
 .sq.tile.new{background:#ffe9a6;outline:2px solid #2e7d32;z-index:1}
-.sq.tile.last{box-shadow:inset 0 -2px 0 #d9b15c,0 0 0 1.5px #e08a00}
+.sq.tile.last{--lc:#e08a00;box-shadow:inset 0 0 0 calc(2px * var(--z, 1)) var(--lc),inset 0 -2px 0 #d9b15c;background:#ffe9a6}.sq.tile.last.pulse{animation:lastgo 1.1s ease-in-out 3}
+@keyframes lastgo{50%{filter:brightness(1.18);transform:scale(1.08)}}
+.lastgo{font-size:13px;margin:0 0 6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sccard{margin-top:12px}.sccard summary{font-weight:800;cursor:pointer;padding:6px 0}.scscroll{overflow-x:auto}.sccard table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.sccard th{padding:6px 2px;border-bottom:2px solid var(--line);font-weight:700}.sccard th .av{margin:0 auto 2px;display:flex}.sccard th span{display:block;font-size:12px}
+.sccard td{padding:3px;border-bottom:1px solid var(--line);vertical-align:top;text-align:center}
+.scw{display:flex;flex-direction:column;align-items:center;width:100%;padding:4px 2px;border-radius:8px;background:var(--soft);font:inherit;color:inherit}.scw b{font-size:12px;word-break:break-all}.scw span{font-weight:800;color:var(--accent)}.scw small{font-size:10px}
+.scx{display:block;font-size:11px;opacity:.75;padding:4px 0}.scx span{color:#b3261e;font-weight:700}.scaway{font-size:10px}
+.sctot td{font-size:17px;font-weight:900;border-bottom:0;border-top:2px solid var(--line);padding:8px 2px}
 .rackwood{margin:10px auto 4px;padding:6px 6px 10px;border-radius:8px;background:linear-gradient(#a66a33,#7a4a1f);box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 4px 0 #5a3514,0 6px 10px rgba(0,0,0,.25);max-width:420px}
 .rackwood .rack{margin:0;gap:3px}
 .rslot{width:36px;height:42px;border-radius:6px;border:0;background:rgba(0,0,0,.22);box-shadow:inset 0 2px 4px rgba(0,0,0,.35)}
@@ -1284,7 +1292,7 @@ function render(){
 
   const main = $('#main'), ow = $('#scwrap'); if (ow) G.scScroll = [ow.scrollLeft, ow.scrollTop];
   main.innerHTML = (VIEWS[S.tab] || VIEWS.home)();
-  { const sw = $('#scwrap'); if (sw && G.scScroll) { sw.scrollLeft = G.scScroll[0]; sw.scrollTop = G.scScroll[1]; } }
+  { const sw = $('#scwrap'); if (sw) { if (!G.scScroll) { const pad = parseFloat(getComputedStyle(sw.firstElementChild).paddingLeft) || 0; G.scScroll = [pad, pad * .6]; } sw.scrollLeft = G.scScroll[0]; sw.scrollTop = G.scScroll[1]; } }
   main.className = S.tab === 'chat' ? 'chatpad' : '';
   for (const k in keep) { const el = $(`#main [data-keep="${k}"]`); if (el) el.value = keep[k]; }
   if (fk) { const el = $(`#main [data-keep="${fk}"]`); if (el) { el.focus({ preventScroll:true }); try { el.setSelectionRange(...sel); } catch {} } }
@@ -3477,7 +3485,7 @@ function scrabbleEndPatch(g){
 const SC_ZOOMS = [1, 1.4, 1.8, 2.3, 3];
 function scZoomOf(){ if (G.zoom == null) { const z = +(ls.get('dhq-sc-zoom-' + S.me) || 1); G.zoom = z < 1.1 ? 1 : Math.min(3, z); } return G.zoom; }
 // zoomed in, the board sits on a table with room round it, so you can scroll past every edge
-const scPad = z => z > 1 ? Math.round(62 * z + 50) : 0;
+const scPad = z => Math.round(62 * z + 50);   // the table is always there, so you can drag round to see the drinks
 const scTableStyle = z => `--z:${z};--pad:${scPad(z)}px;width:calc(${z * 100}% + ${2 * scPad(z)}px);padding:${scPad(z)}px`;
 // table things drawn from above. Everyone picks their own drink (saved with their colour and badge)
 const SC_DRINKS = [['tea', '🫖', 'Tea'], ['coffee', '☕', 'Coffee'], ['beer', '🍺', 'Beer'], ['juice', '🧃', 'Juice'], ['milk', '🥛', 'Milk'], ['water', '💧', 'Water']];
@@ -3512,7 +3520,7 @@ function scSeats(g){
 function setScZoom(z, keep){
   z = Math.min(3, Math.max(1, z)); const w = $('#scwrap'), t = w?.querySelector('.sctable');
   if (t) { const oldW = t.offsetWidth, oldH = t.offsetHeight, mx = keep?.x ?? w.clientWidth / 2, my = keep?.y ?? w.clientHeight / 2, fx = (w.scrollLeft + mx) / oldW, fy = (w.scrollTop + my) / oldH;
-    t.setAttribute('style', scTableStyle(z)); t.classList.toggle('on', z > 1); w.classList.toggle('zoomed', z > 1); $('.rackwood')?.classList.toggle('stick', z > 1);
+    t.setAttribute('style', scTableStyle(z));
     w.scrollLeft = fx * t.offsetWidth - mx; w.scrollTop = fy * t.offsetHeight - my; G.scScroll = [w.scrollLeft, w.scrollTop]; }
   G.zoom = z; ls.set('dhq-sc-zoom-' + S.me, z);
 }
@@ -3527,7 +3535,7 @@ const scSnap = () => { if (G.zoom > 1 && G.zoom < 1.1) setScZoom(1); };
     const w = e.target.closest?.('#scwrap'); if (!w) return;
     cancelAnimationFrame(inert);
     if (e.touches.length === 2) { pan = null; pin = { d: dist(e.touches), z: scZoomOf() }; return; }
-    if (e.touches.length === 1 && scZoomOf() > 1 && !e.target.closest('.sq.tile.new')) { const t = e.touches[0]; pan = { x: t.clientX, y: t.clientY, sl: w.scrollLeft, st: w.scrollTop, moved: false, lx: t.clientX, ly: t.clientY, lt: performance.now(), vx: 0, vy: 0, wy: 0 }; }
+    if (e.touches.length === 1 && !e.target.closest('.sq.tile.new')) { const t = e.touches[0]; pan = { x: t.clientX, y: t.clientY, sl: w.scrollLeft, st: w.scrollTop, moved: false, lx: t.clientX, ly: t.clientY, lt: performance.now(), vx: 0, vy: 0, wy: 0 }; }
   }, { passive: true });
   document.addEventListener('touchmove', e => {
     if (pan && e.touches.length === 1) {
@@ -3550,14 +3558,36 @@ const scSnap = () => { if (G.zoom > 1 && G.zoom < 1.1) setScZoom(1); };
     if (pin && e.touches.length < 2) { pin = null; scSnap(); render(); } });
   document.addEventListener('scroll', e => { if (e.target?.id === 'scwrap') G.scScroll = [e.target.scrollLeft, e.target.scrollTop]; }, true);
 })();
+// a proper score card: one column per player, one row per go, running totals at the bottom. Tap a word to see how it scored
+function scSheet(g){
+  const cols = Object.fromEntries(g.players.map(p => [p, []])), log = g.log || [];
+  log.forEach((x, i) => { if (!cols[x.pid]) return;
+    let c;
+    if (x.words) c = `<button class="scw" data-act="scBd" data-id="${i}"><b>${esc(x.words[0])}</b>${x.words.length > 1 ? `<small> +${x.words.length - 1}</small>` : ''}<span>${x.pts}${x.bingo ? ' 🎉' : ''}</span></button>`;
+    else if (x.hint) c = `<span class="scx">💡 hint <span>−${HINT_COST}</span></span>`;
+    else if (x.swap) c = `<span class="scx">🔄 swapped ${x.swap}</span>`;
+    else if (x.pass) c = '<span class="scx">passed</span>';
+    else if (x.timeout) c = '<span class="scx">⏰ out of time</span>';
+    else if (x.text) c = `<span class="scx">${esc(x.text)}</span>`;
+    if (c) cols[x.pid].push(c + (x.away ? `<span class="scaway" title="left the app">👀</span>` : '')); });
+  const rows = Math.max(0, ...Object.values(cols).map(c => c.length));
+  if (!rows) return '';
+  const best = Math.max(...g.players.map(p => g.scores?.[p] || 0));
+  return `<details class="sccard" open><summary>📋 Score card${log.length >= 40 ? ' <span class="muted small">(latest goes)</span>' : ''}</summary>
+    <div class="scscroll"><table><tr>${g.players.map(p => `<th>${av(p, 'sm')}<span>${esc(P(p).name)}</span></th>`).join('')}</tr>
+    ${Array.from({ length: rows }, (_, r) => `<tr>${g.players.map(p => `<td>${cols[p][r] || ''}</td>`).join('')}</tr>`).join('')}
+    <tr class="sctot">${g.players.map(p => `<td>${(g.scores?.[p] || 0) === best && best > 0 ? '👑 ' : ''}${g.scores?.[p] || 0}</td>`).join('')}</tr></table></div></details>`;
+}
 function viewScrabble(g){
+  const lastPlay = [...(g.log || [])].reverse().find(x => x.words), lastCol = lastPlay ? P(lastPlay.pid).color : '#e08a00';
+  const pulseKey = g.id + ':' + (g.lastCells || []).join('|'), pulse = G.lastPulsed !== pulseKey; G.lastPulsed = pulseKey;
   const board = g.board || {}, mine = isMyTurn(g), slots = rackSlots(g), rackL = myRack(g), placedAt = Object.fromEntries(G.placed.map(p => [p.r + ',' + p.c, p]));
   const usedIdx = new Set(G.placed.map(p => p.i)), chk = mine && G.placed.length ? scrabbleCheck(g) : null;
   let cells = '';
   for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++) {
     const k = r + ',' + c, t = board[k], p = placedAt[k], pm = SC_PREM[k];
     const last = (g.lastCells || []).includes(k);
-    if (t || p) { const x = t || p; cells += `<button class="sq tile ${p ? 'new' : ''} ${p && G.selB === k ? 'selb' : ''} ${last ? 'last' : ''}" ${p ? `data-act="gPlaced" data-id="${k}" data-l="${x.l}"` : ''}>${x.l}<i>${x.blank ? '' : SC_VAL[x.l]}</i></button>`; }
+    if (t || p) { const x = t || p; cells += `<button class="sq tile ${p ? 'new' : ''} ${p && G.selB === k ? 'selb' : ''} ${last && !p ? 'last' + (pulse ? ' pulse' : '') : ''}" ${last && !p ? `style="--lc:${lastCol}"` : ''} ${p ? `data-act="gPlaced" data-id="${k}" data-l="${x.l}"` : ''}>${x.l}<i>${x.blank ? '' : SC_VAL[x.l]}</i></button>`; }
     else cells += `<button class="sq ${pm || ''}" data-act="gCell" data-id="${k}">${k === '7,7' ? '★' : pm ? pm : ''}</button>`;
   }
   const sc = g.players.map(p => `<span class="gp ${curPid(g) === p && g.status === 'playing' ? 'on' : ''}">${av(p, 'sm')}<b>${esc(P(p).name)}</b> ${g.scores?.[p] || 0}${g.hints?.[p] ? ` <span title="hints used">💡${g.hints[p]}</span>` : ''}</span>`).join('');
@@ -3565,11 +3595,12 @@ function viewScrabble(g){
   const left = bagOf(g).length;
   return `<div class="gscores">${sc}</div>
     ${g.status === 'done' ? gameOverBanner(g) : `<div class="gturn">${mine ? '<b>Your go!</b>' : `Waiting for <b>${esc(P(curPid(g)).name)}</b>`} · <span id="gTimer">${timeLeftTxt(g)}</span> · 🎒 ${left} left in the bag · ${scUK(g) ? '🇬🇧 UK words' : '🇬🇧🇺🇸 UK + US words'}</div>`}
-    <div class="sczoom"><button class="btn" data-act="scZoom" data-id="-1" aria-label="Zoom out">➖</button><span>${Math.round(scZoomOf() * 100)}%</span><button class="btn" data-act="scZoom" data-id="1" aria-label="Zoom in">➕</button>${scZoomOf() > 1 ? '<button class="btn" data-act="scZoom" data-id="0">Fit</button>' : ''}
+    ${lastPlay ? `<div class="lastgo"><span class="pdot" style="background:${lastCol}"></span> Last go: <b>${esc(P(lastPlay.pid).name)}</b> played <b>${lastPlay.words.map(esc).join(', ')}</b> for ${lastPlay.pts}</div>` : ''}
+    <div class="sczoom"><button class="btn" data-act="scZoom" data-id="-1" aria-label="Zoom out">➖</button><span>${Math.round(scZoomOf() * 100)}%</span><button class="btn" data-act="scZoom" data-id="1" aria-label="Zoom in">➕</button>${scZoomOf() > 1 ? '<button class="btn" data-act="scZoom" data-id="0">100%</button>' : ''}
       ${g.players.includes(S.me) ? `<button class="btn drinkbtn" data-act="drinkSheet">${SC_DRINKS.find(d => d[0] === drinkOf(S.me))?.[1] || '🫖'} My drink</button>` : ''}</div>
-    <div class="scwrap ${scZoomOf() > 1 ? 'zoomed' : ''}" id="scwrap"><div class="sctable ${scZoomOf() > 1 ? 'on' : ''}" style="${scTableStyle(scZoomOf())}">${scZoomOf() > 1 ? scSeats(g) : ''}<div class="scboard">${cells}</div></div></div>
+    <div class="scwrap zoomed" id="scwrap"><div class="sctable on" style="${scTableStyle(scZoomOf())}">${scSeats(g)}<div class="scboard">${cells}</div></div></div>
     ${g.status === 'playing' ? `
-    <div class="rackwood ${scZoomOf() > 1 ? 'stick' : ''}"><div class="rack" id="gRackRow">${slots.map((i, pos) => i === null || usedIdx.has(i) ? `<button class="rslot" data-act="gSlot" data-id="${pos}" data-pos="${pos}" aria-label="Empty space"></button>` : `<button class="rt ${G.sel === i ? 'sel' : ''} ${G.swap.has(i) ? 'sw' : ''}" data-act="gRack" data-id="${i}" data-pos="${pos}" data-l="${rackL[i]}">${rackL[i] === '?' ? '' : rackL[i]}<i>${SC_VAL[rackL[i]] || ''}</i></button>`).join('')}</div></div>
+    <div class="rackwood stick"><div class="rack" id="gRackRow">${slots.map((i, pos) => i === null || usedIdx.has(i) ? `<button class="rslot" data-act="gSlot" data-id="${pos}" data-pos="${pos}" aria-label="Empty space"></button>` : `<button class="rt ${G.sel === i ? 'sel' : ''} ${G.swap.has(i) ? 'sw' : ''}" data-act="gRack" data-id="${i}" data-pos="${pos}" data-l="${rackL[i]}">${rackL[i] === '?' ? '' : rackL[i]}<i>${SC_VAL[rackL[i]] || ''}</i></button>`).join('')}</div></div>
     ${mine ? `${G.selB ? `<div class="gchk ok">✋ Picked up <b>${esc(placedAt[G.selB]?.l || '')}</b>. Tap an empty square to move it, another new letter or a rack letter to swap, or tap it again to put it back on the rack.</div>` : chk ? `<div class="gchk ${chk.err ? 'bad' : 'ok'}">${chk.err ? esc(chk.err) : `${chk.words.map(w => `${w.w} ${w.pts}`).join(' + ')}${chk.bingo ? ' + 50 for using all 7!' : ''} = <b>${chk.total} points</b><div class="bd">${chk.words.map(w => bxHTML(w.bx)).join('')}</div>`}</div>` : `<div class="gchk">Tap a letter, then tap a square. Tap a letter you've put down to move it or swap it.</div>`}
       <div class="gbtns">${G.swapMode ? `<button class="btn primary" data-act="gSwapGo">${G.swap.size ? `Swap ${G.swap.size} tile${G.swap.size > 1 ? 's' : ''}` : 'Pick tiles to swap'}</button><button class="btn" data-act="gSwapCancel">Cancel</button>` : `
         <button class="btn primary" data-act="gPlay" ${chk && !chk.err ? '' : 'aria-disabled="true"'}>Play</button>
@@ -3577,7 +3608,7 @@ function viewScrabble(g){
         <button class="btn" data-act="gSwapMode">Swap</button><button class="btn" data-act="gPass">Pass</button>`}</div>
       ${G.swapMode ? '' : `<button class="btn" style="width:100%;margin-top:2px" data-act="gHint">💡 Hint (${Math.max(0, HINTS - (g.hints?.[S.me] || 0))} left · costs ${HINT_COST} points)</button>`}
       ${G.noMoves === g.id + ':' + g.turnKey ? `<div class="gchk bad">🤔 There are no possible words with your letters. Swap some tiles, or pass.</div>` : ''}` : `<div class="gchk">These are your letters. You can plan your word while you wait 🤔</div>`}` : ''}
-    ${gameLog(g)}`;
+    ${scSheet(g)}`;
 }
 
 /* ================= BATTLESHIPS ================= */
@@ -4711,7 +4742,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v12.5</p>`);
+    <p class="muted small">Doughty HQ v12.7</p>`);
 }
 
 function sheetChangePin(){
@@ -4915,7 +4946,9 @@ const GAME_ACT = {
   wlDel: guard(async id => { const w = wl().find(x => x.id === id); if (!w || !await ask(`Take ${w.title} off the watchlist?`)) return; await S.store.remove('watchlist', id); }),
   drinkSheet(){ openSheet('What are you drinking?', `<p class="muted small" style="margin-top:0">Everyone sees it on the table when the board's zoomed in 😄</p><div class="drinkgrid">${SC_DRINKS.map(([k, ic, n]) => `<button class="${drinkOf(S.me) === k ? 'on' : ''}" data-act="pickDrink" data-id="${k}"><span>${ic}</span>${n}</button>`).join('')}</div>`); },
   pickDrink: guard(async k => { const old = S.data.profiles?.find(x => x.id === S.me) || {}; const { id, ...rest } = old; await S.store.put('profiles', S.me, clean({ ...rest, drink: k, updated: now() })); closeSheet(); toast(`${SC_DRINKS.find(d => d[0] === k)?.[1]} Enjoy your ${SC_DRINKS.find(d => d[0] === k)?.[2].toLowerCase()}!`); }),
-  scZoom(d){ d = +d; const z = scZoomOf(); if (z === 1 && d > 0) G.scScroll = null; setScZoom(d === 0 ? 1 : d > 0 ? (SC_ZOOMS.find(v => v > z + .01) || 3) : ([...SC_ZOOMS].reverse().find(v => v < z - .01) || 1)); render(); },
+  scBd(i){ const g = myGame(), x = g?.log?.[+i]; if (!x?.words) return;
+    openSheet(`${esc(P(x.pid).name)} played ${x.words.map(esc).join(', ')}`, `<div class="bd" style="font-size:14px">${x.bx ? x.bx.map(bxHTML).join('') : (x.bd || []).map(b => `<div>${esc(b)}</div>`).join('')}${x.bingo ? '<div>+ 50 bonus for using all 7 tiles</div>' : ''}</div><p style="font-size:18px;margin:10px 0 0"><b>${x.pts} points</b> <span class="muted small">${clock(x.at)}</span></p>${!x.bx && !x.bd ? '<p class="muted small">This go was played before score breakdowns were added.</p>' : ''}`); },
+  scZoom(d){ d = +d; const z = scZoomOf(); setScZoom(d === 0 ? 1 : d > 0 ? (SC_ZOOMS.find(v => v > z + .01) || 3) : ([...SC_ZOOMS].reverse().find(v => v < z - .01) || 1)); render(); },
   gPlaced(k){
     const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g)) return;
     if (G.sel !== null) { const i = G.sel; G.placed = G.placed.filter(p => p.r + ',' + p.c !== k); G.selB = null; G.sel = i; ACT.gCell(k); return; }
