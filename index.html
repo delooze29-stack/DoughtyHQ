@@ -245,6 +245,9 @@ html.dark .day.shol{background:#1f3b22}
 .callegend .k{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
 .callegend .k.shol{background:#e3f4e1;border:1px solid #9fd19a}.callegend .k.lv{background:#fff;box-shadow:inset 0 -4px 0 #f0a35e;border:1px solid var(--line)}
 .dayx{display:block;width:100%;text-align:left;border:0;font:inherit;padding:8px 10px;border-radius:10px;margin:0 0 6px;font-weight:600}
+.dayx.wx{display:flex;gap:10px;align-items:center;background:#e8f1fb;color:#123a66}
+html.dark .dayx.wx{background:#1b2c40;color:#cfe3f7}
+.wxi{position:absolute;top:1px;left:2px;font-size:10px;line-height:1}
 .dayx.shol{background:#e3f4e1;color:#245c22}.dayx.term{background:#e7eefb;color:#1d3f7a}.dayx.lv{background:#fdeedd;color:#7a3e05}
 .trow{padding:6px 8px;border-radius:8px;font-size:14px}.trow.hol{background:#e3f4e1;color:#245c22;margin:2px 0 6px}
 .trow.now{outline:2px solid #2e7d32;font-weight:700}.trow.past{opacity:.5}
@@ -1400,6 +1403,7 @@ const VIEWS = {
   },
 
   calendar(){
+    loadWeather();
     const m = S.calMonth, first = parse(m), y = first.getFullYear(), mo = first.getMonth();
     const offset = (first.getDay() + 6) % 7, dim = new Date(y, mo+1, 0).getDate();
     const cells = Math.ceil((offset + dim) / 7) * 7, start = addDays(m, -offset), t = today();
@@ -1408,7 +1412,7 @@ const VIEWS = {
       const ds = addDays(start, i), d = parse(ds), evs = eventsOn(ds);
       const sd = schoolDay(ds), lv = leaveOn(ds);
       grid += `<button class="day ${d.getMonth() !== mo ? 'other' : ''} ${ds === t ? 'today' : ''} ${ds === S.calDay ? 'sel' : ''} ${sd?.hol ? 'shol' : ''} ${lv.length ? 'lv' : ''}" data-act="calDay" data-id="${ds}">
-        ${lv.length ? `<span class="lvb">${lv.slice(0, 2).map(x => `<i style="background:${P(x.who).color}"></i>`).join('')}</span>` : ''}<span class="n">${d.getDate()}</span><span class="dots">${evs.slice(0,4).map(e => `<i style="background:${evColour(e)}"></i>`).join('')}</span></button>`;
+        ${lv.length ? `<span class="lvb">${lv.slice(0, 2).map(x => `<i style="background:${P(x.who).color}"></i>`).join('')}</span>` : ''}<span class="n">${d.getDate()}</span>${wxOn(ds) && ds >= t ? `<span class="wxi">${wxInfo(wxOn(ds).c).icon}</span>` : ''}<span class="dots">${evs.slice(0,4).map(e => `<i style="background:${evColour(e)}"></i>`).join('')}</span></button>`;
     }
     const dayEv = eventsOn(S.calDay);
     let upcoming = '';
@@ -2240,8 +2244,31 @@ function sheetLeave(id){
     <div class="sheet-acts">${x ? `<button class="btn" style="color:#b3261e" data-act="leaveCancel" data-id="${x.id}">Remove</button>` : ''}<button class="btn primary" data-act="leaveSave" data-id="${x ? x.id : ''}">Save</button></div>`);
 }
 
+/* ---------- weather (Open-Meteo: free, no sign-up, 16 days ahead) for Buxton ---------- */
+const WX_LOC = { lat: 53.259, lon: -1.911, name: 'Buxton' };
+const WX_CODES = [[0,'☀️','Sunny'],[1,'🌤️','Mostly sunny'],[2,'⛅','Partly cloudy'],[3,'☁️','Cloudy'],[45,'🌫️','Foggy'],[48,'🌫️','Freezing fog'],[51,'🌦️','Light drizzle'],[53,'🌦️','Drizzle'],[55,'🌧️','Heavy drizzle'],[56,'🌧️','Freezing drizzle'],[57,'🌧️','Freezing drizzle'],[61,'🌦️','Light rain'],[63,'🌧️','Rain'],[65,'🌧️','Heavy rain'],[66,'🌧️','Freezing rain'],[67,'🌧️','Freezing rain'],[71,'🌨️','Light snow'],[73,'🌨️','Snow'],[75,'❄️','Heavy snow'],[77,'🌨️','Snow grains'],[80,'🌦️','Showers'],[81,'🌧️','Heavy showers'],[82,'⛈️','Violent showers'],[85,'🌨️','Snow showers'],[86,'❄️','Heavy snow showers'],[95,'⛈️','Thunderstorms'],[96,'⛈️','Thunder and hail'],[99,'⛈️','Thunder and hail']];
+const wxInfo = c => { const x = WX_CODES.find(w => w[0] === c) || WX_CODES.filter(w => w[0] <= c).pop() || WX_CODES[3]; return { icon: x[1], text: x[2] }; };
+let WX = ls.get('dhq-wx') || null, wxLoading = false;
+async function loadWeather(){
+  if (wxLoading || (WX && Date.now() - WX.at < 3 * 3600e3)) return;
+  wxLoading = true;
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${WX_LOC.lat}&longitude=${WX_LOC.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,sunrise,sunset&timezone=Europe%2FLondon&forecast_days=16&wind_speed_unit=mph`;
+    const d = (await (await fetch(u)).json()).daily; if (!d?.time) return;
+    const days = {}; d.time.forEach((t, i) => { days[t] = { c: d.weather_code[i], hi: Math.round(d.temperature_2m_max[i]), lo: Math.round(d.temperature_2m_min[i]), rain: d.precipitation_probability_max?.[i] ?? null, wind: Math.round(d.wind_speed_10m_max?.[i] ?? 0), rise: (d.sunrise?.[i] || '').slice(11), set: (d.sunset?.[i] || '').slice(11) }; });
+    WX = { at: Date.now(), days }; ls.set('dhq-wx', WX);
+    if (S.tab === 'calendar' || S.tab === 'home') render();
+  } catch {} finally { wxLoading = false; }
+}
+const wxOn = ds => WX?.days?.[ds] || null;
+function wxLine(ds){
+  const w = wxOn(ds); if (!w) return '';
+  const i = wxInfo(w.c), tips = [];
+  if (w.rain >= 60) tips.push('take a brolly ☂️'); if (w.lo <= 0) tips.push('frosty, scrape the car 🧊'); if (w.wind >= 30) tips.push('windy 💨'); if ([71,73,75,77,85,86].includes(w.c)) tips.push('snow! ⛄');
+  return `<div class="dayx wx"><span style="font-size:26px">${i.icon}</span><span style="flex:1"><b>${i.text}</b> · ${w.hi}° / ${w.lo}°<span class="small" style="display:block;font-weight:500">💧 ${w.rain ?? '–'}% rain · 💨 ${w.wind} mph${w.rise ? ` · 🌅 ${w.rise} · 🌇 ${w.set}` : ''}${tips.length ? `<br>${tips.join(' · ')}` : ''}</span></span></div>`;
+}
 function dayExtras(ds){
-  const sd = schoolDay(ds), lv = leaveOn(ds); let h = '';
+  const sd = schoolDay(ds), lv = leaveOn(ds); let h = wxLine(ds);
   if (sd?.hol) h += `<div class="dayx shol">🎒 ${sd.hol.name} · back ${longDate(sd.hol.back)}</div>`;
   else if (sd?.first) h += `<div class="dayx term">🏫 First day of term</div>`;
   else if (sd?.last) h += `<div class="dayx term">🏫 Last day of term</div>`;
@@ -3106,7 +3133,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v8.4</p>`);
+    <p class="muted small">Doughty HQ v8.5</p>`);
 }
 
 function sheetChangePin(){
