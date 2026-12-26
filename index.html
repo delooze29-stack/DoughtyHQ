@@ -362,6 +362,7 @@ button.ast{background:#fff;box-shadow:0 2px 0 #c98a2a}button.ast:active{transfor
 .mt em{position:absolute;top:-7px;right:-5px;font:800 8px/1 system-ui;font-style:normal;color:#fff;background:#2471a3;border-radius:6px;padding:2px 3px}.mt.DL em{background:#5aa9e0}
 .bxe{margin:0 3px;font-weight:600}.wmk{font:800 10px/1 system-ui;color:#fff;border-radius:8px;padding:4px 6px;background:#e8909a}.wmk.TW{background:#c0392b}.glog li .bdd{display:inline}.bdd summary{cursor:pointer;list-style:none;display:inline}.bdd[open] summary .muted{display:none}.bdd summary::-webkit-details-marker{display:none}.bdd .bd{padding:4px 0 2px 10px;border-left:2px solid var(--line)}
 .tvrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 0;border-bottom:1px solid var(--line);font:inherit;color:inherit}
+.tvrow img.lg{object-fit:contain;background:#fff;padding:6px}
 .tvrow img,.tvnoimg{width:44px;height:62px;object-fit:cover;border-radius:6px;flex:none;background:var(--soft);display:grid;place-items:center;font-size:20px}
 .tvm{flex:1;min-width:0;display:flex;flex-direction:column}.tvm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tvin{font-size:18px}
 .tvcard{overflow:visible}.tvsticky{margin:0 0 4px}.tvsticky .seg{margin:0 0 6px}.tvtog{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tvtog .seg button{font-size:13px;padding:7px 2px}
@@ -4419,14 +4420,17 @@ async function tvLoad(ds){
     }
     let bc = [], chans = [];
     const g = await fetch(`./tv/${ds}.json`, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
-    if (g) { chans = g.channels; bc = g.p.map((r, k) => ({ id: `f${ds}${k}`, show: r.t, ep: r.u || '', time: r.s, end: r.e, run: r.m, ch: g.channels[r.c].n, main: !!g.channels[r.c].main, web: false, img: r.i || '', sum: r.d || '', genres: [], kind: /^\(\d{4}\)/.test(r.d || '') ? 'Movie' : '' })); }
+    if (g) { chans = g.channels; bc = g.p.map((r, k) => ({ id: `f${ds}${k}`, show: r.t, ep: r.u || '', time: r.s, end: r.e, run: r.m, ch: g.channels[r.c].n, logo: g.channels[r.c].logo || '', main: !!g.channels[r.c].main, web: false, img: r.i || '', sum: r.d || '', genres: [], kind: /^\(\d{4}\)/.test(r.d || '') ? 'Movie' : '' })); }
     else bc = (await get(`/schedule?country=GB&date=${ds}`)).map(tvNorm).filter(x => x.show).map(x => ({ ...x, main: true }));   // backup if the guide file is missing
     TVC[ds] = { at: Date.now(), items: [...bc, ...web.items], chans: chans.map(c => c.n), logos: Object.fromEntries(chans.map(c => [c.n, c.logo])) };
     try { for (const k of Object.keys(localStorage)) if ((k.startsWith('dhq-tvw-') && k.slice(8) < today()) || k.startsWith('dhq-tv-')) localStorage.removeItem(k); } catch {}
   } catch { TVC[ds] = { err: true, at: Date.now() }; }
   if (S.tab === 'lists' && S.listTab === 'tv') render();
 }
-const tvRow = (x, nowT) => `<button class="tvrow ${nowT && !x.web && x.time <= nowT && (x.end > nowT || x.end < x.time) ? 'now' : ''}" data-act="tvOpen" data-id="${x.id}">${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy">` : `<span class="tvnoimg">📺</span>`}
+// programme picture; if it's missing or won't load, show the channel logo instead, then a 📺
+const tvPic = x => x.img || x.logo ? `<img src="${esc(x.img || x.logo)}" class="${x.img ? '' : 'lg'}" alt="" loading="lazy" data-logo="${esc(x.img ? x.logo || '' : '')}" onerror="tvImgFail(this)">` : `<span class="tvnoimg">📺</span>`;
+window.tvImgFail = el => { const l = el.dataset.logo; if (l) { el.dataset.logo = ''; el.classList.add('lg'); el.src = l; } else { const s = document.createElement('span'); s.className = 'tvnoimg'; s.textContent = '📺'; el.replaceWith(s); } };
+const tvRow = (x, nowT) => `<button class="tvrow ${nowT && !x.web && x.time <= nowT && (x.end > nowT || x.end < x.time) ? 'now' : ''}" data-act="tvOpen" data-id="${x.id}">${tvPic(x)}
   <span class="tvm"><b>${x.kind === 'Movie' ? '🎬 ' : ''}${esc(x.show)}${nowT && !x.web && x.time <= nowT && (x.end > nowT || x.end < x.time) ? ' <span class="onnow">ON NOW</span>' : ''}</b><span class="small muted">${x.web ? (x.count > 1 ? `${x.count} new episodes` : 'New episode') : `${time12(x.time)}${x.run ? ` · ${x.run} min` : ''}`}${x.ep && !/^episode \d+$/i.test(x.ep) && x.ep !== x.show ? ` · ${esc(x.ep)}` : ''}</span></span>${wlHas(x.show) ? '<span class="tvin">🍿</span>' : ''}</button>`;
 const wl = () => (S.data.watchlist || []).slice();
 const wlHas = name => wl().some(w => !w.watched && w.title.toLowerCase() === String(name).toLowerCase());
@@ -4662,7 +4666,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v12.2</p>`);
+    <p class="muted small">Doughty HQ v12.3</p>`);
 }
 
 function sheetChangePin(){
@@ -4807,7 +4811,7 @@ const GAME_ACT = {
   tvRetry(){ delete TVC[S.tvDay]; ls.set('dhq-tvw-' + S.tvDay, null); render(); },
   tvOpen(id){
     const x = tvFind(id); if (!x) return;
-    openSheet(esc(x.show), `<div class="tvsheet">${x.img ? `<img src="${esc(x.img)}" alt="">` : ''}<div><b>${esc(x.ch)}</b><div class="small muted">${x.web ? (x.count > 1 ? `${x.count} new episodes` : 'New episode') + ' · ' + niceDate(S.tvDay) : `${niceDate(S.tvDay)}, ${time12(x.time)}${x.run ? ` · ${x.run} min` : ''}`}</div>
+    openSheet(esc(x.show), `<div class="tvsheet">${x.img ? `<img src="${esc(x.img)}" alt="" onerror="this.remove()">` : ''}<div><b>${esc(x.ch)}</b><div class="small muted">${x.web ? (x.count > 1 ? `${x.count} new episodes` : 'New episode') + ' · ' + niceDate(S.tvDay) : `${niceDate(S.tvDay)}, ${time12(x.time)}${x.run ? ` · ${x.run} min` : ''}`}</div>
       ${x.ep && x.ep !== x.show ? `<div class="small">${x.s ? `Series ${x.s}${x.n ? `, episode ${x.n}` : ''}: ` : ''}${esc(x.ep)}</div>` : ''}${x.genres.length ? `<div class="small muted">${esc(x.genres.join(', '))}</div>` : ''}</div></div>
       ${x.sum ? `<p class="small">${esc(x.sum)}</p>` : ''}
       <div class="sheet-acts" style="flex-direction:column;gap:8px">${wlHas(x.show) ? '<p class="small muted">🍿 Already on the watchlist</p>' : `<button class="btn" data-act="tvToList" data-id="${x.id}">🍿 Add to our watchlist</button>`}
