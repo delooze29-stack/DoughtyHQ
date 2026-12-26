@@ -261,7 +261,8 @@ html.dark .wxr.wet{background:#1b2c40}
 html.dark .actbtn.on{background:#1f3b22}
 .slot{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);font:inherit;color:inherit;border-radius:12px;padding:10px 12px;margin:6px 0}
 .slot .big{font-size:26px}
-.wxi3{position:absolute;top:1px;left:0;right:0;display:flex;justify-content:center;gap:1px;font-size:10px;line-height:1;pointer-events:none}.wxi3 i{font-style:normal}
+.wxi3{position:absolute;top:3px;left:0;right:0;display:flex;justify-content:center;gap:1px;font-size:10px;line-height:1;pointer-events:none}
+.day.haswx{padding-top:15px}.day.haswx .n{font-size:13px;line-height:1.1}.wxi3 i{font-style:normal}
 .wxi{position:absolute;top:1px;left:2px;font-size:10px;line-height:1}
 .dayx.shol{background:#e3f4e1;color:#245c22}.dayx.term{background:#e7eefb;color:#1d3f7a}.dayx.lv{background:#fdeedd;color:#7a3e05}
 .trow{padding:6px 8px;border-radius:8px;font-size:14px}.trow.hol{background:#e3f4e1;color:#245c22;margin:2px 0 6px}
@@ -1427,7 +1428,7 @@ const VIEWS = {
     for (let i = 0; i < cells; i++) {
       const ds = addDays(start, i), d = parse(ds), evs = eventsOn(ds);
       const sd = schoolDay(ds), lv = leaveOn(ds);
-      grid += `<button class="day ${d.getMonth() !== mo ? 'other' : ''} ${ds === t ? 'today' : ''} ${ds === S.calDay ? 'sel' : ''} ${sd?.hol ? 'shol' : ''} ${lv.length ? 'lv' : ''}" data-act="calDay" data-id="${ds}">
+      grid += `<button class="day ${d.getMonth() !== mo ? 'other' : ''} ${ds === t ? 'today' : ''} ${ds === S.calDay ? 'sel' : ''} ${sd?.hol ? 'shol' : ''} ${lv.length ? 'lv' : ''} ${wxOn(ds) && ds >= t ? 'haswx' : ''}" data-act="calDay" data-id="${ds}">
         ${lv.length ? `<span class="lvb">${lv.slice(0, 2).map(x => `<i style="background:${P(x.who).color}"></i>`).join('')}</span>` : ''}<span class="n">${d.getDate()}</span>${wxOn(ds) && ds >= t ? (blockIcons(ds) ? `<span class="wxi3">${blockIcons(ds).map(x => `<i>${x}</i>`).join('')}</span>` : `<span class="wxi">${wxInfo(wxOn(ds).c).icon}</span>`) : ''}<span class="dots">${evs.slice(0,4).map(e => `<i style="background:${evColour(e)}"></i>`).join('')}</span></button>`;
     }
     const dayEv = eventsOn(S.calDay);
@@ -3345,7 +3346,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v9.3</p>`);
+    <p class="muted small">Doughty HQ v9.4</p>`);
 }
 
 function sheetChangePin(){
