@@ -235,6 +235,10 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .sq.tile i{position:absolute;right:1px;bottom:0;font:600 6px/1 system-ui;font-style:normal}
 .sq.tile.new{background:#ffe9a6;outline:2px solid #2e7d32;z-index:1}
 .sq.tile.last{box-shadow:inset 0 -2px 0 #d9b15c,0 0 0 1.5px #e08a00}
+.rackwood{margin:10px auto 4px;padding:6px 6px 10px;border-radius:8px;background:linear-gradient(#a66a33,#7a4a1f);box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 4px 0 #5a3514,0 6px 10px rgba(0,0,0,.25);max-width:420px}
+.rackwood .rack{margin:0;gap:3px}
+.rslot{width:36px;height:42px;border-radius:6px;border:0;background:rgba(0,0,0,.22);box-shadow:inset 0 2px 4px rgba(0,0,0,.35)}
+.rackwood .rt{width:36px;height:42px;font-size:18px}
 .rack{touch-action:none;display:flex;gap:5px;justify-content:center;margin:10px 0 4px}
 .rt{width:42px;height:42px;border-radius:7px;border:0;background:#f5d48a;color:#3b2a10;font:800 20px/1 system-ui;position:relative;box-shadow:inset 0 -3px 0 #d9b15c}
 .rt i{position:absolute;right:3px;bottom:3px;font:700 9px/1 system-ui;font-style:normal}
@@ -3186,10 +3190,18 @@ function newScrabble(id, players){
 }
 const myRack = g => gDec(g.racks?.[S.me], g.id + S.me).split('').filter(Boolean);
 const bagOf = g => gDec(g.bag, g.id).split('').filter(Boolean);
-function rackView(g){
-  const r = myRack(g);
-  if (!G.rackOrder || G.rackOrder.length !== r.length || G.rackFor !== g.id + g.turnKey + r.join('')) { G.rackOrder = r.map((_, i) => i); G.rackFor = g.id + g.turnKey + r.join(''); }
-  return G.rackOrder.map(i => ({ i, l: r[i] }));
+// your rack has 9 slots so you can leave gaps; the layout is remembered on this phone, even between goes
+const RACK_SLOTS = 9;
+function rackSlots(g){
+  const r = myRack(g), key = 'dhq-rack-' + g.id, saved = ls.get(key) || [], slots = Array(RACK_SLOTS).fill(null), used = new Set();
+  saved.forEach((l, pos) => { if (!l || pos >= RACK_SLOTS) return; const i = r.findIndex((x, k) => x === l && !used.has(k)); if (i > -1) { slots[pos] = i; used.add(i); } });
+  r.forEach((_, i) => { if (used.has(i)) return; const pos = slots.indexOf(null); if (pos > -1) { slots[pos] = i; used.add(i); } });
+  ls.set(key, slots.map(i => i === null ? null : r[i]));
+  return slots;
+}
+function rackMove(g, from, to){
+  const key = 'dhq-rack-' + g.id, lay = ls.get(key) || []; if (from === to) return;
+  [lay[from], lay[to]] = [lay[to] ?? null, lay[from] ?? null]; ls.set(key, lay);
 }
 function scrabbleCheck(g, pl = G.placed){
   const board = g.board || {};
@@ -3273,12 +3285,12 @@ function findMoves(g, rack, limitMs = 2500){
 (() => {
   let d = null;
   document.addEventListener('pointerdown', e => {
-    const t = e.target.closest('#gRackRow .rt:not(.gone)'); if (!t || G.swapMode) return;
+    const t = e.target.closest('#gRackRow .rt'); if (!t || G.swapMode) return;
     d = { i: +t.dataset.id, pos: +t.dataset.pos, l: t.dataset.l, x: e.clientX, y: e.clientY, moved: false, ghost: null, src: t };
   });
   document.addEventListener('pointermove', e => {
     if (!d) return;
-    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+    if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 14) return;
     e.preventDefault();
     if (!d.moved) { d.moved = true; d.ghost = d.src.cloneNode(true); d.ghost.className = 'rt dragghost'; document.body.appendChild(d.ghost); d.src.style.opacity = '.3'; }
     // the tile floats above your finger so you can see the square underneath
@@ -3296,7 +3308,8 @@ function findMoves(g, rack, limitMs = 2500){
     const under = document.elementFromPoint(e.clientX, e.clientY);
     const sq = under?.closest('.sq[data-act="gCell"]'), rt = under?.closest('#gRackRow [data-pos]');
     if (sq) { G.sel = x.i; ACT.gCell(sq.dataset.id); return; }
-    if (rt) { const to = +rt.dataset.pos, ord = G.rackOrder, from = ord.indexOf(x.i); if (from > -1) { ord.splice(from, 1); ord.splice(to, 0, x.i); } render(); return; }
+    if (rt && +rt.dataset.pos === x.pos) { G.sel = G.sel === x.i ? null : x.i; render(); return; }   // a wobbly tap: just pick the letter
+    if (rt) { const g = (S.data.games || []).find(z => z.id === S.gameId); if (g) rackMove(g, x.pos, +rt.dataset.pos); G.sel = null; render(); return; }
     render();
   });
   document.addEventListener('click', e => { if (G.suppressClick && Date.now() - G.suppressClick < 400 && e.target.closest('#gRackRow, .scboard')) { e.stopPropagation(); e.preventDefault(); } }, true);
@@ -3309,7 +3322,7 @@ function scrabbleEndPatch(g){
   return { scores, status: 'done', winners, endedAt: Date.now() };
 }
 function viewScrabble(g){
-  const board = g.board || {}, mine = isMyTurn(g), rack = rackView(g), placedAt = Object.fromEntries(G.placed.map(p => [p.r + ',' + p.c, p]));
+  const board = g.board || {}, mine = isMyTurn(g), slots = rackSlots(g), rackL = myRack(g), placedAt = Object.fromEntries(G.placed.map(p => [p.r + ',' + p.c, p]));
   const usedIdx = new Set(G.placed.map(p => p.i)), chk = mine && G.placed.length ? scrabbleCheck(g) : null;
   let cells = '';
   for (let r = 0; r < 15; r++) for (let c = 0; c < 15; c++) {
@@ -3325,8 +3338,8 @@ function viewScrabble(g){
     ${g.status === 'done' ? gameOverBanner(g) : `<div class="gturn">${mine ? '<b>Your go!</b>' : `Waiting for <b>${esc(P(curPid(g)).name)}</b>`} · <span id="gTimer">${timeLeftTxt(g)}</span> · 🎒 ${left} left in the bag</div>`}
     <div class="scboard">${cells}</div>
     ${g.status === 'playing' ? `
-    <div class="rack" id="gRackRow">${rack.map(({ i, l }, pos) => usedIdx.has(i) ? `<span class="rt gone" data-pos="${pos}"></span>` : `<button class="rt ${G.sel === i ? 'sel' : ''} ${G.swap.has(i) ? 'sw' : ''}" data-act="gRack" data-id="${i}" data-pos="${pos}" data-l="${l}">${l === '?' ? '' : l}<i>${SC_VAL[l] || ''}</i></button>`).join('')}</div>
-    <div class="small muted" style="text-align:center;margin-bottom:4px">Drag letters onto the board, or drag them along your rack to rearrange</div>
+    <div class="rackwood"><div class="rack" id="gRackRow">${slots.map((i, pos) => i === null || usedIdx.has(i) ? `<button class="rslot" data-act="gSlot" data-id="${pos}" data-pos="${pos}" aria-label="Empty space"></button>` : `<button class="rt ${G.sel === i ? 'sel' : ''} ${G.swap.has(i) ? 'sw' : ''}" data-act="gRack" data-id="${i}" data-pos="${pos}" data-l="${rackL[i]}">${rackL[i] === '?' ? '' : rackL[i]}<i>${SC_VAL[rackL[i]] || ''}</i></button>`).join('')}</div></div>
+    <div class="small muted" style="text-align:center;margin-bottom:4px">Tap a letter then a square, or drag it. Move letters along the rack and leave gaps as you like</div>
     ${mine ? `${chk ? `<div class="gchk ${chk.err ? 'bad' : 'ok'}">${chk.err ? esc(chk.err) : `${chk.words.map(w => `${w.w} ${w.pts}`).join(' + ')}${chk.bingo ? ' + 50 for using all 7!' : ''} = <b>${chk.total} points</b>`}</div>` : `<div class="gchk">Tap a letter, then tap a square. Tap a placed letter to take it back.</div>`}
       <div class="gbtns">${G.swapMode ? `<button class="btn primary" data-act="gSwapGo">${G.swap.size ? `Swap ${G.swap.size} tile${G.swap.size > 1 ? 's' : ''}` : 'Pick tiles to swap'}</button><button class="btn" data-act="gSwapCancel">Cancel</button>` : `
         <button class="btn primary" data-act="gPlay" ${chk && !chk.err ? '' : 'aria-disabled="true"'}>Play</button>
@@ -3400,6 +3413,18 @@ function inviteView(g){
     ${!meIn ? `<div class="gbtns"><button class="btn primary" data-act="gameJoin" data-id="${g.id}">👍 I'm in!</button><button class="btn" data-act="gameDecline" data-id="${g.id}">No thanks</button></div>` : ''}
     ${g.by === S.me && inCount >= GAME_TYPES[g.type].min && inCount < g.players.length ? `<button class="btn" style="width:100%" data-act="gameStartNow" data-id="${g.id}">▶ Start now with the ${inCount} who are in</button>` : ''}`;
 }
+// who the game is waiting on, and a nudge button (once every 10 minutes per person)
+function waitingOn(g){
+  if (g.status === 'playing') return [curPid(g)];
+  if (g.status === 'setup') return g.players.filter(p => !(g.ready || {})[p]);
+  if (g.status === 'invite') return g.players.filter(p => !g.accepted?.[p]);
+  return [];
+}
+function nudgeBar(g){
+  const who = waitingOn(g).filter(p => p !== S.me); if (!who.length) return '';
+  return `<div class="gbtns" style="margin:4px 0 8px">${who.map(p => { const last = ls.get(`dhq-nudge-${g.id}-${p}`) || 0, wait = Math.ceil((last + 10 * 60e3 - Date.now()) / 60e3);
+    return `<button class="btn" data-act="gameNudge" data-id="${g.id}|${p}" ${wait > 0 ? 'aria-disabled="true"' : ''}>👋 Nudge ${esc(P(p).name)}${wait > 0 ? ` <span class="muted small">(${wait}m)</span>` : ''}</button>`; }).join('')}</div>`;
+}
 function gameOverBanner(g){
   const w = g.winners || [];
   return `<div class="gover">🏆 ${w.length > 1 ? `It's a draw between ${w.map(p => esc(P(p).name)).join(' & ')}!` : `${esc(P(w[0]).name)} wins!`}</div>`;
@@ -3428,6 +3453,7 @@ function viewGames(){
     const T = GAME_TYPES[g.type];
     return `<div class="ghead"><button class="gback" data-act="gameBack" aria-label="Back">‹</button><div style="flex:1;min-width:0"><b style="font-size:18px">${T.icon} ${T.name}</b><span class="muted small" style="display:block">${g.players.map(p => esc(P(p).name)).join(', ')}</span></div>
       ${canSetJobs() || g.by === S.me ? `<button class="gback" data-act="gameMenu" data-id="${g.id}" aria-label="Game options">⋯</button>` : ''}</div>
+      ${nudgeBar(g)}
       ${g.status === 'invite' || g.status === 'declined' ? inviteView(g) : g.type === 'scrabble' ? viewScrabble(g) : viewBattleships(g)}`;
   }
   setTimeout(syncResults, 0);
@@ -3532,7 +3558,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v10.3</p>`);
+    <p class="muted small">Doughty HQ v10.5</p>`);
 }
 
 function sheetChangePin(){
@@ -3632,6 +3658,14 @@ const GAME_ACT = {
     toast('🎮 Invites sent! It starts when everyone says yes');
     GAME_ACT.openGame(id);
   }),
+  gameNudge(v){
+    const [id, p] = v.split('|'), g = (S.data.games || []).find(x => x.id === id); if (!g) return;
+    const key = `dhq-nudge-${id}-${p}`, last = ls.get(key) || 0;
+    if (Date.now() - last < 10 * 60e3) { toast(`You've nudged ${P(p).name} already. Give them a few minutes!`); return; }
+    const T = GAME_TYPES[g.type], what = g.status === 'invite' ? `to answer the ${T.name} invite` : g.status === 'setup' ? 'to place your fleet' : 'to take your go';
+    queuePush('games', { to: p, title: `👋 ${P(S.me).name} nudged you!`, body: `Hurry up ${what} in ${T.name} 😄`, go: 'game|' + id });
+    ls.set(key, Date.now()); toast(`👋 Nudged ${P(p).name}`); render();
+  },
   gameJoin: guard(async id => { await answerInvite(id, true); }),
   gameDecline: guard(async id => { if (!await ask('Say no thanks to this game?')) return; await answerInvite(id, false); S.gameId = null; render(); }),
   gameStartNow: guard(async id => { const g = (S.data.games || []).find(x => x.id === id); if (!g) return; await startInvited(g, g.players.filter(p => g.accepted?.[p])); }),
@@ -3680,7 +3714,11 @@ const GAME_ACT = {
   }),
   gUnplace(k){ G.placed = G.placed.filter(p => p.r + ',' + p.c !== k); render(); },
   gRecall(){ G.placed = []; G.sel = null; render(); },
-  gShuffle(){ shuffleArr(G.rackOrder); render(); },
+  gShuffle(){ const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g) return; const key = 'dhq-rack-' + g.id, lay = ls.get(key) || [], pos = lay.map((l, k) => l ? k : -1).filter(k => k > -1), ls_ = shuffleArr(pos.map(k => lay[k])); pos.forEach((k, n) => { lay[k] = ls_[n]; }); ls.set(key, lay); render(); },
+  gSlot(pos){
+    const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || G.sel === null) return;
+    const from = rackSlots(g).indexOf(G.sel); if (from > -1) rackMove(g, from, +pos); G.sel = null; render();
+  },
   gSwapMode(){ const g = (S.data.games || []).find(x => x.id === S.gameId); if (bagOf(g).length < 7) { toast('You can only swap when there are 7 or more tiles in the bag'); return; } G.placed = []; G.swapMode = true; G.swap = new Set(); toast('Tap the letters you want to swap'); render(); },
   gSwapCancel(){ G.swapMode = false; G.swap = new Set(); render(); },
   gSwapGo: guard(async () => {
