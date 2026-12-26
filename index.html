@@ -228,8 +228,8 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .gp.on{border-color:#2e7d32;box-shadow:0 0 0 1px #2e7d32}
 .gturn{font-size:13px;margin:4px 0 8px;color:var(--muted)}
 .gturn b{color:var(--ink)}
-.scwrap{overflow:auto;max-height:min(78vh,720px);border-radius:6px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y}
-.scwrap.zoomed{max-height:calc(100vh - 330px - var(--safe-b));min-height:220px;touch-action:none}
+.scwrap{border-radius:6px}
+.scwrap.zoomed{overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;max-height:calc(100vh - 330px - var(--safe-b));min-height:220px;touch-action:none}
 .rackwood.stick{position:sticky;bottom:calc(66px + var(--safe-b));z-index:20}
 .sctable{position:relative;box-sizing:border-box;--z:1}
 .sctable.on{background:repeating-linear-gradient(90deg,#00000000 0 26px,#0000000d 26px 28px),linear-gradient(135deg,#8a5a2f,#6b4220 55%,#7d5129);border-radius:16px;box-shadow:inset 0 0 0 4px #5a3518}
@@ -245,7 +245,7 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .backrack i{width:calc(11px * var(--z));height:calc(13px * var(--z));border-radius:calc(2px * var(--z));background:linear-gradient(135deg,#e9c77d,#cfa65a);box-shadow:inset 0 -1px 0 #a9823c}
 .drink{width:calc(var(--pad) * .78);height:auto;flex:none}.tthing{width:calc(var(--pad) * 1.05);height:auto;display:block}
 .tcorner{position:absolute;display:flex;align-items:center;gap:3px;pointer-events:none}.tcorner b{font-size:calc(9px * var(--z));color:#fff;text-shadow:0 1px 2px #000}
-.tcorner.tl{top:calc(var(--pad) * .12);left:calc(var(--pad) * .12)}.tcorner.tr{top:calc(var(--pad) * .12);right:calc(var(--pad) * .12)}
+.tcorner.tl{top:calc(var(--pad) * .12);left:calc(var(--pad) * .12)}.tcorner.bl{bottom:calc(var(--pad) * .12);left:calc(var(--pad) * .12)}.tcorner.tr{top:calc(var(--pad) * .12);right:calc(var(--pad) * .12)}
 .scboard{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:#b9ab8d;padding:2px;border-radius:6px;touch-action:manipulation}
 .sczoom{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:13px}.sczoom .btn{padding:6px 12px;min-width:0}
 .sq.tile.new{touch-action:none}.sq.tile.selb{outline:3px solid #e08a00;transform:scale(1.12);z-index:2}
@@ -355,6 +355,7 @@ button.ast{background:#fff;box-shadow:0 2px 0 #c98a2a}button.ast:active{transfor
 .sldice{margin:8px 0}.sldie{display:inline-block;font-size:26px;line-height:1;vertical-align:-4px}.sldie.spin{animation:slspin .25s linear infinite}@keyframes slspin{to{transform:rotate(360deg)}}
 .slpick{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0}.slpick button{aspect-ratio:1;border-radius:12px;background:var(--soft);font-size:22px;display:grid;place-items:center;border:2px solid transparent}.slpick button.on{border-color:var(--accent);background:var(--card)}
 .bd{font-size:12px;opacity:.85;margin-top:4px;line-height:1.45}.bdd summary{cursor:pointer;list-style:none}.bdd summary::-webkit-details-marker{display:none}.bdd .bd{padding:4px 0 2px 10px;border-left:2px solid var(--line)}
+.drinkpick{margin:0 0 6px;font-size:13px}.drinkpick summary{cursor:pointer;font-weight:700}.drinkpick .seg button{display:flex;flex-direction:column;align-items:center;font-size:20px;padding:6px 2px}.drinkpick .seg small{font-size:10px}
 .glog{margin-top:12px;font-size:13px}.glog ul{margin:6px 0;padding-left:18px}.glog li{margin:4px 0}
 .glog .away{color:#b3261e;font-weight:700}
 .bsgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:#1d4e89;padding:4px;border-radius:10px;width:100%;max-width:440px;margin:0 auto;background-image:radial-gradient(circle at 30% 20%,#2a63a5,#1d4e89)}
@@ -1264,8 +1265,9 @@ function render(){
   const ae = document.activeElement, fk = ae?.dataset?.keep, sel = fk ? [ae.selectionStart, ae.selectionEnd] : null;
   const y = scrollY;
 
-  const main = $('#main');
+  const main = $('#main'), ow = $('#scwrap'); if (ow) G.scScroll = [ow.scrollLeft, ow.scrollTop];
   main.innerHTML = (VIEWS[S.tab] || VIEWS.home)();
+  { const sw = $('#scwrap'); if (sw && G.scScroll) { sw.scrollLeft = G.scScroll[0]; sw.scrollTop = G.scScroll[1]; } }
   main.className = S.tab === 'chat' ? 'chatpad' : '';
   for (const k in keep) { const el = $(`#main [data-keep="${k}"]`); if (el) el.value = keep[k]; }
   if (fk) { const el = $(`#main [data-keep="${fk}"]`); if (el) { el.focus({ preventScroll:true }); try { el.setSelectionRange(...sel); } catch {} } }
@@ -3455,12 +3457,26 @@ function scZoomOf(){ return G.zoom ??= Math.min(3, Math.max(1, +(ls.get('dhq-sc-
 // zoomed in, the board sits on a table with room round it, so you can scroll past every edge
 const scPad = z => z > 1 ? Math.round(62 * z + 50) : 0;
 const scTableStyle = z => `--z:${z};--pad:${scPad(z)}px;width:calc(${z * 100}% + ${2 * scPad(z)}px);padding:${scPad(z)}px`;
-// table things drawn from above: a mug of tea in each person's colour, orange juice with a straw for Jessica
+// table things drawn from above. Everyone picks their own drink (saved with their colour and badge)
+const SC_DRINKS = [['tea', '🫖', 'Tea'], ['coffee', '☕', 'Coffee'], ['beer', '🍺', 'Beer'], ['juice', '🧃', 'Juice'], ['milk', '🥛', 'Milk'], ['water', '💧', 'Water']];
+const drinkOf = p => S.data.profiles?.find(x => x.id === p)?.drink || (p === 'jessica' ? 'juice' : 'tea');
 function scDrink(p){
-  if (p === 'jessica') return `<svg class="drink" viewBox="0 0 100 100"><circle cx="50" cy="54" r="40" fill="#0003"/><circle cx="50" cy="50" r="40" fill="#e8f6ff" stroke="#b9dbef" stroke-width="3"/><circle cx="50" cy="50" r="33" fill="#ffa726"/><circle cx="50" cy="50" r="33" fill="url(#jg)"/><defs><radialGradient id="jg" cx=".35" cy=".35"><stop offset="0" stop-color="#ffe0a0"/><stop offset="1" stop-color="#fb8c00" stop-opacity="0"/></radialGradient></defs><ellipse cx="38" cy="36" rx="9" ry="5" fill="#fff8" transform="rotate(-30 38 36)"/><line x1="58" y1="44" x2="92" y2="10" stroke="#e53935" stroke-width="7" stroke-linecap="round"/><line x1="58" y1="44" x2="92" y2="10" stroke="#fff" stroke-width="7" stroke-dasharray="6 6" stroke-linecap="round"/><circle cx="58" cy="44" r="4" fill="#b71c1c"/></svg>`;
-  const c = P(p).color;
-  return `<svg class="drink" viewBox="0 0 120 100"><circle cx="52" cy="54" r="40" fill="#0003"/><rect x="82" y="40" width="30" height="20" rx="10" fill="none" stroke="${c}" stroke-width="8"/><circle cx="50" cy="50" r="40" fill="${c}"/><circle cx="50" cy="50" r="40" fill="url(#mg${p})"/><defs><radialGradient id="mg${p}" cx=".3" cy=".3"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity=".15"/></radialGradient></defs><circle cx="50" cy="50" r="32" fill="#f3efe9"/><circle cx="50" cy="50" r="28" fill="#b07a4a"/><circle cx="50" cy="50" r="28" fill="url(#tg)"/><defs><radialGradient id="tg" cx=".4" cy=".4"><stop offset="0" stop-color="#d9a877"/><stop offset="1" stop-color="#8a5a33"/></radialGradient></defs><ellipse cx="40" cy="40" rx="8" ry="4" fill="#fff6" transform="rotate(-35 40 40)"/></svg>`;
+  const d = drinkOf(p), c = P(p).color, id = 'dk' + p;
+  const shadow = `<circle cx="52" cy="55" r="40" fill="#0003"/>`, shine = `<ellipse cx="38" cy="36" rx="9" ry="4.5" fill="#fff7" transform="rotate(-35 38 36)"/>`;
+  // a mug: the handle is a ring tucked behind the body so every mug looks the same
+  const mug = (liquid, extra = '') => `<svg class="drink" viewBox="0 0 124 100">${shadow}<path d="M84 34 A17 17 0 1 1 84 66" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round"/><path d="M84 34 A17 17 0 1 1 84 66" fill="none" stroke="#0002" stroke-width="2" stroke-linecap="round" transform="translate(1.5 1.5)"/>
+    <circle cx="50" cy="50" r="40" fill="${c}"/><circle cx="50" cy="50" r="40" fill="url(#${id}m)"/><circle cx="50" cy="50" r="32" fill="#f1ede6"/><circle cx="50" cy="50" r="28" fill="${liquid}"/><circle cx="50" cy="50" r="28" fill="url(#${id}l)"/>${extra}${shine}
+    <defs><radialGradient id="${id}m" cx=".3" cy=".3"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></radialGradient><radialGradient id="${id}l" cx=".4" cy=".4"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></radialGradient></defs></svg>`;
+  // a glass: clear rim with the drink inside
+  const glass = (inner) => `<svg class="drink" viewBox="0 0 100 100">${shadow}<circle cx="50" cy="50" r="40" fill="#eef8ff" stroke="#bcdcee" stroke-width="3"/>${inner}${shine}</svg>`;
+  if (d === 'tea') return mug('#b9845a');
+  if (d === 'coffee') return mug('#4a2a14', `<circle cx="50" cy="50" r="22" fill="none" stroke="#a8754a" stroke-width="2.5" opacity=".8"/><path d="M50 58 C38 49 41 40 47 42 C49 43 50 45 50 46 C50 45 51 43 53 42 C59 40 62 49 50 58Z" fill="#d9b48a"/>`);
+  if (d === 'beer') return glass(`<circle cx="50" cy="50" r="34" fill="#e0a526"/><circle cx="50" cy="50" r="30" fill="#fff6e0"/>${[[40, 42, 3], [58, 46, 2.5], [48, 60, 3.5], [62, 58, 2], [36, 56, 2], [52, 36, 2]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#e8d6a8" stroke-width="1"/>`).join('')}`);
+  if (d === 'milk') return glass(`<circle cx="50" cy="50" r="33" fill="#fbfbf8"/><circle cx="50" cy="50" r="33" fill="none" stroke="#e6e6e0" stroke-width="2"/>`);
+  if (d === 'water') return glass(`<circle cx="50" cy="50" r="33" fill="#cfeaf8"/><rect x="34" y="36" width="15" height="15" rx="3" fill="#f4fbff" stroke="#b6dcef" transform="rotate(12 41 43)"/><rect x="50" y="50" width="14" height="14" rx="3" fill="#f4fbff" stroke="#b6dcef" transform="rotate(-18 57 57)"/><circle cx="62" cy="38" r="9" fill="#fff59d" stroke="#fbc02d" stroke-width="2"/><path d="M62 29 V47 M53 38 H71 M56 32 L68 44 M68 32 L56 44" stroke="#fbc02d" stroke-width=".8"/>`);
+  return glass(`<circle cx="50" cy="50" r="33" fill="#ffa726"/><circle cx="50" cy="50" r="33" fill="url(#${id}j)"/><defs><radialGradient id="${id}j" cx=".35" cy=".35"><stop offset="0" stop-color="#ffe0a0"/><stop offset="1" stop-color="#fb8c00" stop-opacity="0"/></radialGradient></defs><line x1="58" y1="44" x2="92" y2="10" stroke="#e53935" stroke-width="7" stroke-linecap="round"/><line x1="58" y1="44" x2="92" y2="10" stroke="#fff" stroke-width="7" stroke-dasharray="6 6" stroke-linecap="round"/><circle cx="58" cy="44" r="4" fill="#b71c1c"/>`);
 }
+const scPopcorn = () => `<svg class="tthing" viewBox="0 0 100 100"><circle cx="52" cy="55" r="44" fill="#0003"/><circle cx="50" cy="50" r="44" fill="#e53935"/>${Array.from({ length: 12 }, (_, k) => `<path d="M${50 + 44 * Math.cos(k * Math.PI / 6)} ${50 + 44 * Math.sin(k * Math.PI / 6)} L50 50 L${50 + 44 * Math.cos((k + .5) * Math.PI / 6)} ${50 + 44 * Math.sin((k + .5) * Math.PI / 6)}Z" fill="#fff"/>`).join('')}<circle cx="50" cy="50" r="36" fill="#fff8e1"/>${[[38, 38], [52, 34], [64, 42], [34, 52], [48, 48], [62, 56], [42, 64], [56, 66], [30, 44], [70, 50], [46, 30], [58, 48]].map(([x, y], k) => `<g transform="translate(${x} ${y}) rotate(${k * 37})"><circle r="6" fill="#fff3c4"/><circle cx="4" cy="-3" r="4.5" fill="#fffbe8"/><circle cx="-4" cy="2" r="4" fill="#ffe8a0"/><circle cx="1" cy="1" r="1.6" fill="#e0a526"/></g>`).join('')}</svg>`;
 const scPlate = () => `<svg class="tthing" viewBox="0 0 100 100"><circle cx="50" cy="54" r="44" fill="#0003"/><circle cx="50" cy="50" r="44" fill="#fafafa" stroke="#ddd" stroke-width="2"/><circle cx="50" cy="50" r="34" fill="none" stroke="#e8e8e8" stroke-width="2"/>${[[36, 40], [62, 38], [48, 64], [66, 62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="#c98a43" stroke="#a86c2e" stroke-width="2"/><circle cx="${x - 4}" cy="${y - 3}" r="2" fill="#5d3a1a"/><circle cx="${x + 4}" cy="${y + 2}" r="2" fill="#5d3a1a"/><circle cx="${x + 1}" cy="${y - 6}" r="1.6" fill="#5d3a1a"/>`).join('')}</svg>`;
 const scBag = n => `<svg class="tthing" viewBox="0 0 100 100"><ellipse cx="52" cy="56" rx="40" ry="38" fill="#0003"/><path d="M50 12 C20 14 10 40 12 60 C14 82 34 92 50 92 C66 92 86 82 88 60 C90 40 80 14 50 12Z" fill="#6a1b9a"/><path d="M50 12 C20 14 10 40 12 60 C14 82 34 92 50 92" fill="none" stroke="#9c4dcc" stroke-width="4" opacity=".6"/><circle cx="50" cy="20" r="9" fill="#4a148c"/><path d="M41 20 Q50 30 59 20" stroke="#ffd54a" stroke-width="3" fill="none"/><text x="50" y="66" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">${n}</text></svg>`;
 function scSeats(g){
@@ -3469,7 +3485,7 @@ function scSeats(g){
     return `<div class="seat ${where}"><div class="seatn">${go ? '⏳ ' : ''}${esc(P(p).name)} · ${g.scores?.[p] || 0}</div><div class="seatrow"><div class="backrack">${'<i></i>'.repeat(n)}</div>${scDrink(p)}</div></div>`; };
   return others.map((p, i) => seat(p, spots[i])).join('')
     + `<div class="seat s-bottom"><div class="seatrow">${scDrink(S.me)}<div class="seatn">You${isMyTurn(g) ? ' · your go!' : ''}</div></div></div>`
-    + `<div class="tcorner tl">${scPlate()}</div><div class="tcorner tr">${scBag(bagOf(g).length)}</div>`;
+    + `<div class="tcorner tl">${scPlate()}</div><div class="tcorner tr">${scBag(bagOf(g).length)}</div><div class="tcorner bl">${scPopcorn()}</div>`;
 }
 function setScZoom(z, keep){
   z = Math.min(3, Math.max(1, z)); const w = $('#scwrap'), t = w?.querySelector('.sctable');
@@ -3512,7 +3528,6 @@ function setScZoom(z, keep){
   document.addEventListener('scroll', e => { if (e.target?.id === 'scwrap') G.scScroll = [e.target.scrollLeft, e.target.scrollTop]; }, true);
 })();
 function viewScrabble(g){
-  if (G.scScroll && scZoomOf() > 1) setTimeout(() => { const w = $('#scwrap'); if (w) { w.scrollLeft = G.scScroll[0]; w.scrollTop = G.scScroll[1]; } }, 0);
   const board = g.board || {}, mine = isMyTurn(g), slots = rackSlots(g), rackL = myRack(g), placedAt = Object.fromEntries(G.placed.map(p => [p.r + ',' + p.c, p]));
   const usedIdx = new Set(G.placed.map(p => p.i)), chk = mine && G.placed.length ? scrabbleCheck(g) : null;
   let cells = '';
@@ -3528,6 +3543,7 @@ function viewScrabble(g){
   return `<div class="gscores">${sc}</div>
     ${g.status === 'done' ? gameOverBanner(g) : `<div class="gturn">${mine ? '<b>Your go!</b>' : `Waiting for <b>${esc(P(curPid(g)).name)}</b>`} · <span id="gTimer">${timeLeftTxt(g)}</span> · 🎒 ${left} left in the bag · ${scUK(g) ? '🇬🇧 UK words' : '🇬🇧🇺🇸 UK + US words'}</div>`}
     <div class="sczoom"><button class="btn" data-act="scZoom" data-id="-1" aria-label="Zoom out">➖</button><span>🔍 ${Math.round(scZoomOf() * 100)}%</span><button class="btn" data-act="scZoom" data-id="1" aria-label="Zoom in">➕</button>${scZoomOf() > 1 ? '<button class="btn" data-act="scZoom" data-id="0">Fit</button>' : ''}<span class="small muted">or pinch</span></div>
+    ${g.players.includes(S.me) ? `<details class="drinkpick"><summary>${SC_DRINKS.find(d => d[0] === drinkOf(S.me))?.[1] || '🫖'} My drink</summary><div class="seg">${SC_DRINKS.map(([k, ic, n]) => `<button class="${drinkOf(S.me) === k ? 'on' : ''}" data-act="pickDrink" data-id="${k}">${ic}<small>${n}</small></button>`).join('')}</div></details>` : ''}
     <div class="scwrap ${scZoomOf() > 1 ? 'zoomed' : ''}" id="scwrap"><div class="sctable ${scZoomOf() > 1 ? 'on' : ''}" style="${scTableStyle(scZoomOf())}">${scZoomOf() > 1 ? scSeats(g) : ''}<div class="scboard">${cells}</div></div></div>
     ${g.status === 'playing' ? `
     <div class="rackwood ${scZoomOf() > 1 ? 'stick' : ''}"><div class="rack" id="gRackRow">${slots.map((i, pos) => i === null || usedIdx.has(i) ? `<button class="rslot" data-act="gSlot" data-id="${pos}" data-pos="${pos}" aria-label="Empty space"></button>` : `<button class="rt ${G.sel === i ? 'sel' : ''} ${G.swap.has(i) ? 'sw' : ''}" data-act="gRack" data-id="${i}" data-pos="${pos}" data-l="${rackL[i]}">${rackL[i] === '?' ? '' : rackL[i]}<i>${SC_VAL[rackL[i]] || ''}</i></button>`).join('')}</div></div>
@@ -4532,7 +4548,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v11.7</p>`);
+    <p class="muted small">Doughty HQ v11.8</p>`);
 }
 
 function sheetChangePin(){
@@ -4670,6 +4686,7 @@ const GAME_ACT = {
     if (G.selB && isMyTurn(g)) { const k = G.selB; G.placed = G.placed.filter(p => p.r + ',' + p.c !== k); G.selB = null; G.sel = i; ACT.gCell(k); return; }
     G.sel = G.sel === i ? null : i; render();
   },
+  pickDrink: guard(async k => { const old = S.data.profiles?.find(x => x.id === S.me) || {}; const { id, ...rest } = old; await S.store.put('profiles', S.me, clean({ ...rest, drink: k, updated: now() })); toast(`${SC_DRINKS.find(d => d[0] === k)?.[1]} Enjoy your ${SC_DRINKS.find(d => d[0] === k)?.[2].toLowerCase()}!`); }),
   scZoom(d){ d = +d; const z = scZoomOf(); if (z === 1 && d > 0) G.scScroll = null; setScZoom(d === 0 ? 1 : d > 0 ? (SC_ZOOMS.find(v => v > z + .01) || 3) : ([...SC_ZOOMS].reverse().find(v => v < z - .01) || 1)); render(); },
   gPlaced(k){
     const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g)) return;
@@ -5337,7 +5354,7 @@ const ACT = {
   lookEmoji(e, el){ $$('.emo', sheetRoot()).forEach(b => b.classList.toggle('on', b === el)); const a = $('#lookPrev .av', sheetRoot()); if (a) a.innerHTML = e ? `<span class="av-emo">${e}</span>` : esc(P(S.me).name[0]); },
   lookSave: guard(async () => {
     const r = sheetRoot(), color = $('.swatch.on', r)?.dataset.id || P00(S.me).color, emoji = $('.emo.on', r)?.dataset.id || '';
-    closeSheet(); await S.store.put('profiles', S.me, { color, emoji, updated: now() }); toast('Saved');
+    closeSheet(); const old = S.data.profiles?.find(x => x.id === S.me) || {}; await S.store.put('profiles', S.me, clean({ color, emoji, drink: old.drink, updated: now() })); toast('Saved');
   }),
   hideAlertHint(){ ls.set('dhq-hide-alerthint', today()); render(); },
   whatsNew(){ closeSheet(); sheetActivity(); },
