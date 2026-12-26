@@ -241,7 +241,8 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .rt.sel{transform:translateY(-6px);outline:3px solid #2e7d32}
 .rt.sw{outline:3px solid #b3261e;opacity:.7}
 .rt.dragghost{position:fixed;z-index:300;pointer-events:none;transform:scale(1.15);box-shadow:0 8px 18px rgba(0,0,0,.35)}
-.sq.dropok{outline:3px solid #2e7d32;z-index:2}
+.sq.dropok{outline:3px solid #2e7d32;z-index:2;transform:scale(1.25);box-shadow:0 0 0 3px rgba(46,125,50,.35)}
+.sq.dropok[data-prev]::after{content:attr(data-prev);position:absolute;inset:0;display:grid;place-items:center;background:#ffe9a6;color:#3b2a10;font:800 13px/1 system-ui;border-radius:2px;opacity:.9}
 .rt.gone{background:transparent;box-shadow:inset 0 0 0 2px var(--line)}
 .letters{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 .letters .rt{width:100%}
@@ -3280,14 +3281,15 @@ function findMoves(g, rack, limitMs = 2500){
     if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
     e.preventDefault();
     if (!d.moved) { d.moved = true; d.ghost = d.src.cloneNode(true); d.ghost.className = 'rt dragghost'; document.body.appendChild(d.ghost); d.src.style.opacity = '.3'; }
-    d.ghost.style.left = (e.clientX - 21) + 'px'; d.ghost.style.top = (e.clientY - 34) + 'px';
-    $$('.sq.dropok').forEach(x => x.classList.remove('dropok'));
+    // the tile floats above your finger so you can see the square underneath
+    d.ghost.style.left = (e.clientX - 21) + 'px'; d.ghost.style.top = (e.clientY - 80) + 'px';
+    $$('.sq.dropok').forEach(x => { x.classList.remove('dropok'); x.removeAttribute('data-prev'); });
     const under = document.elementFromPoint(e.clientX, e.clientY);
-    const sq = under?.closest('.sq[data-act="gCell"]'); if (sq) sq.classList.add('dropok');
+    const sq = under?.closest('.sq[data-act="gCell"]'); if (sq) { sq.classList.add('dropok'); sq.dataset.prev = d.l === '?' ? '?' : d.l; }
   }, { passive: false });
   document.addEventListener('pointerup', e => {
     if (!d) return; const x = d; d = null;
-    $$('.sq.dropok').forEach(z => z.classList.remove('dropok'));
+    $$('.sq.dropok').forEach(z => { z.classList.remove('dropok'); z.removeAttribute('data-prev'); });
     if (!x.moved) return;
     x.ghost?.remove(); x.src.style.opacity = '';
     G.suppressClick = Date.now();
@@ -3494,7 +3496,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v10.1</p>`);
+    <p class="muted small">Doughty HQ v10.2</p>`);
 }
 
 function sheetChangePin(){
