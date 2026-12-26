@@ -370,7 +370,8 @@ button.ast{background:#fff;box-shadow:0 2px 0 #c98a2a}button.ast:active{transfor
 .tvrow.now{background:linear-gradient(90deg,#2e9d5522,transparent)}.onnow{font:800 9px/1 system-ui;background:#2e9d55;color:#fff;border-radius:6px;padding:2px 5px;vertical-align:2px;margin-left:4px}.tvf{margin:8px 0;font-size:13px}.tvf input{vertical-align:-2px}
 .wlc{display:flex;gap:10px;padding:10px;margin-bottom:8px;box-shadow:none;border:1px solid var(--line)}.wlc img,.tvnoimg.big{width:58px;height:82px;object-fit:cover;border-radius:8px;flex:none}
 .wlm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.wlv{display:flex;align-items:center;gap:3px;flex-wrap:wrap}.wlb{display:flex;gap:4px;flex-wrap:wrap}.wlb .btn{padding:6px 9px;font-size:13px;flex:1}
-.tvsheet{display:flex;gap:12px;margin-bottom:8px}.tvsheet img{width:90px;border-radius:8px;flex:none}
+.tvsheet{display:flex;gap:12px;margin-bottom:8px}
+.tmrow{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}.tmc{flex:none;width:96px;text-align:left;font:600 11px/1.25 system-ui;color:inherit;position:relative;scroll-snap-align:start}.tmc img{width:96px;height:144px;object-fit:cover;border-radius:8px;display:block;margin-bottom:4px;background:var(--soft);box-shadow:var(--shadow)}.tmc span:not(.tmin){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tmin{position:absolute;top:4px;right:4px;font-size:16px}.tvsheet img{width:90px;border-radius:8px;flex:none}
 .famgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 -14px 12px;padding:4px 14px 8px;position:sticky;top:var(--hdrh,60px);z-index:15;background:var(--bg);backdrop-filter:blur(8px)}.famgrid button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px 5px;border-radius:12px;background:var(--card);box-shadow:var(--shadow);font:600 12px/1.2 system-ui;color:var(--muted);border:2px solid transparent}.famgrid button span{font-size:18px;line-height:1.1}.famgrid button.on{border-color:var(--accent);color:var(--ink);font-weight:800}
 .glog{margin-top:12px;font-size:13px}.glog ul{margin:6px 0;padding-left:18px}.glog li{margin:4px 0}
 .glog .away{color:#b3261e;font-weight:700}
@@ -4466,10 +4467,52 @@ function viewTV(){
       ${want.length ? want.map(wlCard).join('') : `<p class="muted small">Add shows and films the family wants to watch, then everyone can vote 👍.</p>`}
       <button class="btn primary" style="width:100%" data-act="wlAdd">➕ Add a show or film</button>
       ${done.length ? `<details class="glog"><summary>✅ Watched (${done.length})</summary><ul>${done.slice(0, 20).map(w => `<li><b>${esc(w.title)}</b> <span class="muted small">${niceDate(ymd(new Date(w.watchedAt)))}</span></li>`).join('')}</ul></details>` : ''}</section>
+    ${viewStreaming()}
     <section class="card tvcard"><div class="card-h"><h2>📺 TV guide</h2></div>
       ${!D || D.loading || D.err ? `<div class="seg scroll">${days.map((d, k) => `<button class="${d === ds ? 'on' : ''}" data-act="tvDay" data-id="${d}">${k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : niceDate(d)}</button>`).join('')}</div>` : ''}
       ${guide}</section>`;
 }
+/* ---- Netflix, Prime and Disney+ from TMDB (through our Cloudflare worker, which keeps the TMDB key secret) ---- */
+const TMDB = 'https://doughty-hq-alexa.delooze29.workers.dev/tmdb/3';
+const TMDB_IMG = 'https://image.tmdb.org/t/p/';
+const SVC = [['netflix', 'Netflix', 8], ['prime', 'Prime Video', 9], ['disney', 'Disney+', 337]];
+const TMC = {};   // results loaded this session
+const tmClean = r => (r.results || []).filter(x => !x.adult && !x.softcore && x.poster_path);
+const tmItem = (x, kind) => ({ id: x.id, kind: kind || (x.media_type === 'movie' ? 'movie' : 'tv'), title: x.title || x.name || '', year: (x.release_date || x.first_air_date || '').slice(0, 4),
+  poster: x.poster_path ? TMDB_IMG + 'w185' + x.poster_path : '', sum: x.overview || '', score: x.vote_average ? Math.round(x.vote_average * 10) / 10 : null });
+async function tmGet(path){ const r = await fetch(TMDB + path); if (!r.ok) throw new Error('tmdb ' + r.status); return r.json(); }
+async function tmLoad(svc){
+  if (TMC[svc]?.loading || TMC[svc]?.at > Date.now() - 6 * 3600e3) return;
+  const s = SVC.find(x => x[0] === svc); TMC[svc] = { loading: true };
+  const base = `watch_region=GB&with_watch_providers=${s[2]}&with_watch_monetization_types=flatrate&include_adult=false&language=en-GB`;
+  const recent = addDays(today(), -120);
+  try {
+    const [tv, films, fresh] = await Promise.all([
+      tmGet(`/discover/tv?${base}&sort_by=popularity.desc&vote_count.gte=60`),
+      tmGet(`/discover/movie?${base}&sort_by=popularity.desc&vote_count.gte=100`),
+      tmGet(`/discover/movie?${base}&sort_by=popularity.desc&primary_release_date.gte=${recent}`)]);
+    TMC[svc] = { at: Date.now(), tv: tmClean(tv).map(x => tmItem(x, 'tv')), films: tmClean(films).map(x => tmItem(x, 'movie')), fresh: tmClean(fresh).map(x => tmItem(x, 'movie')) };
+  } catch { TMC[svc] = { err: true, at: 0 }; }
+  if (S.tab === 'lists' && S.listTab === 'tv') render();
+}
+const tmCard = x => `<button class="tmc" data-act="tmOpen" data-id="${x.kind}|${x.id}"><img src="${esc(x.poster)}" alt="" loading="lazy">${wlHas(x.title) ? '<span class="tmin">🍿</span>' : ''}<span>${esc(x.title)}</span></button>`;
+const tmRow = (title, list) => list?.length ? `<h3 class="sub tvch">${title}</h3><div class="tmrow">${list.slice(0, 20).map(tmCard).join('')}</div>` : '';
+function viewStreaming(){
+  const svc = SVC.some(x => x[0] === S.tmSvc) ? S.tmSvc : 'netflix', D = TMC[svc];
+  if (!D || (!D.loading && !D.at && !D.err)) setTimeout(() => tmLoad(svc), 0);
+  const body = !D || D.loading ? '<p class="muted">Loading…</p>' : D.err ? '<p class="muted">Couldn\'t load this just now.</p><button class="btn" data-act="tmRetry">Try again</button>'
+    : tmRow('🔥 Popular shows', D.tv) + tmRow('🎬 Popular films', D.films) + tmRow('🆕 Newer films', D.fresh);
+  return `<section class="card"><div class="card-h"><h2>🍿 On streaming</h2></div>
+    <div class="seg">${SVC.map(([k, n]) => `<button class="${k === svc ? 'on' : ''}" data-act="tmSvc" data-id="${k}">${n}</button>`).join('')}</div>
+    ${body}
+    <p class="small muted" style="margin-top:10px">Film and TV info from TMDB. Where-to-watch data from JustWatch. Tap a poster to add it to the watchlist.</p></section>`;
+}
+// where can we watch it in the UK (subscription services first)
+async function tmWhere(kind, id){
+  try { const r = await tmGet(`/${kind}/${id}/watch/providers`), gb = r.results?.GB; if (!gb) return [];
+    return [...new Set([...(gb.flatrate || []), ...(gb.free || []), ...(gb.ads || [])].map(p => p.provider_name.replace(/ with Ads$| Standard with Ads$| Amazon Channel$/, '')))]; } catch { return []; }
+}
+
 function tvFind(id){ for (const d of Object.values(TVC)) { const x = d.items?.find(i => String(i.id) === String(id)); if (x) return x; } return null; }
 async function wlAddItem(item){
   if (wlHas(item.title)) { toast(`${item.title} is already on the list`); return; }
@@ -4666,7 +4709,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v12.3</p>`);
+    <p class="muted small">Doughty HQ v12.4</p>`);
 }
 
 function sheetChangePin(){
@@ -4825,16 +4868,38 @@ const GAME_ACT = {
     await S.store.add('events', clean({ title: `📺 ${title}`, type: 'outing', date, allDay: false, start, end, who: PEOPLE.map(p => p.id), repeat: 'none', notes: where ? `On ${where}` : '', askRsvp: true, by: S.me, createdAt: now() }));
     closeSheet(); toast(`📅 ${title} is on the calendar for ${longDate(date)}, ${time12(start)}`);
   }),
+  tmSvc(k){ S.tmSvc = k; render(); },
+  tmRetry(){ const k = S.tmSvc || 'netflix'; delete TMC[k]; render(); },
+  tmOpen(v){
+    const [kind, id] = v.split('|'), all = [...Object.values(TMC).flatMap(d => [...(d.tv || []), ...(d.films || []), ...(d.fresh || [])]), ...(G.tmRes || [])];
+    const x = all.find(i => i.kind === kind && String(i.id) === id); if (!x) return; G.tmOpenItem = x;
+    openSheet(esc(x.title), `<div class="tvsheet">${x.poster ? `<img src="${esc(x.poster)}" alt="">` : ''}<div><b>${kind === 'movie' ? '🎬 Film' : '📺 TV show'}${x.year ? ` · ${x.year}` : ''}</b>${x.score ? `<div class="small">⭐ ${x.score}/10</div>` : ''}
+      <div class="small muted" id="tmWhere">Checking where to watch…</div></div></div>${x.sum ? `<p class="small">${esc(x.sum)}</p>` : ''}
+      <div class="sheet-acts" style="flex-direction:column;gap:8px">${wlHas(x.title) ? '<p class="small muted">🍿 Already on the watchlist</p>' : `<button class="btn" data-act="tmToList">🍿 Add to our watchlist</button>`}
+        <button class="btn primary" data-act="tmWatch">📅 Watch it together</button></div>`);
+    tmWhere(kind, id).then(w => { x.where = w; const el = $('#tmWhere'); if (el) el.textContent = w.length ? `On ${w.slice(0, 4).join(', ')}` : 'Not on a UK streaming service right now'; });
+  },
+  tmToList: guard(async () => { const x = G.tmOpenItem; if (!x) return; const w = x.where || await tmWhere(x.kind, x.id);
+    await wlAddItem({ title: x.title, where: w[0] || (SVC.find(s => s[0] === S.tmSvc)?.[1]) || undefined, kind: x.kind === 'movie' ? 'film' : 'tv', img: x.poster || undefined, tmdb: x.id, tmKind: x.kind }); closeSheet(); }),
+  tmWatch(){ const x = G.tmOpenItem; if (!x) return; closeSheet(); setTimeout(() => sheetWatchPlan(x.title, (x.where || [])[0] || ''), 250); },
   wlAdd(){
-    openSheet('🍿 Add to the watchlist', `<div style="display:flex;gap:6px"><input id="tvq" placeholder="Search for a TV show, or type a film" style="flex:1" autocomplete="off"><button class="btn primary" data-act="wlSearch">🔍</button></div>
+    openSheet('🍿 Add to the watchlist', `<div style="display:flex;gap:6px"><input id="tvq" placeholder="Search for a film or TV show" style="flex:1" autocomplete="off"><button class="btn primary" data-act="wlSearch">🔍</button></div>
       <div id="tvres" style="margin-top:8px"></div>`, r => $('#tvq', r)?.focus());
   },
   wlSearch: guard(async () => {
     const q = ($('#tvq')?.value || '').trim(), out = $('#tvres'); if (!q || !out) return;
     out.innerHTML = '<p class="muted small">Searching…</p>';
-    let res = []; try { res = await fetch(`${TV_API}/search/shows?q=${encodeURIComponent(q)}`).then(r => r.json()); } catch {}
-    G.tvRes = res.slice(0, 8).map(r => r.show);
-    out.innerHTML = G.tvRes.map((sh, i) => `<button class="tvrow" data-act="wlPick" data-id="${i}">${sh.image?.medium ? `<img src="${esc(sh.image.medium)}" alt="">` : '<span class="tvnoimg">📺</span>'}<span class="tvm"><b>${esc(sh.name)}</b><span class="small muted">${[sh.premiered?.slice(0, 4), sh.network?.name || sh.webChannel?.name].filter(Boolean).map(esc).join(' · ')}</span></span></button>`).join('')
+    let found = '';
+    try {
+      const r = await tmGet(`/search/multi?query=${encodeURIComponent(q)}&include_adult=false&language=en-GB&region=GB`);
+      G.tmRes = tmClean(r).filter(x => x.media_type === 'movie' || x.media_type === 'tv').slice(0, 8).map(x => tmItem(x));
+      found = G.tmRes.map(x => `<button class="tvrow" data-act="tmOpen" data-id="${x.kind}|${x.id}"><img src="${esc(x.poster)}" alt=""><span class="tvm"><b>${esc(x.title)}</b><span class="small muted">${x.kind === 'movie' ? '🎬 Film' : '📺 TV'}${x.year ? ' · ' + x.year : ''}</span></span></button>`).join('');
+    } catch {
+      let res = []; try { res = await fetch(`${TV_API}/search/shows?q=${encodeURIComponent(q)}`).then(r => r.json()); } catch {}
+      G.tvRes = res.slice(0, 8).map(r => r.show);
+      found = G.tvRes.map((sh, i) => `<button class="tvrow" data-act="wlPick" data-id="${i}">${sh.image?.medium ? `<img src="${esc(sh.image.medium)}" alt="">` : '<span class="tvnoimg">📺</span>'}<span class="tvm"><b>${esc(sh.name)}</b><span class="small muted">${[sh.premiered?.slice(0, 4), sh.network?.name || sh.webChannel?.name].filter(Boolean).map(esc).join(' · ')}</span></span></button>`).join('');
+    }
+    out.innerHTML = found
       + `<div class="card" style="margin-top:8px;padding:10px"><b>Not there, or it's a film?</b><p class="small muted" style="margin:4px 0">Add "${esc(q)}" as it is:</p>
         <div class="seg" id="wlKind"><button class="on" data-act="segPick2" data-id="wlKind|film" data-v="film">🎬 Film</button><button data-act="segPick2" data-id="wlKind|tv" data-v="tv">📺 TV show</button></div>
         <select id="wlWhere" style="width:100%;margin:6px 0"><option value="">Where to watch? (optional)</option>${TV_WHERE.map(w => `<option>${esc(w)}</option>`).join('')}</select>
