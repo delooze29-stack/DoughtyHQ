@@ -3800,12 +3800,12 @@ function viewAnimal(g){
 }
 
 /* ================= BOWLING ENGINE (Bowling game, vote bowl-offs and the test page) ================= */
-const BW = 220, LANE_L = 30, LANE_R = 190, BALL_R = 15, PIN_R = 8.5, BALL_Y = 470, LANE_END = 60, FOUL_Y = 492;
-const PIN_SP = 34, ROW_SP = 30, HEAD_Y = 200;
+const BW = 220, LANE_L = 30, LANE_R = 190, BALL_R = 12, PIN_R = 8, BALL_Y = 1480, LANE_END = 60, FOUL_Y = 1505;
+const PIN_SP = 36, ROW_SP = 31, HEAD_Y = 220, RET_X = 221, LANE_PITCH = 240;
 const BOWL_PINS = (() => { const a = []; for (let k = 0; k < 4; k++) for (let i = 0; i <= k; i++) a.push({ x: 110 + (i - k / 2) * PIN_SP, y: HEAD_Y - ROW_SP * k }); return a; })();
 // physics is worked out flat (top-down); the screen shows it in 3D
 function bowlSim(standing, x0, ang, power, spin = 0, bumpers = false){
-  const speed = 5 + power * 6, a = ang * Math.PI / 180;
+  const speed = 6 + power * 7, a = ang * Math.PI / 180;
   const ball = { x: x0, y: BALL_Y, vx: Math.sin(a) * speed, vy: -Math.cos(a) * speed, r: BALL_R, m: spin ? 6.5 : 4.6, gutter: false, roll: 0, spin };
   const pins = standing.map(i => ({ i, x: BOWL_PINS[i].x, y: BOWL_PINS[i].y, vx: 0, vy: 0, r: PIN_R, m: 1.6, down: false, gone: false, fall: 0, dir: 1 }));
   let frames = 0;
@@ -3818,26 +3818,26 @@ function bowlSim(standing, x0, ang, power, spin = 0, bumpers = false){
     const j = (A === ball ? 1.6 : 1.3) * rel / (1 / A.m + 1 / B.m);
     A.vx -= j * nx / A.m; A.vy -= j * ny / A.m; B.vx += j * nx / B.m; B.vy += j * ny / B.m;
     if (A === ball && ball.spin) { B.vx += ball.spin * 0.6; }
-    for (const p of [A, B]) if (p.m < 2 && !p.down && Math.hypot(p.vx, p.vy) > 0.95) { p.down = true; p.r = 10; p.dir = p.vx >= 0 ? 1 : -1; }
+    for (const p of [A, B]) if (p.m < 2 && !p.down && Math.hypot(p.vx, p.vy) > 0.8) { p.down = true; p.r = 10; p.dir = p.vx >= 0 ? 1 : -1; }
   }
   function step(){
     frames++;
     ball.roll += Math.hypot(ball.vx, ball.vy) / BALL_R;
     for (let s = 0; s < 4; s++) {
-      if (!ball.gutter && ball.y < 420 && ball.y > HEAD_Y - 60) ball.vx += ball.spin * 0.05 / 4;
+      if (!ball.gutter && ball.y < BALL_Y - 450 && ball.y > HEAD_Y - 60) ball.vx += ball.spin * 0.02 / 4;
       ball.x += ball.vx / 4; ball.y += ball.vy / 4;
       if (bumpers) { const lo = LANE_L + BALL_R * 0.5, hi = LANE_R - BALL_R * 0.5;
         if (ball.x < lo) { ball.x = lo; ball.vx = Math.abs(ball.vx) * 0.45; ball.spin = 0; } if (ball.x > hi) { ball.x = hi; ball.vx = -Math.abs(ball.vx) * 0.45; ball.spin = 0; } }
       else if (!ball.gutter && (ball.x < LANE_L || ball.x > LANE_R)) { ball.gutter = true; ball.x = ball.x < LANE_L ? 20 : BW - 20; ball.vx = 0; }
       for (const p of pins) { if (p.gone) continue; p.x += p.vx / 4; p.y += p.vy / 4; p.vx *= 0.989; p.vy *= 0.989;
         if (p.x < p.r) { p.x = p.r; p.vx = Math.abs(p.vx) * 0.5; } if (p.x > BW - p.r) { p.x = BW - p.r; p.vx = -Math.abs(p.vx) * 0.5; }
-        if (p.y < LANE_END - 6) { p.gone = true; p.down = true; } if (p.y > BALL_Y + 40) p.gone = true; }
+        if (p.y < LANE_END - 6) { p.gone = true; p.down = true; } if (p.y > HEAD_Y + 200) p.gone = true; }
       if (!ball.gutter && ball.y > LANE_END - 20) for (const p of pins) if (!p.gone) hit(ball, p);
       for (let i = 0; i < pins.length; i++) for (let k = i + 1; k < pins.length; k++) if (!pins[i].gone && !pins[k].gone && (pins[i].down || pins[k].down)) hit(pins[i], pins[k]);
     }
     for (const p of pins) if (p.down && p.fall < 1) p.fall = Math.min(1, p.fall + 0.14);
     const still = pins.every(p => p.gone || Math.hypot(p.vx, p.vy) < 0.05);
-    return { done: (ball.y < LANE_END - 30 && still) || frames > 420 };
+    return { done: (ball.y < LANE_END - 30 && still) || frames > 800 };
   }
   const result = () => ({ down: pins.filter(p => p.down).map(p => p.i), up: pins.filter(p => !p.down).map(p => p.i), gutter: ball.gutter });
   return { ball, pins, step, result };
@@ -3878,11 +3878,11 @@ function scoreCardHTML(frames, total, cur = null){
   return `<table class="bcard"><tr>${Array.from({ length: total }, (_, k) => `<th>${k + 1}</th>`).join('')}</tr><tr>${cells.join('')}</tr></table>`;
 }
 
-/* ---- the 3D bowling screen ---- */
-const CW = 360, CH = 500, YC = BALL_Y + 400, PF = 640, HOR = -133, PH = 358;
-function bproj(x, y){ const s = PF / (YC - y); return [CW / 2 + (x - 110) * s, HOR + PH * s, s]; }
-// plays frames until the game is done. Resolves with the frames, or null if closed early (progress up to the last full frame is kept)
-function bowlSession({ title = '🎳 Bowling', color = '#2b7de9', total = 10, start = [], bumpers = false, onFrame = null, info = false } = {}){
+/* ---- the 3D bowling screen: the camera follows the ball down the lane ---- */
+const CW = 360, CH = 500, PF = 345, HOR = 118, PH = 207, CAM0 = BALL_Y + 230, CAM_MIN = HEAD_Y + 420;
+const easeIO = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+// plays frames until the game is done. Resolves with the frames, or null if closed early (finished frames are kept)
+function bowlSession({ title = '🎳 Bowling', color = '#2b7de9', total = 10, start = [], bumpers = false, onFrame = null } = {}){
   return new Promise(resolve => {
     const o = document.createElement('div'); o.id = 'bowlo';
     o.innerHTML = `<div class="bwtop"><b>${esc(title)}</b><button class="bwx" data-b="close" aria-label="Close">✕</button></div>
@@ -3897,59 +3897,74 @@ function bowlSession({ title = '🎳 Bowling', color = '#2b7de9', total = 10, st
     cv.style.width = cssW + 'px'; cv.style.height = cssW * CH / CW + 'px'; cv.width = CW * dpr; cv.height = CH * dpr; ctx.scale(dpr, dpr);
     const frames = start.map(f => ({ r: [...f.r] })), ALL = BOWL_PINS.map((_, i) => i);
     let cur = [], standing = [...ALL], phase = 'pos', t0 = performance.now(), x = 110, ang = 0, pow = 0, spin = 0, sim = null, msg = '', msgSub = '', msgT = 0, done = false, after = null;
+    let cam = CAM0, reset = null, deckPins = null;
     const hint = o.querySelector('#bwh'), pi = o.querySelector('#bwpi'), card = o.querySelector('#bwcard');
     const ui = () => {
-      hint.textContent = { pos: '👆 Tap the lane to choose where to stand', aim: '👆 Tap to aim', pow: '👆 Tap for power', roll: '', show: '', end: '' }[phase];
+      hint.textContent = { pos: '👆 Tap the lane to choose where to stand', aim: '👆 Tap to aim', pow: '👆 Tap for power', roll: '', show: '', reset: '', end: '' }[phase];
       o.querySelector('.bwpow').style.visibility = phase === 'pow' ? 'visible' : 'hidden';
       o.querySelector('.bwredo').style.visibility = phase === 'aim' || phase === 'pow' ? 'visible' : 'hidden';
       o.querySelector('#bwspin').style.opacity = ['pos', 'aim', 'pow'].includes(phase) ? 1 : .4;
-      card.innerHTML = scoreCardHTML(frames, total, cur.length || phase !== 'end' ? cur : null);
+      card.innerHTML = scoreCardHTML(frames, total, phase !== 'end' ? cur : null);
     };
     ui();
-    /* drawing */
-    const poly = (pts, fill) => { ctx.beginPath(); pts.forEach(([wx, wy], k) => { const [sx, sy] = bproj(wx, wy); k ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
-    const NEAR = 520;
-    function drawLane(){
-      const [, farY] = bproj(110, LANE_END);
-      const bg = ctx.createLinearGradient(0, 0, 0, farY); bg.addColorStop(0, '#05080d'); bg.addColorStop(1, '#1a2230');
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, CW, CH);
-      ctx.fillStyle = '#0d1118'; ctx.fillRect(0, farY - 46, CW, 46);
-      const glow = ctx.createRadialGradient(CW / 2, farY - 20, 5, CW / 2, farY - 20, 120); glow.addColorStop(0, '#ffffff22'); glow.addColorStop(1, '#0000'); ctx.fillStyle = glow; ctx.fillRect(0, 0, CW, farY);
-      poly([[-60, LANE_END], [BW + 60, LANE_END], [BW + 60, NEAR], [-60, NEAR]], '#2a1f17');
-      poly([[10, LANE_END], [LANE_L, LANE_END], [LANE_L, NEAR], [10, NEAR]], '#3d434c');
-      poly([[LANE_R, LANE_END], [BW - 10, LANE_END], [BW - 10, NEAR], [LANE_R, NEAR]], '#3d434c');
-      const [lx0] = bproj(LANE_L, NEAR), [lx1] = bproj(LANE_R, NEAR);
-      const wood = ctx.createLinearGradient(lx0, 0, lx1, 0); wood.addColorStop(0, '#c98f4e'); wood.addColorStop(.5, '#e6bb7c'); wood.addColorStop(1, '#c98f4e');
-      poly([[LANE_L, LANE_END], [LANE_R, LANE_END], [LANE_R, NEAR], [LANE_L, NEAR]], wood);
-      poly([[LANE_L, LANE_END], [LANE_R, LANE_END], [LANE_R, HEAD_Y + 25], [LANE_L, HEAD_Y + 25]], '#ffffff1c');
-      ctx.strokeStyle = '#5a3a1a22'; ctx.lineWidth = 1;
-      for (let bx = LANE_L; bx <= LANE_R; bx += 160 / 30) { const [a1, b1] = bproj(bx, LANE_END), [a2, b2] = bproj(bx, NEAR); ctx.beginPath(); ctx.moveTo(a1, b1); ctx.lineTo(a2, b2); ctx.stroke(); }
-      const sh = ctx.createLinearGradient(0, farY, 0, CH); sh.addColorStop(0, '#ffffff00'); sh.addColorStop(.55, '#ffffff26'); sh.addColorStop(1, '#ffffff05');
-      poly([[LANE_L + 40, LANE_END], [LANE_R - 40, LANE_END], [LANE_R - 50, NEAR], [LANE_L + 50, NEAR]], sh);
-      ctx.fillStyle = '#6b3d16';
-      for (let k = 0; k < 7; k++) { const ax = LANE_L + 20 + k * 20, ay = 360 + Math.abs(k - 3) * 10; const P1 = bproj(ax, ay - 9), P2 = bproj(ax - 4, ay + 5), P3 = bproj(ax + 4, ay + 5); ctx.beginPath(); ctx.moveTo(P1[0], P1[1]); ctx.lineTo(P2[0], P2[1]); ctx.lineTo(P3[0], P3[1]); ctx.fill(); }
-      for (let k = 0; k < 9; k++) { const [dx, dy, s] = bproj(LANE_L + 16 + k * 16, 440); ctx.beginPath(); ctx.ellipse(dx, dy, 1.6 * s, .8 * s, 0, 0, 7); ctx.fill(); }
-      poly([[LANE_L, FOUL_Y - 2], [LANE_R, FOUL_Y - 2], [LANE_R, FOUL_Y + 2], [LANE_L, FOUL_Y + 2]], '#c62828');
-      if (bumpers) for (const [a1, a2] of [[LANE_L - 7, LANE_L - 1], [LANE_R + 1, LANE_R + 7]]) {
-        poly([[a1, LANE_END], [a2, LANE_END], [a2, NEAR], [a1, NEAR]], '#ffb300');
-      }
+    const pj = (wx, wy) => { const s = PF / Math.max(25, cam - wy); return [CW / 2 + (wx - 110) * s, HOR + PH * s, s]; };
+    const nearY = () => cam - 150;
+    const poly = (pts, fill) => { ctx.beginPath(); pts.forEach(([wx, wy], k) => { const [sx, sy] = pj(wx, wy); k ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
+    const quad = (x1, x2, y1, y2, fill) => poly([[x1, y1], [x2, y1], [x2, y2], [x1, y2]], fill);
+    // a vertical wall standing at world y, from height h0 to h1 (in lane units)
+    const wall = (x1, x2, wy, h0, h1, fill) => { const [a, b, s] = pj(x1, wy), [c] = pj(x2, wy); ctx.fillStyle = fill; ctx.fillRect(a, b - h1 * s, c - a, (h1 - h0) * s); return [a, b - h1 * s, c - a, (h1 - h0) * s, s]; };
+    function drawLaneSet(off, main){
+      const L = LANE_L + off, R = LANE_R + off, ny = nearY();
+      quad(L - 20, L, LANE_END, ny, main ? '#3c424b' : '#2c3138');
+      quad(R, R + 20, LANE_END, ny, main ? '#3c424b' : '#2c3138');
+      const [lx0] = pj(L, ny), [lx1] = pj(R, ny);
+      const wood = ctx.createLinearGradient(lx0, 0, lx1, 0); wood.addColorStop(0, main ? '#c98f4e' : '#8a6238'); wood.addColorStop(.5, main ? '#e8bf82' : '#9c7246'); wood.addColorStop(1, main ? '#c98f4e' : '#8a6238');
+      quad(L, R, LANE_END, ny, wood);
+      quad(L, R, LANE_END, HEAD_Y + 30, main ? '#ffffff1e' : '#ffffff10');
+      ctx.fillStyle = main ? '#6b3d16' : '#4a2a10';
+      for (let k = 0; k < 7; k++) { const ax = L + 20 + k * 20, ay = FOUL_Y - 480 + Math.abs(k - 3) * 22; const A = pj(ax, ay - 20), B = pj(ax - 4, ay + 10), C = pj(ax + 4, ay + 10); ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(C[0], C[1]); ctx.fill(); }
+      if (FOUL_Y < ny) quad(L, R, FOUL_Y - 3, FOUL_Y + 3, '#c62828');
     }
-    function drawPin(p){
-      const [sx, sy, s] = bproj(p.x, p.y), t = p.fall || 0;
-      if (t < .5) { ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(sx + 3 * s, sy, 9 * s, 3.5 * s, 0, 0, 7); ctx.fill(); }
-      ctx.save(); ctx.translate(sx, sy); ctx.rotate((p.dir || 1) * t * 1.42); ctx.scale(s, s);
+    function drawBack(){
+      const [, farY] = pj(110, LANE_END);
+      const bg = ctx.createLinearGradient(0, 0, 0, farY); bg.addColorStop(0, '#04060a'); bg.addColorStop(1, '#141b27'); ctx.fillStyle = bg; ctx.fillRect(0, 0, CW, CH);
+      // ceiling light panels over each lane
+      for (const wy of [LANE_END + 150, LANE_END + 550, LANE_END + 950]) for (let k = -1; k <= 1; k++) {
+        const off = k * LANE_PITCH, [a, b, s1] = pj(LANE_L + 20 + off, wy), [c] = pj(LANE_R - 20 + off, wy); if (s1 < .1 || cam - wy < 60) continue;
+        const ly = b - 175 * s1, mid = (a + c) / 2, g = ctx.createRadialGradient(mid, ly, 2, mid, ly, (c - a) * .7);
+        g.addColorStop(0, '#fff3c42a'); g.addColorStop(1, '#fff3c400'); ctx.fillStyle = g; ctx.fillRect(a - (c - a) * .4, ly - (c - a) * .5, (c - a) * 1.8, (c - a));
+        ctx.fillStyle = '#fff8e0'; ctx.fillRect(a, ly, c - a, Math.max(1.5, 4 * s1)); }
+      // pit and back wall with the masking panel over every lane
+      wall(-600, 820, LANE_END - 40, 0, 40, '#07090d');
+      const lanes = [-2, -1, 0, 1, 2];
+      for (const k of lanes) { const off = k * LANE_PITCH, [mx, my, mw, mh, s] = wall(LANE_L - 20 + off, LANE_R + 20 + off, LANE_END - 4, 34, 96, k ? '#20304f' : '#284a8c');
+        ctx.fillStyle = k ? '#ffffff14' : '#ffffff26'; ctx.fillRect(mx, my + mh * .72, mw, mh * .08);
+        if (s > .15) { ctx.fillStyle = k ? '#ffffff55' : '#ffd54a'; ctx.font = `800 ${Math.max(6, 15 * s)}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(k ? `LANE ${3 + k}` : 'DOUGHTY LANES · 3', mx + mw / 2, my + mh * .45); } }
+      wall(-600, 820, LANE_END - 6, 96, 140, '#0b0f16');
+      for (const k of [-2, -1, 1, 2]) drawLaneSet(k * LANE_PITCH, false);
+      // cappings and ball returns between lanes
+      for (const k of [-2, -1, 0, 1]) { const c = 210 + k * LANE_PITCH; quad(c, c + 40, LANE_END, nearY(), '#1d232c'); quad(c + 4, c + 18, LANE_END + 30, nearY(), '#0f1318'); }
+      // neighbours' pins, just standing there
+      for (const k of [-1, 1, -2, 2]) for (const pp of BOWL_PINS) drawPin({ x: pp.x + k * LANE_PITCH, y: pp.y, fall: 0 }, .6);
+    }
+    function drawPin(p, dim = 1){
+      const [sx, sy0, s] = pj(p.x, p.y), t = p.fall || 0, drop = p.drop || 0, sy = sy0 - drop * 60 * s;
+      if (sy0 > CH + 50 || s < .05) return;
+      if (t < .5 && dim === 1) { ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(sx + 3 * s, sy0, 11 * s, 4 * s, 0, 0, 7); ctx.fill(); }
+      ctx.save(); ctx.globalAlpha = dim * (p.alpha ?? 1); ctx.translate(sx, sy); ctx.rotate((p.dir || 1) * t * 1.42); ctx.scale(s * 1.3, s * 1.3);
       ctx.beginPath(); ctx.moveTo(-3.6, 0);
       ctx.bezierCurveTo(-9, -6, -9.5, -16, -4.6, -25); ctx.bezierCurveTo(-3, -28, -6.2, -33, -4.4, -37);
       ctx.bezierCurveTo(-3, -41.5, 3, -41.5, 4.4, -37); ctx.bezierCurveTo(6.2, -33, 3, -28, 4.6, -25);
       ctx.bezierCurveTo(9.5, -16, 9, -6, 3.6, 0); ctx.closePath();
-      const g = ctx.createLinearGradient(-9, 0, 9, 0); g.addColorStop(0, '#d9d9d9'); g.addColorStop(.35, '#ffffff'); g.addColorStop(1, '#bdbdbd');
+      const g = ctx.createLinearGradient(-9, 0, 9, 0); g.addColorStop(0, '#d4d4d4'); g.addColorStop(.35, '#ffffff'); g.addColorStop(1, '#b8b8b8');
       ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#0003'; ctx.lineWidth = .6; ctx.stroke();
       ctx.fillStyle = '#d32f2f'; ctx.fillRect(-4.2, -29.5, 8.4, 1.6); ctx.fillRect(-4.4, -27, 8.8, 1.6);
       ctx.restore();
     }
-    function drawBall(b, lift = 0){
-      const gy = b.gutter ? b.y : b.y, [sx, sy, s] = bproj(b.x, gy), r = BALL_R * s;
-      const cy = sy - r * (b.gutter ? .55 : 1) - lift;
+    function drawBall(b){
+      const [sx, sy, s] = pj(b.x, b.y), r = BALL_R * s;
+      if (sy - r > CH + 10) return;
+      const cy = sy - r * (b.gutter || b.ret ? .55 : 1);
       ctx.fillStyle = '#0005'; ctx.beginPath(); ctx.ellipse(sx, sy, r * .95, r * .32, 0, 0, 7); ctx.fill();
       const g = ctx.createRadialGradient(sx - r * .35, cy - r * .4, r * .1, sx, cy, r); g.addColorStop(0, '#ffffffaa'); g.addColorStop(.25, color); g.addColorStop(1, '#000000cc');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, cy, r, 0, 7); ctx.fill();
@@ -3960,20 +3975,35 @@ function bowlSession({ title = '🎳 Bowling', color = '#2b7de9', total = 10, st
       ctx.fillStyle = '#ffffff55'; ctx.beginPath(); ctx.ellipse(sx - r * .38, cy - r * .45, r * .22, r * .12, -.6, 0, 7); ctx.fill();
     }
     function drawAim(){
-      const a = ang * Math.PI / 180; let px = x, py = BALL_Y, vx = Math.sin(a) * 8, vy = -Math.cos(a) * 8;
+      const a = ang * Math.PI / 180; let px = x, py = BALL_Y, vx = Math.sin(a) * 9, vy = -Math.cos(a) * 9;
       ctx.setLineDash([5, 6]); ctx.lineWidth = 2.2; ctx.strokeStyle = '#ffffffd0'; ctx.beginPath();
       let k = 0;
-      while (py > HEAD_Y && k++ < 200) { const [sx, sy] = bproj(px, py); k === 1 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy); if (py < 420) vx += spin * 0.05; px += vx; py += vy; }
+      while (py > HEAD_Y && k++ < 400) { const [sx, sy] = pj(px, py); k === 1 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy); if (py < BALL_Y - 450) vx += spin * 0.02; px += vx; py += vy; }
       ctx.stroke(); ctx.setLineDash([]);
     }
-    function draw(){
-      drawLane();
-      const pins = sim ? sim.pins : standing.map(i => ({ ...BOWL_PINS[i], fall: 0 }));
-      const b = sim ? sim.ball : { x, y: BALL_Y, roll: 0, spin };
+    // little map of which pins are still standing
+    function drawRack(){
+      const up = new Set(sim ? sim.pins.filter(p => !p.down).map(p => p.i) : standing);
+      ctx.fillStyle = '#0008'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(8, 8, 62, 52, 8) : ctx.rect(8, 8, 62, 52); ctx.fill();
+      BOWL_PINS.forEach((pp, i) => { const rx = 39 + (pp.x - 110) * .36, ry = 50 - (HEAD_Y - pp.y) * .36 * 1.15; ctx.fillStyle = up.has(i) ? '#fff' : '#ffffff30'; ctx.beginPath(); ctx.arc(rx, ry, 4.2, 0, 7); ctx.fill(); });
+    }
+    function draw(now){
+      drawBack();
+      drawLaneSet(0, true);
+      const [, farY] = pj(110, LANE_END);
+      const sh = ctx.createLinearGradient(0, farY, 0, CH); sh.addColorStop(0, '#ffffff00'); sh.addColorStop(.6, '#ffffff22'); sh.addColorStop(1, '#ffffff05');
+      quad(LANE_L + 45, LANE_R - 45, LANE_END, nearY(), sh);
+      if (bumpers) { quad(LANE_L - 8, LANE_L - 1, LANE_END, nearY(), '#ffb300'); quad(LANE_R + 1, LANE_R + 8, LANE_END, nearY(), '#ffb300'); }
       if (phase === 'aim' || phase === 'pow') drawAim();
-      const items = [...pins.filter(p => !p.gone).map(p => ({ y: p.y, f: () => drawPin(p) })), ...(b.y > LANE_END - 25 ? [{ y: b.y + 4, f: () => drawBall(b) }] : [])].sort((p, q) => p.y - q.y);
-      items.forEach(it => it.f());
-      if (phase === 'pos') { const [sx, sy] = bproj(x, BALL_Y + 18); ctx.fillStyle = '#fff'; ctx.font = '700 13px system-ui'; ctx.textAlign = 'center'; ctx.fillText('◀  ▶', sx, sy + 8); }
+      const pins = deckPins || (sim ? sim.pins : standing.map(i => ({ ...BOWL_PINS[i], fall: 0 })));
+      let b = sim ? sim.ball : { x, y: BALL_Y, roll: 0, spin };
+      if (reset) b = reset.ball;
+      const items = pins.filter(p => !p.gone).map(p => ({ y: p.y, f: () => drawPin(p) }));
+      if (b && b.y > LANE_END - 25) items.push({ y: b.y + 4, f: () => drawBall(b) });
+      items.sort((p, q) => p.y - q.y).forEach(it => it.f());
+      if (reset?.bar != null) { // the sweep bar coming down and clearing the deck
+        const h0 = 2 + 40 * (1 - reset.barDown), [bx, by, w, h] = wall(LANE_L - 18, LANE_R + 18, reset.bar, h0, h0 + 14, '#2a2f38'); ctx.fillStyle = '#ffd54a'; ctx.fillRect(bx, by + h * .35, w, Math.max(1, h * .18)); }
+      drawRack();
       if (msg) { ctx.fillStyle = '#000000b0'; ctx.fillRect(0, 300, CW, msgSub ? 84 : 62); ctx.textAlign = 'center'; ctx.fillStyle = '#ffd54a'; ctx.font = '900 34px system-ui'; ctx.fillText(msg, CW / 2, 343);
         if (msgSub) { ctx.fillStyle = '#fff'; ctx.font = '600 15px system-ui'; ctx.fillText(msgSub, CW / 2, 370); } }
     }
@@ -3981,11 +4011,33 @@ function bowlSession({ title = '🎳 Bowling', color = '#2b7de9', total = 10, st
       if (done) return;
       const t = (now - t0) / 1000;
       if (phase === 'pos') x = 110 + 66 * Math.sin(t * Math.PI * 2 / 1.9);
-      if (phase === 'aim') ang = 8 * Math.sin(t * Math.PI * 2 / 1.6);
+      if (phase === 'aim') ang = 3 * Math.sin(t * Math.PI * 2 / 1.7);
       if (phase === 'pow') { const f = (t / 1.15) % 1; pow = f < .5 ? f * 2 : 2 - f * 2; pi.style.width = pow * 100 + '%'; }
-      if (phase === 'roll' && sim.step().done) ballDone();
+      if (phase === 'roll') { if (sim.step().done) ballDone(); cam = Math.max(CAM_MIN, Math.min(CAM0, sim.ball.y + 230)); }
       if (phase === 'show' && now > msgT) { msg = msgSub = ''; after(); }
-      draw(); requestAnimationFrame(loop);
+      if (phase === 'reset') stepReset(now);
+      draw(now); requestAnimationFrame(loop);
+    }
+    // after a ball: sweep the deck, lower new pins if needed, roll the ball back up the return and bring the camera home
+    function startReset(full, next){
+      const camFrom = cam, keep = new Set(standing);
+      deckPins = sim.pins.map(p => ({ ...p }));
+      reset = { t0: performance.now(), full, keep, camFrom, next, bar: null, barDown: 0, barH: 0, ball: { x: RET_X, y: LANE_END + 20, ret: true, roll: 0 } };
+      sim = null; phase = 'reset'; ui();
+    }
+    function stepReset(now){
+      const R = reset, t = (now - R.t0) / 1000;
+      // 0–0.4 bar drops, 0.4–1.2 sweeps back, 1.2–1.6 lifts. Fallen pins go with it
+      if (t < 1.6) { R.bar = t < .4 ? HEAD_Y + 45 : t < 1.2 ? HEAD_Y + 45 - (t - .4) / .8 * (HEAD_Y + 45 - LANE_END + 10) : LANE_END - 10; R.barDown = t < .4 ? t / .4 : t < 1.2 ? 1 : 1 - (t - 1.2) / .4; }
+      else R.bar = null;
+      for (const p of deckPins) if (!p.gone && (p.down || R.full) && !p.fresh && R.bar != null && t > .4 && p.y > R.bar - 14) { p.y = R.bar - 14; if (p.y < LANE_END - 4) p.gone = true; }
+      if (t >= 1.25 && !R.placed) { R.placed = true; deckPins = (R.full ? ALL : [...R.keep]).map(i => ({ ...BOWL_PINS[i], fall: 0, fresh: true, drop: R.full ? 1 : 0, alpha: R.full ? 0 : 1 })); }
+      if (R.placed) for (const p of deckPins) if (p.drop > 0) { p.drop = Math.max(0, p.drop - .045); p.alpha = 1 - p.drop; }
+      // camera glides home from 0.9s, ball comes back up the return track
+      const ct = Math.min(1, Math.max(0, (t - .9) / 1.3)); cam = R.camFrom + (CAM0 - R.camFrom) * easeIO(ct);
+      const bt = Math.min(1, Math.max(0, (t - .5) / 1.8)); R.ball.y = LANE_END + 20 + (BALL_Y + 40 - LANE_END - 20) * easeIO(bt); R.ball.roll -= .25;
+      if (t > 2.3 && t < 2.7) { const k = (t - 2.3) / .4; R.ball.x = RET_X + (110 - RET_X) * easeIO(k); R.ball.y = BALL_Y + 40 - 40 * easeIO(k); R.ball.ret = k < .6; }
+      if (t >= 2.7) { reset = null; deckPins = null; cam = CAM0; R.next(); }
     }
     const infos = [];
     function ballDone(){
@@ -3996,15 +4048,15 @@ function bowlSession({ title = '🎳 Bowling', color = '#2b7de9', total = 10, st
       msg = strike ? 'STRIKE!' : spare ? 'SPARE!' : r.gutter && n === 0 ? 'Gutter ball' : n === 0 ? 'Missed!' : `${n} pin${n > 1 ? 's' : ''}`;
       if (!strike && !spare && cur.length === 1 && r.up.length >= 2) { const up = r.up, xs = up.map(i => BOWL_PINS[i].x); if (!up.includes(0) && Math.max(...xs) - Math.min(...xs) > PIN_SP * 1.5 && up.length <= 4) msgSub = 'A split! 😬'; }
       if (navigator.vibrate) try { navigator.vibrate(strike || spare ? [60, 40, 140] : 35); } catch {}
-      let frameOver;
-      if (!last) frameOver = strike || cur.length === 2;
-      else { if (strike || spare) standing = [...ALL]; frameOver = cur.length === 3 || (cur.length === 2 && cur[0] + cur[1] < 10); }
-      phase = 'show'; msgT = performance.now() + (strike || spare ? 1700 : 1300); ui();
+      let frameOver, fullReset;
+      if (!last) { frameOver = strike || cur.length === 2; fullReset = frameOver; }
+      else { frameOver = cur.length === 3 || (cur.length === 2 && cur[0] + cur[1] < 10); fullReset = strike || spare || frameOver; }
+      phase = 'show'; msgT = performance.now() + (strike || spare ? 1600 : 1200); ui();
       after = () => {
-        sim = null;
-        if (frameOver) { frames.push({ r: cur }); cur = []; standing = [...ALL]; try { onFrame?.(frames.map(f => ({ r: [...f.r] }))); } catch {} }
-        if (frames.length >= total) return finish();
-        phase = 'pos'; t0 = performance.now(); ui();
+        if (frameOver) { frames.push({ r: cur }); cur = []; try { onFrame?.(frames.map(f => ({ r: [...f.r] }))); } catch {} }
+        if (fullReset) standing = [...ALL];
+        if (frames.length >= total) { sim = null; cam = CAM0; return finish(); }
+        startReset(fullReset, () => { phase = 'pos'; t0 = performance.now(); ui(); });
       };
     }
     function finish(){
@@ -4030,7 +4082,7 @@ function bowlSession({ title = '🎳 Bowling', color = '#2b7de9', total = 10, st
       ui();
     });
     let closeArmed = 0;
-    function confirmClose(){ if (Date.now() - closeArmed < 3000) return true; closeArmed = Date.now(); hint.textContent = cur.length || frames.length > start.length ? 'Tap ✕ again to stop. Finished frames are kept' : 'Tap ✕ again to stop'; return false; }
+    function confirmClose(){ if (Date.now() - closeArmed < 3000) return true; closeArmed = Date.now(); hint.textContent = 'Tap ✕ again to stop. Finished frames are kept'; return false; }
     requestAnimationFrame(loop);
   });
 }
