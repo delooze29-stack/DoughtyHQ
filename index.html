@@ -243,9 +243,9 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .seatn{white-space:nowrap;background:#0005;padding:calc(2px * var(--z)) calc(6px * var(--z));border-radius:20px}
 .backrack{display:flex;gap:calc(1.5px * var(--z));padding:calc(2px * var(--z)) calc(3px * var(--z)) calc(4px * var(--z));background:linear-gradient(#a66a33,#6f4019);border-radius:calc(3px * var(--z));box-shadow:0 3px 5px #0006}
 .backrack i{width:calc(11px * var(--z));height:calc(13px * var(--z));border-radius:calc(2px * var(--z));background:linear-gradient(135deg,#e9c77d,#cfa65a);box-shadow:inset 0 -1px 0 #a9823c}
-.drink{font-size:calc(20px * var(--z));filter:drop-shadow(0 3px 2px #0007)}
-.tcorner{position:absolute;font-size:calc(18px * var(--z));filter:drop-shadow(0 3px 2px #0007);display:flex;align-items:center;gap:3px;pointer-events:none}.tcorner b{font-size:calc(9px * var(--z));color:#fff;text-shadow:0 1px 2px #000}
-.tcorner.tl{top:calc(var(--pad) * .2);left:calc(var(--pad) * .2)}.tcorner.tr{top:calc(var(--pad) * .2);right:calc(var(--pad) * .2)}
+.drink{width:calc(var(--pad) * .62);height:auto;flex:none}.tthing{width:calc(var(--pad) * .8);height:auto;display:block}
+.tcorner{position:absolute;display:flex;align-items:center;gap:3px;pointer-events:none}.tcorner b{font-size:calc(9px * var(--z));color:#fff;text-shadow:0 1px 2px #000}
+.tcorner.tl{top:calc(var(--pad) * .1);left:calc(var(--pad) * .1)}.tcorner.tr{top:calc(var(--pad) * .1);right:calc(var(--pad) * .1)}
 .scboard{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:#b9ab8d;padding:2px;border-radius:6px;touch-action:manipulation}
 .sczoom{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:13px}.sczoom .btn{padding:6px 12px;min-width:0}
 .sq.tile.new{touch-action:none}.sq.tile.selb{outline:3px solid #e08a00;transform:scale(1.12);z-index:2}
@@ -3451,14 +3451,21 @@ function scZoomOf(){ return G.zoom ??= Math.min(3, Math.max(1, +(ls.get('dhq-sc-
 // zoomed in, the board sits on a table with room round it, so you can scroll past every edge
 const scPad = z => z > 1 ? Math.round(36 * z + 34) : 0;
 const scTableStyle = z => `--z:${z};--pad:${scPad(z)}px;width:calc(${z * 100}% + ${2 * scPad(z)}px);padding:${scPad(z)}px`;
-const SC_DRINK = { jessica: '🧃' };
+// table things drawn from above: a mug of tea in each person's colour, orange juice with a straw for Jessica
+function scDrink(p){
+  if (p === 'jessica') return `<svg class="drink" viewBox="0 0 100 100"><circle cx="50" cy="54" r="40" fill="#0003"/><circle cx="50" cy="50" r="40" fill="#e8f6ff" stroke="#b9dbef" stroke-width="3"/><circle cx="50" cy="50" r="33" fill="#ffa726"/><circle cx="50" cy="50" r="33" fill="url(#jg)"/><defs><radialGradient id="jg" cx=".35" cy=".35"><stop offset="0" stop-color="#ffe0a0"/><stop offset="1" stop-color="#fb8c00" stop-opacity="0"/></radialGradient></defs><ellipse cx="38" cy="36" rx="9" ry="5" fill="#fff8" transform="rotate(-30 38 36)"/><line x1="58" y1="44" x2="92" y2="10" stroke="#e53935" stroke-width="7" stroke-linecap="round"/><line x1="58" y1="44" x2="92" y2="10" stroke="#fff" stroke-width="7" stroke-dasharray="6 6" stroke-linecap="round"/><circle cx="58" cy="44" r="4" fill="#b71c1c"/></svg>`;
+  const c = P(p).color;
+  return `<svg class="drink" viewBox="0 0 120 100"><circle cx="52" cy="54" r="40" fill="#0003"/><rect x="82" y="40" width="30" height="20" rx="10" fill="none" stroke="${c}" stroke-width="8"/><circle cx="50" cy="50" r="40" fill="${c}"/><circle cx="50" cy="50" r="40" fill="url(#mg${p})"/><defs><radialGradient id="mg${p}" cx=".3" cy=".3"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity=".15"/></radialGradient></defs><circle cx="50" cy="50" r="32" fill="#f3efe9"/><circle cx="50" cy="50" r="28" fill="#b07a4a"/><circle cx="50" cy="50" r="28" fill="url(#tg)"/><defs><radialGradient id="tg" cx=".4" cy=".4"><stop offset="0" stop-color="#d9a877"/><stop offset="1" stop-color="#8a5a33"/></radialGradient></defs><ellipse cx="40" cy="40" rx="8" ry="4" fill="#fff6" transform="rotate(-35 40 40)"/></svg>`;
+}
+const scPlate = () => `<svg class="tthing" viewBox="0 0 100 100"><circle cx="50" cy="54" r="44" fill="#0003"/><circle cx="50" cy="50" r="44" fill="#fafafa" stroke="#ddd" stroke-width="2"/><circle cx="50" cy="50" r="34" fill="none" stroke="#e8e8e8" stroke-width="2"/>${[[36, 40], [62, 38], [48, 64], [66, 62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="#c98a43" stroke="#a86c2e" stroke-width="2"/><circle cx="${x - 4}" cy="${y - 3}" r="2" fill="#5d3a1a"/><circle cx="${x + 4}" cy="${y + 2}" r="2" fill="#5d3a1a"/><circle cx="${x + 1}" cy="${y - 6}" r="1.6" fill="#5d3a1a"/>`).join('')}</svg>`;
+const scBag = n => `<svg class="tthing" viewBox="0 0 100 100"><ellipse cx="52" cy="56" rx="40" ry="38" fill="#0003"/><path d="M50 12 C20 14 10 40 12 60 C14 82 34 92 50 92 C66 92 86 82 88 60 C90 40 80 14 50 12Z" fill="#6a1b9a"/><path d="M50 12 C20 14 10 40 12 60 C14 82 34 92 50 92" fill="none" stroke="#9c4dcc" stroke-width="4" opacity=".6"/><circle cx="50" cy="20" r="9" fill="#4a148c"/><path d="M41 20 Q50 30 59 20" stroke="#ffd54a" stroke-width="3" fill="none"/><text x="50" y="66" text-anchor="middle" font-size="24" font-weight="800" fill="#fff">${n}</text></svg>`;
 function scSeats(g){
   const others = g.players.filter(p => p !== S.me), spots = others.length === 1 ? ['s-top'] : others.length === 2 ? ['s-left', 's-right'] : ['s-left', 's-top', 's-right'];
   const seat = (p, where) => { const n = gDec(g.racks?.[p], g.id + p).length, go = g.status === 'playing' && curPid(g) === p;
-    return `<div class="seat ${where}"><div class="seatn">${go ? '⏳ ' : ''}${esc(P(p).name)} · ${g.scores?.[p] || 0}</div><div class="seatrow"><div class="backrack">${'<i></i>'.repeat(n)}</div><span class="drink">${SC_DRINK[p] || '☕'}</span></div></div>`; };
+    return `<div class="seat ${where}"><div class="seatn">${go ? '⏳ ' : ''}${esc(P(p).name)} · ${g.scores?.[p] || 0}</div><div class="seatrow"><div class="backrack">${'<i></i>'.repeat(n)}</div>${scDrink(p)}</div></div>`; };
   return others.map((p, i) => seat(p, spots[i])).join('')
-    + `<div class="seat s-bottom"><div class="seatrow"><span class="drink">${SC_DRINK[S.me] || '☕'}</span><div class="seatn">You${isMyTurn(g) ? ' · your go!' : ''}</div></div></div>`
-    + `<div class="tcorner tl">🍪</div><div class="tcorner tr">🎒<b>${bagOf(g).length}</b></div>`;
+    + `<div class="seat s-bottom"><div class="seatrow">${scDrink(S.me)}<div class="seatn">You${isMyTurn(g) ? ' · your go!' : ''}</div></div></div>`
+    + `<div class="tcorner tl">${scPlate()}</div><div class="tcorner tr">${scBag(bagOf(g).length)}</div>`;
 }
 function setScZoom(z, keep){
   z = Math.min(3, Math.max(1, z)); const w = $('#scwrap'), t = w?.querySelector('.sctable');
@@ -4519,7 +4526,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v11.4</p>`);
+    <p class="muted small">Doughty HQ v11.5</p>`);
 }
 
 function sheetChangePin(){
