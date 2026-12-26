@@ -310,6 +310,11 @@ button.ast{background:#fff;box-shadow:0 2px 0 #c98a2a}button.ast:active{transfor
 .ast small{font-weight:400;opacity:.7}
 .alast{display:grid;gap:4px;margin:6px 0}.alast div{padding:6px 8px;border-radius:8px;background:var(--soft)}.alast div span{display:block;font-size:12px;opacity:.8}
 .alast div.win{background:#2e9d5530;outline:2px solid #2e9d55}
+#bowlo{position:fixed;inset:0;z-index:2000;background:#101820;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;touch-action:none;user-select:none;-webkit-user-select:none;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
+#bowlo canvas{border-radius:10px;box-shadow:0 6px 30px #0008}
+.bwt{font-weight:800;font-size:18px}.bws{font-size:14px;opacity:.85;min-height:18px}.bwh{font-size:16px;min-height:22px;text-align:center}
+.bwpow{width:min(260px,80vw);height:14px;border-radius:7px;background:#333;overflow:hidden}.bwpow i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2e9d55,#e7a400,#d33)}
+.bwtab{width:100%;border-collapse:collapse;font-size:14px;text-align:center}.bwtab td,.bwtab th{padding:6px 3px;border-bottom:1px solid var(--line)}.bwtab td:first-child{text-align:left;white-space:nowrap}.bwtab .stk{color:#d33;font-weight:800}
 .glog{margin-top:12px;font-size:13px}.glog ul{margin:6px 0;padding-left:18px}.glog li{margin:4px 0}
 .glog .away{color:#b3261e;font-weight:700}
 .bsgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:#1d4e89;padding:4px;border-radius:10px;width:100%;max-width:440px;margin:0 auto;background-image:radial-gradient(circle at 30% 20%,#2a63a5,#1d4e89)}
@@ -988,6 +993,7 @@ function shiftRow(x, ds){
 /* ---------- family votes ---------- */
 const openPolls = () => S.data.polls.filter(x => !x.closed).sort((a, b) => b.createdAt - a.createdAt);
 function pollResult(x){
+  if (x.bowlWinner) return { top: 1, winners: [x.bowlWinner], draw: false, bowled: true };
   const votes = x.votes || {}, counts = (x.options || []).map((_, i) => Object.values(votes).filter(v => v === i).length);
   const top = Math.max(0, ...counts), winners = (x.options || []).filter((_, i) => counts[i] === top && top > 0);
   return { top, winners, draw: winners.length > 1 };
@@ -1013,9 +1019,9 @@ function pollBanner(x){
   if (!r.top) return `<div class="pbanner">Closed with no votes</div>`;
   return r.draw
     ? (x.drawIgnored ? `<div class="pbanner">🤝 It was a draw between ${esc(r.winners.join(' and '))} <span class="small muted">· left it there</span></div>`
-      : `<div class="pbanner draw">🤝 <b>It's a draw</b> between ${esc(r.winners.join(' and '))}<div class="small">Time for a family meeting, or talk it over in chat</div>
-        <div class="pbtns"><button class="btn" data-act="pollMeeting" data-id="${x.id}">📅 Arrange a meeting</button><button class="btn" data-act="pollChat" data-id="${x.id}">💬 Chat about it</button><button class="btn ghost" data-act="pollIgnore" data-id="${x.id}">Ignore</button></div></div>`)
-    : `<div class="pbanner win">🏆 ${isYesNo(x) ? `The answer is: <b>${esc(r.winners[0])}</b>` : `<b>${esc(r.winners[0])}</b> wins`}<div class="small">${r.top} of ${Object.keys(x.votes || {}).length} votes</div></div>`;
+      : x.bowl && BOWL_ON ? bowlOffView(x) : `<div class="pbanner draw">🤝 <b>It's a draw</b> between ${esc(r.winners.join(' and '))}<div class="small">${BOWL_ON ? 'Settle it with a bowl-off, a family meeting, or talk it over in chat' : 'Time for a family meeting, or talk it over in chat'}</div>
+        <div class="pbtns">${BOWL_ON ? `<button class="btn primary" data-act="pollBowlStart" data-id="${x.id}">🎳 Bowl-off!</button>` : ''}<button class="btn" data-act="pollMeeting" data-id="${x.id}">📅 Arrange a meeting</button><button class="btn" data-act="pollChat" data-id="${x.id}">💬 Chat about it</button><button class="btn ghost" data-act="pollIgnore" data-id="${x.id}">Ignore</button></div></div>`)
+    : `<div class="pbanner win">🏆 ${isYesNo(x) ? `The answer is: <b>${esc(r.winners[0])}</b>` : `<b>${esc(r.winners[0])}</b> wins`}<div class="small">${r.bowled ? `🎳 Won on a bowl-off${x.bowl?.best ? ` by ${esc(P(x.bowl.best).name)} (${x.bowl.scores[x.bowl.best]} pts)` : ''}` : `${r.top} of ${Object.keys(x.votes || {}).length} votes`}</div></div>`;
 }
 function pollCard(x){
   const votes = x.votes || {}, total = Object.keys(votes).length, mine = votes[S.me];
@@ -3151,7 +3157,10 @@ function flashMsg(id, scroll = true){
    ===================================================================== */
 const GAME_TYPES = { scrabble: { name: 'Family Scrabble', icon: '🔤', min: 2, max: 4 }, battleships: { name: 'Battleships', icon: '🚢', min: 2, max: 4 }, dogs: { name: 'Doggy Dice', icon: '🐶', min: 2, max: 4 },
   c4: { name: 'Connect 4', icon: '🔴', min: 2, max: 2 }, ttt: { name: 'Noughts & Crosses', icon: '❌', min: 2, max: 2 }, draughts: { name: 'Draughts', icon: '⚫', min: 2, max: 2 },
-  boxes: { name: 'Boxes', icon: '📦', min: 2, max: 4 }, animal: { name: 'Animal Stats', icon: '🦁', min: 2, max: 4 } };
+  boxes: { name: 'Boxes', icon: '📦', min: 2, max: 4 }, animal: { name: 'Animal & Car Stats', icon: '🦁', min: 2, max: 4 } };
+// bowling is being tested on its own first: switch this on to add the game and the vote bowl-off
+const BOWL_ON = false;
+if (BOWL_ON) GAME_TYPES.bowling = { name: 'Bowling', icon: '🎳', min: 2, max: 4 };
 const TURN_MINS = 15;
 const gamesAll = () => (S.data.games || []).slice().sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
 const myGames = () => gamesAll().filter(g => (g.players || []).includes(S.me));
@@ -3723,6 +3732,19 @@ function viewDraughts(g){
 }
 /* ---- Animal Stats (our own animal card game: highest number wins the cards) ---- */
 const AS_STATS = [['Top speed', 'km/h'], ['Weight', 'kg'], ['Lifespan', 'years'], ['Size', 'cm'], ['Scare factor', '/10']];
+// stat: [name, unit, lowest wins?, money?]
+const CAR_STATS = [['Top speed', 'mph'], ['0–60 mph', 'secs', true], ['Power', 'bhp'], ['Weight', 'kg'], ['Price', '', false, true]];
+const CAR_CARDS = [
+  ['Bugatti Chiron','🏎️',261,2.4,1479,1995,2500000],['Rimac Nevera','🏎️',258,1.9,1914,2300,2000000],['Pagani Huayra','🏎️',238,2.8,791,1350,2500000],['Ferrari SF90','🏎️',211,2.5,986,1570,430000],
+  ['McLaren 720S','🏎️',212,2.8,710,1419,210000],['Lamborghini Huracán','🏎️',202,2.9,631,1422,200000],['Porsche 911 Turbo S','🏎️',205,2.6,641,1640,180000],['Aston Martin DB12','🏎️',202,3.5,671,1685,185000],
+  ['Bentley Continental GT','🚘',208,3.5,650,2244,200000],['Rolls-Royce Phantom','🚘',155,5.1,563,2560,360000],['Tesla Model S Plaid','🚗',200,2.1,1020,2162,100000],['Ford Mustang GT','🚗',155,4.3,446,1740,55000],
+  ['BMW M3','🚗',180,3.9,503,1730,80000],['Audi R8','🏎️',204,3.1,602,1590,150000],['Mercedes-AMG GT','🏎️',196,3.6,577,1700,160000],['Nissan GT-R','🏎️',196,2.8,562,1752,100000],
+  ['Range Rover Sport','🚙',155,5.0,523,2500,100000],['Land Rover Defender','🚙',119,7.0,296,2300,60000],['VW Golf GTI','🚗',155,5.9,261,1430,38000],['Mini Cooper S','🚗',150,6.6,201,1300,30000],
+  ['Ford Fiesta ST','🚗',144,6.5,197,1280,25000],['Toyota Prius','🚗',112,10.5,220,1500,32000],['Peugeot 108','🚗',99,13.5,71,860,13000],['Fiat 500','🚗',105,11.0,69,940,16000],
+  ['Kia EV6 GT','🚙',162,3.4,577,2200,63000],['Jaguar F-Type','🏎️',186,3.6,567,1720,100000],['Mazda MX-5','🚗',136,6.5,181,1060,28000],['Volvo XC90','🚙',112,6.9,250,2050,70000],
+  ['Lotus Emira','🏎️',180,4.2,400,1405,85000],['Honda Civic Type R','🚗',171,5.4,325,1430,47000],['Dacia Sandero','🚗',112,11.7,90,1050,14000],['London black cab','🚕',80,11.5,148,2230,70000],
+  ['Ford Transit van','🚐',100,12.0,168,2200,40000],['Koenigsegg Jesko','🏎️',300,2.5,1600,1420,2800000],['Mercedes G-Class','🚙',130,4.5,577,2560,180000],['Smart car','🚗',96,12.7,89,900,20000]
+];
 const AS_CARDS = [
   ['Cheetah','🐆',110,50,12,130,8],['Lion','🦁',80,190,14,250,9],['Tiger','🐅',65,220,15,300,10],['Elephant','🐘',40,6000,65,650,7],
   ['Giraffe','🦒',60,1200,25,550,3],['Horse','🐎',88,500,28,240,2],['Kangaroo','🦘',70,85,20,160,4],['Polar bear','🐻‍❄️',40,450,25,250,10],
@@ -3735,28 +3757,165 @@ const AS_CARDS = [
   ['Greyhound','🐕',72,30,12,75,2],['Cat','🐈',48,4,15,46,3],['Giant tortoise','🐢',0.3,300,150,120,1],['Bear','🐻',56,300,25,200,9]
 ];
 const AS_ROUNDS = 40;
+const AS_SETS = { animals: { name: 'Animal Stats', ic: '🦁', stats: AS_STATS, cards: AS_CARDS }, cars: { name: 'Car Stats', ic: '🚗', stats: CAR_STATS, cards: CAR_CARDS } };
+const asSet = g => AS_SETS[g?.set] || AS_SETS.animals;
 const asHand = (g, p) => { try { return JSON.parse(gDec(g.hands?.[p], g.id + p) || '[]'); } catch { return []; } };
-function newAnimal(id, players){
-  const deck = shuffleArr(AS_CARDS.map((_, i) => i)), h = Object.fromEntries(players.map(p => [p, []]));
+function newAnimal(id, players, set){
+  const deck = shuffleArr(asSet({ set }).cards.map((_, i) => i)), h = Object.fromEntries(players.map(p => [p, []]));
   deck.forEach((c, k) => h[players[k % players.length]].push(c));
   return { hands: Object.fromEntries(players.map(p => [p, gEnc(JSON.stringify(h[p]), id + p)])), counts: Object.fromEntries(players.map(p => [p, h[p].length])), pot: [], out: [], round: 0, last: null };
 }
-const fmtStat = v => v >= 1000 ? v.toLocaleString('en-GB') : String(v);
-function animalCard(ci, { pick = false, hi = null } = {}){
-  const c = AS_CARDS[ci];
+const fmtStat = (v, st) => st?.[3] ? '£' + v.toLocaleString('en-GB') : v >= 1000 ? v.toLocaleString('en-GB') : String(v);
+function animalCard(ci, { pick = false, hi = null, set = AS_SETS.animals } = {}){
+  const c = set.cards[ci];
   return `<div class="acard"><div class="aem">${c[1]}</div><b>${esc(c[0])}</b>
-    ${AS_STATS.map(([n, u], s) => `<${pick ? `button data-act="asPick" data-id="${s}"` : 'div'} class="ast ${hi === s ? 'hi' : ''}"><span>${n}</span><b>${fmtStat(c[2 + s])} <small>${u}</small></b></${pick ? 'button' : 'div'}>`).join('')}</div>`;
+    ${set.stats.map(([n, u, low], s) => `<${pick ? `button data-act="asPick" data-id="${s}"` : 'div'} class="ast ${hi === s ? 'hi' : ''}"><span>${n}${low ? ' <small>(lowest wins)</small>' : ''}</span><b>${fmtStat(c[2 + s], set.stats[s])} <small>${u}</small></b></${pick ? 'button' : 'div'}>`).join('')}</div>`;
 }
 function viewAnimal(g){
+  const SET = asSet(g);
   const mine = isMyTurn(g), hand = asHand(g, S.me), out = g.out || [], L = g.last;
   const counts = `<div class="qkey">${g.players.map(p => `${pDot(p)} ${esc(P(p).name)} <b>${out.includes(p) ? '☠️' : (g.counts?.[p] || 0) + '🃏'}</b>`).join(' &nbsp; ')}${g.pot?.length ? ` &nbsp; 🫙 ${g.pot.length} in the middle` : ''}</div>`;
-  const last = L ? `<div class="card" style="padding:10px"><b>Round ${L.round}: ${esc(P(L.by).name)} picked ${AS_STATS[L.stat][0]}</b>
-    <div class="alast">${Object.entries(L.cards).map(([p, ci]) => `<div class="${L.win === p ? 'win' : ''}">${AS_CARDS[ci][1]} <b>${esc(P(p).name)}</b><span>${esc(AS_CARDS[ci][0])}: ${fmtStat(AS_CARDS[ci][2 + L.stat])} ${AS_STATS[L.stat][1]}</span></div>`).join('')}</div>
+  const last = L ? `<div class="card" style="padding:10px"><b>Round ${L.round}: ${esc(P(L.by).name)} picked ${SET.stats[L.stat][0]}</b>
+    <div class="alast">${Object.entries(L.cards).map(([p, ci]) => `<div class="${L.win === p ? 'win' : ''}">${SET.cards[ci][1]} <b>${esc(P(p).name)}</b><span>${esc(SET.cards[ci][0])}: ${fmtStat(SET.cards[ci][2 + L.stat], SET.stats[L.stat])} ${SET.stats[L.stat][1]}</span></div>`).join('')}</div>
     <div class="small">${L.win ? `🏆 ${esc(P(L.win).name)} won the cards!` : '🤝 A tie! The cards go in the middle for the next winner'}</div></div>` : '';
   return `${turnBar(g, ` · round ${(g.round || 0) + 1} of ${AS_ROUNDS}`)}${counts}${last}
-    ${out.includes(S.me) ? '<p class="muted">☠️ You\'re out of cards. Watch the others battle it out!</p>' : hand.length ? `<p class="small muted" style="margin:6px 0 4px;text-align:center">${mine ? 'Your top card. Tap the stat you think will win!' : 'Your top card'}</p>${animalCard(hand[0], { pick: mine && g.status === 'playing' })}` : ''}
+    ${out.includes(S.me) ? '<p class="muted">☠️ You\'re out of cards. Watch the others battle it out!</p>' : hand.length ? `<p class="small muted" style="margin:6px 0 4px;text-align:center">${mine ? 'Your top card. Tap the stat you think will win!' : 'Your top card'}</p>${animalCard(hand[0], { pick: mine && g.status === 'playing', set: SET })}` : ''}
     ${gameLog(g)}
-    <details class="glog"><summary>How to play</summary><ul><li>Everyone gets a pile of animal cards. You only see your top card.</li><li>When it's your go, pick the stat you think beats everyone else's top card. Highest number wins all the cards.</li><li>If it's a tie, the cards go in the middle and the next winner takes them too.</li><li>Run out of cards and you're out. After ${AS_ROUNDS} rounds, whoever has the most cards wins.</li></ul></details>`;
+    <details class="glog"><summary>How to play</summary><ul><li>Everyone gets a pile of ${SET === AS_SETS.cars ? 'car' : 'animal'} cards. You only see your top card.</li><li>When it's your go, pick the stat you think beats everyone else's top card. Highest number wins all the cards.</li><li>If it's a tie, the cards go in the middle and the next winner takes them too.</li><li>Run out of cards and you're out. After ${AS_ROUNDS} rounds, whoever has the most cards wins.</li></ul></details>`;
+}
+
+/* ================= BOWLING ENGINE (used by the Bowling game and vote tie-breaks) ================= */
+const BW = 220, BH = 520, LANE_L = 30, LANE_R = 190, BALL_R = 15, PIN_R = 8.5, BALL_Y = 470;
+const BOWL_PINS = (() => { const a = []; for (let k = 0; k < 4; k++) for (let i = 0; i <= k; i++) a.push({ x: 110 + (i - k / 2) * 46, y: 175 - 40 * k }); return a; })();
+function bowlSim(standing, x0, ang, power){
+  // standing: array of pin indexes still up. returns a simulator you step frame by frame
+  const ball = { x: x0, y: BALL_Y, vx: 0, vy: 0, r: BALL_R, m: 7, gutter: false };
+  const speed = 4.5 + power * 6.5, a = ang * Math.PI / 180;
+  ball.vx = Math.sin(a) * speed; ball.vy = -Math.cos(a) * speed;
+  const pins = standing.map(i => ({ i, x: BOWL_PINS[i].x, y: BOWL_PINS[i].y, vx: 0, vy: 0, r: PIN_R, m: 1.6, down: false, gone: false, rot: 0 }));
+  let frames = 0;
+  function hit(A, B){
+    const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy), min = A.r + B.r;
+    if (d >= min || d === 0) return;
+    const nx = dx / d, ny = dy / d, over = min - d, tot = A.m + B.m;
+    A.x -= nx * over * B.m / tot; A.y -= ny * over * B.m / tot; B.x += nx * over * A.m / tot; B.y += ny * over * A.m / tot;
+    const rel = (A.vx - B.vx) * nx + (A.vy - B.vy) * ny; if (rel <= 0) return;
+    const j = (1 + 0.75) * rel / (1 / A.m + 1 / B.m);
+    A.vx -= j * nx / A.m; A.vy -= j * ny / A.m; B.vx += j * nx / B.m; B.vy += j * ny / B.m;
+    for (const P_ of [A, B]) if (P_.m < 5 && Math.hypot(P_.vx, P_.vy) > 0.35 && !P_.down) { P_.down = true; P_.r = 10; P_.rot = Math.atan2(P_.vy, P_.vx); }
+  }
+  function step(){
+    frames++;
+    for (let s = 0; s < 4; s++) {
+      ball.x += ball.vx / 4; ball.y += ball.vy / 4;
+      if (!ball.gutter && (ball.x < LANE_L || ball.x > LANE_R)) { ball.gutter = true; ball.x = ball.x < LANE_L ? 18 : BW - 18; ball.vx = 0; }
+      for (const p of pins) { if (p.gone) continue; p.x += p.vx / 4; p.y += p.vy / 4; p.vx *= 0.993; p.vy *= 0.993;
+        if (p.x < p.r) { p.x = p.r; p.vx = Math.abs(p.vx) * 0.5; } if (p.x > BW - p.r) { p.x = BW - p.r; p.vx = -Math.abs(p.vx) * 0.5; }
+        if (p.y < -4) { p.gone = true; p.down = true; } if (p.y > BH) p.gone = true; }
+      if (!ball.gutter && ball.y > -BALL_R) for (const p of pins) if (!p.gone) hit(ball, p);
+      for (let i = 0; i < pins.length; i++) for (let k = i + 1; k < pins.length; k++) if (!pins[i].gone && !pins[k].gone && (pins[i].down || pins[k].down)) hit(pins[i], pins[k]);
+    }
+    const still = pins.every(p => p.gone || Math.hypot(p.vx, p.vy) < 0.05);
+    return { done: (ball.y < -BALL_R - 10 && still) || frames > 420 };
+  }
+  const result = () => ({ down: pins.filter(p => p.down).map(p => p.i), up: pins.filter(p => !p.down).map(p => p.i) });
+  return { ball, pins, step, result };
+}
+const frameScore = f => f.a === 10 ? 20 : f.a + f.b === 10 ? 15 : f.a + f.b;
+const frameTxt = f => f.a === 10 ? 'X' : f.a + f.b === 10 ? `${f.a || '–'} /` : `${f.a || '–'} ${f.b || '–'}`;
+// full-screen bowling: two balls, tap to set position, aim and power. Resolves to { a, b, score }
+function bowlFrame({ title = '🎳 Your frame', color = '#2b7de9' } = {}){
+  return new Promise(resolve => {
+    const o = document.createElement('div'); o.id = 'bowlo';
+    o.innerHTML = `<div class="bwt">${esc(title)}</div><div class="bws" id="bws">Ball 1</div>
+      <canvas id="bwc"></canvas><div class="bwpow"><i id="bwpi"></i></div><div class="bwh" id="bwh"></div>`;
+    document.body.appendChild(o);
+    const cv = o.querySelector('#bwc'), ctx = cv.getContext('2d'), dpr = Math.min(3, devicePixelRatio || 1);
+    const cssW = Math.min(300, innerWidth - 30, (innerHeight - 190) * BW / BH);
+    cv.style.width = cssW + 'px'; cv.style.height = cssW * BH / BW + 'px'; cv.width = BW * dpr; cv.height = BH * dpr; ctx.scale(dpr, dpr);
+    let phase = 'pos', t0 = performance.now(), x = 110, ang = 0, pow = 0, sim = null, ball = 1, standing = BOWL_PINS.map((_, i) => i), first = null, msg = '', msgT = 0, done = false;
+    const hint = o.querySelector('#bwh'), sub = o.querySelector('#bws'), pi = o.querySelector('#bwpi');
+    const setHint = () => { hint.textContent = { pos: '👆 Tap to choose where to stand', aim: '👆 Tap to aim', pow: '👆 Tap for power', roll: '', show: '' }[phase]; o.querySelector('.bwpow').style.visibility = phase === 'pow' ? 'visible' : 'hidden'; };
+    setHint();
+    function draw(){
+      ctx.fillStyle = '#1b1b1b'; ctx.fillRect(0, 0, BW, BH);
+      ctx.fillStyle = '#555'; ctx.fillRect(10, 0, 20, BH); ctx.fillRect(LANE_R, 0, 20, BH);
+      const gr = ctx.createLinearGradient(LANE_L, 0, LANE_R, 0); gr.addColorStop(0, '#d9a866'); gr.addColorStop(.5, '#e9c48b'); gr.addColorStop(1, '#d9a866');
+      ctx.fillStyle = gr; ctx.fillRect(LANE_L, 0, LANE_R - LANE_L, BH);
+      ctx.strokeStyle = '#0000000f'; for (let bx = LANE_L; bx < LANE_R; bx += 8) { ctx.beginPath(); ctx.moveTo(bx, 0); ctx.lineTo(bx, BH); ctx.stroke(); }
+      ctx.fillStyle = '#ffffff22'; ctx.fillRect(LANE_L, 0, LANE_R - LANE_L, 205);
+      ctx.fillStyle = '#7a4a1e'; for (let k = 0; k < 7; k++) { const ax = LANE_L + 20 + k * 20, ay = 370 + Math.abs(k - 3) * 8; ctx.beginPath(); ctx.moveTo(ax, ay - 7); ctx.lineTo(ax - 4, ay + 4); ctx.lineTo(ax + 4, ay + 4); ctx.fill(); }
+      ctx.fillStyle = '#c33'; ctx.fillRect(LANE_L, 497, LANE_R - LANE_L, 3);
+      const pins = sim ? sim.pins : standing.map(i => ({ ...BOWL_PINS[i], down: false, gone: false, r: PIN_R }));
+      for (const p of pins) { if (p.gone) continue;
+        if (p.down) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot || 0); ctx.fillStyle = '#f4f4f4cc'; ctx.beginPath(); ctx.ellipse(0, 0, 13, 6, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#c33'; ctx.fillRect(-3, -6, 3, 12); ctx.restore(); }
+        else { ctx.fillStyle = '#0003'; ctx.beginPath(); ctx.arc(p.x + 2, p.y + 2, PIN_R, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, PIN_R, 0, 7); ctx.fill();
+          ctx.strokeStyle = '#d22'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, 7); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, 7); ctx.fill(); } }
+      const b = sim ? sim.ball : { x, y: BALL_Y };
+      if (phase === 'aim' || phase === 'pow') { const a = ang * Math.PI / 180; ctx.setLineDash([6, 6]); ctx.strokeStyle = '#fffc'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, BALL_Y); ctx.lineTo(x + Math.sin(a) * 300, BALL_Y - Math.cos(a) * 300); ctx.stroke(); ctx.setLineDash([]); }
+      if (b.y > -BALL_R) { const g2 = ctx.createRadialGradient(b.x - 5, b.y - 5, 2, b.x, b.y, BALL_R); g2.addColorStop(0, '#fff8'); g2.addColorStop(.3, color); g2.addColorStop(1, '#000a');
+        ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(b.x, b.y, BALL_R, 0, 7); ctx.fill();
+        ctx.fillStyle = '#0008'; for (const [hx, hy] of [[-4, -5], [3, -5], [0, 2]]) { ctx.beginPath(); ctx.arc(b.x + hx, b.y + hy, 2, 0, 7); ctx.fill(); } }
+      if (msg) { ctx.fillStyle = '#000a'; ctx.fillRect(0, 230, BW, 60); ctx.fillStyle = '#ffd54a'; ctx.font = '800 30px system-ui'; ctx.textAlign = 'center'; ctx.fillText(msg, BW / 2, 270); }
+    }
+    function loop(now){
+      if (done) return;
+      const t = (now - t0) / 1000;
+      if (phase === 'pos') x = 110 + 70 * Math.sin(t * Math.PI * 2 / 1.8);
+      if (phase === 'aim') ang = 10 * Math.sin(t * Math.PI * 2 / 1.5);
+      if (phase === 'pow') { const f = (t / 1.1) % 1; pow = f < .5 ? f * 2 : 2 - f * 2; pi.style.width = pow * 100 + '%'; }
+      if (phase === 'roll' && sim.step().done) finishBall();
+      if (phase === 'show' && now > msgT) nextStep();
+      draw(); requestAnimationFrame(loop);
+    }
+    function finishBall(){
+      const r = sim.result(), n = r.down.length; standing = r.up;
+      if (ball === 1) { first = n; msg = n === 10 ? 'STRIKE! 🎳' : n === 0 ? 'Gutter ball 😬' : `${n} pin${n > 1 ? 's' : ''}`; }
+      else { msg = first + n === 10 ? 'SPARE! 🙌' : n === 0 ? 'Missed 😬' : `${n} more`; }
+      if (navigator.vibrate) navigator.vibrate(n === 10 || (ball === 2 && first + n === 10) ? [60, 40, 120] : 40);
+      phase = 'show'; msgT = performance.now() + 1500; setHint();
+      sub.textContent = ball === 1 ? `Ball 1: ${n}` : `Ball 1: ${first} · Ball 2: ${n}`;
+      sim.second = n;
+    }
+    function nextStep(){
+      msg = '';
+      if (ball === 1 && first < 10) { ball = 2; sim = null; phase = 'pos'; t0 = performance.now(); setHint(); return; }
+      const b2 = ball === 2 ? sim.second : 0, f = { a: first, b: b2 }; done = true;
+      sub.textContent = `${frameTxt(f)} · ${frameScore(f)} points`;
+      hint.innerHTML = `<b>${f.a === 10 ? 'Strike! 20 points' : f.a + f.b === 10 ? 'Spare! 15 points' : `${f.a + f.b} points`}</b>`;
+      setTimeout(() => { o.remove(); resolve({ ...f, score: frameScore(f) }); }, 1300);
+    }
+    o.addEventListener('pointerdown', e => {
+      e.preventDefault(); const now = performance.now();
+      if (phase === 'pos') { phase = 'aim'; t0 = now; }
+      else if (phase === 'aim') { phase = 'pow'; t0 = now; }
+      else if (phase === 'pow') { phase = 'roll'; sim = bowlSim(standing, x, ang, pow); }
+      setHint();
+    });
+    requestAnimationFrame(loop);
+  });
+}
+
+/* ---- Bowling game: 5 frames each. Strike = 20, spare = 15, otherwise your pins ---- */
+const BOWL_FRAMES = 5;
+const bowlTotal = (g, p) => (g.frames?.[p] || []).reduce((a, f) => a + frameScore(f), 0);
+function viewBowling(g){
+  const mine = isMyTurn(g), fr = g.frames || {}, n = (fr[S.me] || []).length;
+  const rows = g.players.map(p => `<tr><td>${pDot(p)} ${esc(P(p).name)}</td>${Array.from({ length: BOWL_FRAMES }, (_, k) => { const f = fr[p]?.[k]; return `<td class="${f && f.a === 10 ? 'stk' : ''}">${f ? frameTxt(f) : ''}</td>`; }).join('')}<td><b>${bowlTotal(g, p)}</b></td></tr>`).join('');
+  return `${turnBar(g, ` · frame ${Math.min(BOWL_FRAMES, n + (mine ? 1 : 0)) || 1} of ${BOWL_FRAMES}`)}
+    <div class="card" style="padding:8px;overflow-x:auto"><table class="bwtab"><tr><th></th>${Array.from({ length: BOWL_FRAMES }, (_, k) => `<th>${k + 1}</th>`).join('')}<th>Total</th></tr>${rows}</table></div>
+    ${mine && g.status === 'playing' ? `<button class="btn primary big" style="width:100%" data-act="bowlGo">🎳 Bowl frame ${n + 1}</button>` : ''}
+    ${gameLog(g)}
+    <details class="glog"><summary>How to play</summary><ul><li>Tap once to choose where to stand, again to aim, and again for power.</li><li>You get two balls a frame. A strike (all 10 with the first ball) scores 20, a spare (all 10 with two balls) scores 15, otherwise you score the pins you knock down.</li><li>Everyone bowls ${BOWL_FRAMES} frames. Highest total wins!</li></ul></details>`;
+}
+
+/* ---- Bowl-off: settles a draw in a family vote ---- */
+const bowlOffPeople = x => { const r = pollResult(x), idx = r.winners.map(w => x.options.indexOf(w)); return Object.entries(x.votes || {}).filter(([, v]) => idx.includes(v)).map(([p]) => p); };
+function bowlOffView(x){
+  const B = x.bowl; if (!B) return '';
+  const rows = B.who.map(p => `<div class="row" style="cursor:default;padding:4px 0">${av(p, 'sm')}<span class="ev-main"><b>${esc(P(p).name)}</b><span>for ${esc(x.options[x.votes[p]])}</span></span><b>${p in (B.scores || {}) ? B.scores[p] + ' pts' : '⏳'}</b></div>`).join('');
+  return `<div class="pbanner draw">🎳 <b>Bowl-off${B.round > 1 ? ` (round ${B.round})` : ''}!</b><div class="small">Everyone who voted for a tied answer bowls one frame. The best frame wins it for their answer.</div>${rows}
+    ${B.who.includes(S.me) && !(S.me in (B.scores || {})) ? `<button class="btn primary" style="width:100%;margin-top:6px" data-act="pollBowl" data-id="${x.id}">🎳 Bowl my frame</button>` : ''}</div>`;
 }
 
 /* ================= shared bits ================= */
@@ -3807,17 +3966,17 @@ function viewGames(){
     if (!g) { S.gameId = null; return viewGames(); }
     if (isMyTurn(g) && !g.turnOpened) setTimeout(() => startTurnClock(g), 0);
     setTimeout(runGameTick, 0);
-    const T = GAME_TYPES[g.type];
+    const T = g.set ? { ...GAME_TYPES[g.type], ...asSet(g), icon: asSet(g).ic } : GAME_TYPES[g.type];
     return `<div class="ghead"><button class="gback" data-act="gameBack" aria-label="Back">‹</button><div style="flex:1;min-width:0"><b style="font-size:18px">${T.icon} ${T.name}</b><span class="muted small" style="display:block">${g.players.map(p => esc(P(p).name)).join(', ')}</span></div>
       ${canSetJobs() || g.by === S.me ? `<button class="gback" data-act="gameMenu" data-id="${g.id}" aria-label="Game options">⋯</button>` : ''}</div>
       ${nudgeBar(g)}
-      ${g.status === 'invite' || g.status === 'declined' ? inviteView(g) : ({ scrabble: viewScrabble, dogs: viewDogs, c4: viewC4, ttt: viewTTT, draughts: viewDraughts, boxes: viewBoxes, animal: viewAnimal }[g.type] || viewBattleships)(g)}`;
+      ${g.status === 'invite' || g.status === 'declined' ? inviteView(g) : ({ scrabble: viewScrabble, dogs: viewDogs, c4: viewC4, ttt: viewTTT, draughts: viewDraughts, boxes: viewBoxes, animal: viewAnimal, bowling: viewBowling }[g.type] || viewBattleships)(g)}`;
   }
   setTimeout(syncResults, 0);
   const list = myGames(), others = gamesAll().filter(g => !g.players.includes(S.me) && g.status !== 'done');
-  const card = g => { const T = GAME_TYPES[g.type], mine = isMyTurn(g) || (g.status === 'setup' && !(g.ready || {})[S.me]) || (g.status === 'invite' && !g.accepted?.[S.me]);
+  const card = g => { const T = g.set ? { ...GAME_TYPES[g.type], name: asSet(g).name, icon: asSet(g).ic } : GAME_TYPES[g.type], mine = isMyTurn(g) || (g.status === 'setup' && !(g.ready || {})[S.me]) || (g.status === 'invite' && !g.accepted?.[S.me]);
     const st = g.status === 'invite' ? (g.accepted?.[S.me] ? 'Waiting for others' : '📨 Invited!') : g.status === 'declined' ? 'Called off' : g.status === 'done' ? `🏆 ${(g.winners || []).map(p => esc(P(p).name)).join(' & ')} won` : g.status === 'setup' ? (mine ? 'Place your fleet!' : 'Placing fleets…') : mine ? 'Your go!' : `${esc(P(curPid(g)).name)}'s go`;
-    return `<button class="card gcard" data-act="openGame" data-id="${g.id}"><span class="gic">${T.icon}</span><span style="flex:1;min-width:0"><b>${T.name}</b><span class="small muted" style="display:block">${g.players.map(p => esc(P(p).name)).join(' · ')}${g.type === 'scrabble' ? ' · ' + g.players.map(p => g.scores?.[p] || 0).join('–') : g.type === 'dogs' && g.pl ? ' · 🏅 ' + g.players.map(p => g.pl[p]?.scored?.length || 0).join('–') : g.type === 'boxes' && g.scores ? ' · ' + g.players.map(p => g.scores[p] || 0).join('–') : g.type === 'animal' && g.counts ? ' · ' + g.players.map(p => g.counts[p] || 0).join('–') + ' cards' : ''}</span></span><span class="pill ${mine && g.status !== 'done' ? 'go' : ''}">${st}</span></button>`; };
+    return `<button class="card gcard" data-act="openGame" data-id="${g.id}"><span class="gic">${T.icon}</span><span style="flex:1;min-width:0"><b>${T.name}</b><span class="small muted" style="display:block">${g.players.map(p => esc(P(p).name)).join(' · ')}${g.type === 'scrabble' ? ' · ' + g.players.map(p => g.scores?.[p] || 0).join('–') : g.type === 'dogs' && g.pl ? ' · 🏅 ' + g.players.map(p => g.pl[p]?.scored?.length || 0).join('–') : g.type === 'bowling' && g.frames ? ' · ' + g.players.map(p => bowlTotal(g, p)).join('–') : g.type === 'boxes' && g.scores ? ' · ' + g.players.map(p => g.scores[p] || 0).join('–') : g.type === 'animal' && g.counts ? ' · ' + g.players.map(p => g.counts[p] || 0).join('–') + ' cards' : ''}</span></span><span class="pill ${mine && g.status !== 'done' ? 'go' : ''}">${st}</span></button>`; };
   const live = list.filter(g => g.status !== 'done' && g.status !== 'declined'), done = list.filter(g => g.status === 'done').slice(0, 6);
   return `<details class="gnewd" ${myGames().some(g => g.status !== 'done' && g.status !== 'declined') ? '' : 'open'}><summary>➕ Start a new game</summary><div class="gnew">${Object.entries(GAME_TYPES).map(([k, T]) => `<button class="btn" data-act="newGame" data-id="${k}"><span>${T.icon}</span>${T.name}<small>${T.max === 2 ? '2 players' : `${T.min}–${T.max} players`}</small></button>`).join('')}</div></details>
     ${live.length ? live.map(card).join('') : '<p class="muted">No games on the go. Start one above!</p>'}
@@ -3834,7 +3993,8 @@ async function syncResults(){
     const have = new Set((S.data.gameresults || []).map(r => r.id));
     for (const g of (S.data.games || []).filter(g => g.status === 'done' && !have.has(g.id))) {
       const r = { type: g.type, players: g.players, winners: g.winners || [], endedAt: g.endedAt || g.updatedAt || Date.now() };
-      if (g.type === 'scrabble' || g.type === 'boxes') { r.scores = g.scores; if (g.best) r.best = g.best; }
+      if (g.type === 'bowling') r.scores = Object.fromEntries(g.players.map(p => [p, bowlTotal(g, p)]));
+      else if (g.type === 'scrabble' || g.type === 'boxes') { r.scores = g.scores; if (g.best) r.best = g.best; }
       else if (g.type === 'dogs') r.dogs = Object.fromEntries(g.players.map(p => [p, g.pl?.[p]?.scored?.length || 0]));
       else if (g.type === 'battleships') { const hits = {}; for (const t of Object.values(g.shots || {})) for (const x of Object.values(t)) if (x.h) hits[x.by] = (hits[x.by] || 0) + 1; r.hits = hits; }
       await S.store.put('gameresults', g.id, r);
@@ -3845,7 +4005,7 @@ function recordsView(){
   const R = (S.data.gameresults || []).slice().sort((a, b) => b.endedAt - a.endedAt);
   if (!R.length) return '';
   const row = (type, p) => { const mine = R.filter(r => r.type === type && r.players.includes(p)); return { played: mine.length, won: mine.filter(r => r.winners.includes(p)).length,
-    best: type === 'scrabble' ? Math.max(0, ...mine.map(r => r.scores?.[p] || 0)) : type === 'dogs' ? mine.reduce((a, r) => a + (r.dogs?.[p] || 0), 0) : type === 'boxes' ? Math.max(0, ...mine.map(r => r.scores?.[p] || 0)) : type !== 'battleships' ? mine.filter(r => r.winners.length !== 1).length : mine.reduce((a, r) => a + (r.hits?.[p] || 0), 0) }; };
+    best: type === 'scrabble' ? Math.max(0, ...mine.map(r => r.scores?.[p] || 0)) : type === 'dogs' ? mine.reduce((a, r) => a + (r.dogs?.[p] || 0), 0) : (type === 'boxes' || type === 'bowling') ? Math.max(0, ...mine.map(r => r.scores?.[p] || 0)) : type !== 'battleships' ? mine.filter(r => r.winners.length !== 1).length : mine.reduce((a, r) => a + (r.hits?.[p] || 0), 0) }; };
   const table = (type, label, third) => {
     const rows = PEOPLE.map(x => ({ p: x.id, ...row(type, x.id) })).filter(x => x.played).sort((a, b) => b.won - a.won || b.best - a.best);
     if (!rows.length) return '';
@@ -3858,14 +4018,14 @@ function recordsView(){
     if (r.best && (!move || r.best.pts > move.pts)) move = { ...r.best, at: r.endedAt }; }
   const hist = R.slice(0, 8).map(r => `<li>${GAME_TYPES[r.type].icon} ${niceDate(ymd(new Date(r.endedAt)))}: ${r.winners.length !== 1 ? `🤝 <b>draw</b> between ${r.players.map(p => esc(P(p).name)).join(' & ')}` : `<b>${esc(P(r.winners[0]).name)}</b> won`}${r.winners.length !== 1 ? '' : r.type === 'scrabble' ? ` (${r.players.map(p => `${esc(P(p).name)} ${r.scores?.[p] ?? 0}`).join(', ')})` : ` against ${r.players.filter(p => !r.winners.includes(p)).map(p => esc(P(p).name)).join(', ')}`}</li>`).join('');
   return `<h3 class="sub">🏆 Family records</h3>
-    ${table('scrabble', '🔤 Scrabble', 'Best score')}${table('battleships', '🚢 Battleships', 'Hits')}${table('dogs', '🐶 Doggy Dice', 'Dogs shown')}${table('c4', '🔴 Connect 4', 'Draws')}${table('ttt', '❌ Noughts & Crosses', 'Draws')}${table('draughts', '⚫ Draughts', 'Draws')}${table('boxes', '📦 Boxes', 'Best score')}${table('animal', '🦁 Animal Stats', 'Draws')}
+    ${table('scrabble', '🔤 Scrabble', 'Best score')}${table('battleships', '🚢 Battleships', 'Hits')}${table('dogs', '🐶 Doggy Dice', 'Dogs shown')}${table('c4', '🔴 Connect 4', 'Draws')}${table('ttt', '❌ Noughts & Crosses', 'Draws')}${table('draughts', '⚫ Draughts', 'Draws')}${table('boxes', '📦 Boxes', 'Best score')}${table('animal', '🦁 Animal & Car Stats', 'Draws')}${BOWL_ON ? table('bowling', '🎳 Bowling', 'Best score') : ''}
     ${top || move ? `<div class="card" style="padding:10px 12px;margin:0 0 10px">${top ? `<div>⭐ Highest Scrabble score: <b>${top.pts}</b> by ${esc(P(top.p).name)}</div>` : ''}${move ? `<div>💥 Best single go: <b>${move.words.map(esc).join(', ')}</b> for ${move.pts} by ${esc(P(move.pid).name)}</div>` : ''}</div>` : ''}
     <details class="glog"><summary>Past games (${R.length})</summary><ul>${hist}</ul></details>`;
 }
-async function createGame(type, players){
+async function createGame(type, players, extra = {}){
   const T = GAME_TYPES[type];
     const id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    await S.store.put('games', id, { type, players, by: S.me, status: 'invite', accepted: { [S.me]: true }, declined: [], createdAt: Date.now(), updatedAt: Date.now(), turn: 0, turnKey: 0, turnOpened: null, log: [] });
+    await S.store.put('games', id, { ...extra, type, players, by: S.me, status: 'invite', accepted: { [S.me]: true }, declined: [], createdAt: Date.now(), updatedAt: Date.now(), turn: 0, turnKey: 0, turnOpened: null, log: [] });
     closeSheet();
     for (const p of players) gamePush(p, `${T.icon} ${P(S.me).name} has invited you to ${T.name}!`, 'Tap to join or say no thanks', id);
     toast('🎮 Invites sent! It starts when everyone says yes');
@@ -3882,7 +4042,8 @@ async function startInvited(g, players){
   else if (g.type === 'ttt') Object.assign(patch, { board: '.........', win: [] });
   else if (g.type === 'draughts') Object.assign(patch, { board: drInit(), chain: null, quiet: 0 });
   else if (g.type === 'boxes') Object.assign(patch, { lines: '.'.repeat(BX_LINES), boxes: '.'.repeat(BX * BX), scores: Object.fromEntries(players.map(p => [p, 0])) });
-  else if (g.type === 'animal') Object.assign(patch, newAnimal(g.id, players));
+  else if (g.type === 'animal') Object.assign(patch, newAnimal(g.id, players, g.set));
+  else if (g.type === 'bowling') Object.assign(patch, { frames: Object.fromEntries(players.map(p => [p, []])) });
   else Object.assign(patch, { fleets: {}, ready: {}, shots: {}, out: [] });
   await S.store.update('games', g.id, patch);
   for (const p of players) gamePush(p, `${T.icon} ${T.name} is starting!`, g.type !== 'battleships' ? (p === players[0] ? "You're first. Your go!" : `${P(players[0]).name} goes first`) : 'Place your fleet', g.id);
@@ -3931,7 +4092,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v10.7</p>`);
+    <p class="muted small">Doughty HQ v10.8</p>`);
 }
 
 function sheetChangePin(){
@@ -4018,14 +4179,16 @@ const GAME_ACT = {
     const T = GAME_TYPES[type];
     openSheet(`${T.icon} New ${T.name}`, `<p class="muted small" style="margin-top:0">${T.max === 2 ? 'Who are you playing against?' : `Who's playing? (${T.min} to ${T.max} players, you're in already)`}</p>
       <div class="chips">${PEOPLE.map(p => `<button type="button" class="chip person ${p.id === S.me ? 'on' : ''}" ${p.id === S.me ? '' : 'data-act="chip"'} data-id="${p.id}"><span style="color:${P(p.id).color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}</div>
+      ${type === 'animal' ? `<p class="muted small" style="margin:12px 0 4px">Which cards?</p><div class="seg" id="asSetSeg"><button class="on" data-act="asSetPick" data-id="animals">🦁 Animals</button><button data-act="asSetPick" data-id="cars">🚗 Cars</button></div>` : ''}
       <div class="sheet-acts" style="margin-top:12px"><button class="btn primary" data-act="newGameGo" data-id="${type}">Start game</button></div>`);
   },
   newGameGo: guard(async type => {
     const T = GAME_TYPES[type], players = [S.me, ...pickedPeople(sheetRoot()).filter(p => p !== S.me)];
     if (players.length < T.min) { toast(`Pick at least ${T.min - 1} other player`); return; }
     if (players.length > T.max) { toast(T.max === 2 ? 'Just pick one person for this game' : `That's too many, ${T.max} players max`); return; }
-    await createGame(type, players);
+    await createGame(type, players, type === 'animal' ? { set: $('#asSetSeg .on')?.dataset.id || 'animals' } : {});
   }),
+  asSetPick(id){ $$('#asSetSeg button').forEach(b => b.classList.toggle('on', b.dataset.id === id)); },
   gameNudge(v){
     const [id, p] = v.split('|'), g = (S.data.games || []).find(x => x.id === id); if (!g) return;
     const key = `dhq-nudge-${id}-${p}`, last = ls.get(key) || 0;
@@ -4172,10 +4335,21 @@ const GAME_ACT = {
     else gamePush(curPid({ ...g, ...patch }), '🚢 Your go in Battleships!', '', g.id);
   }),
 
+  /* bowling */
+  bowlGo: guard(async () => {
+    const g = myGame(); if (!g || !isMyTurn(g)) return;
+    const f = await bowlFrame({ title: `🎳 Frame ${(g.frames?.[S.me] || []).length + 1} of ${BOWL_FRAMES}`, color: P(S.me).color });
+    const fresh = await S.store.get('games', g.id); if (!fresh || !isMyTurn(fresh)) return;
+    const frames = { ...fresh.frames, [S.me]: [...(fresh.frames?.[S.me] || []), { a: f.a, b: f.b }] };
+    const all = fresh.players.every(p => frames[p].length >= BOWL_FRAMES), txt = f.a === 10 ? 'bowled a STRIKE! 🎳' : f.a + f.b === 10 ? 'got a spare 🙌' : `knocked down ${f.a + f.b}`;
+    if (all) { const tot = Object.fromEntries(fresh.players.map(p => [p, frames[p].reduce((a, x) => a + frameScore(x), 0)])), top = Math.max(...Object.values(tot));
+      return qMove(fresh, { frames }, txt, { winners: fresh.players.filter(p => tot[p] === top) }); }
+    await qMove(fresh, { frames }, txt);
+  }),
   /* quick games */
   gameRematch: guard(async id => {
     const g = (S.data.games || []).find(x => x.id === id); if (!g) return;
-    await createGame(g.type, [S.me, ...g.players.filter(p => p !== S.me)]);
+    await createGame(g.type, [S.me, ...g.players.filter(p => p !== S.me)], g.set ? { set: g.set } : {});
   }),
   c4Drop: guard(async col => {
     const g = myGame(); if (!g || !isMyTurn(g)) return;
@@ -4226,14 +4400,15 @@ const GAME_ACT = {
     s = +s; const alive = g.players.filter(p => !(g.out || []).includes(p) && asHand(g, p).length);
     const hands = Object.fromEntries(g.players.map(p => [p, asHand(g, p)])), cards = {};
     for (const p of alive) cards[p] = hands[p].shift();
-    const top = Math.max(...alive.map(p => AS_CARDS[cards[p]][2 + s])), best = alive.filter(p => AS_CARDS[cards[p]][2 + s] === top);
+    const SET = asSet(g), val = p => SET.cards[cards[p]][2 + s], low = SET.stats[s][2];
+    const top = low ? Math.min(...alive.map(val)) : Math.max(...alive.map(val)), best = alive.filter(p => val(p) === top);
     let pot = [...(g.pot || [])], win = null;
     if (best.length === 1) { win = best[0]; hands[win].push(...alive.map(p => cards[p]), ...pot); pot = []; }
     else pot.push(...alive.map(p => cards[p]));
     const out = g.players.filter(p => !hands[p].length), still = g.players.filter(p => hands[p].length), round = (g.round || 0) + 1;
     const patch = { hands: Object.fromEntries(g.players.map(p => [p, gEnc(JSON.stringify(hands[p]), g.id + p)])), counts: Object.fromEntries(g.players.map(p => [p, hands[p].length])),
       pot, out, round, last: { by: S.me, stat: s, cards, win, round } };
-    const txt = `picked ${AS_STATS[s][0]}: ${win ? `${P(win).name} won with the ${AS_CARDS[cards[win]][0]}` : "it's a tie!"}`;
+    const txt = `picked ${SET.stats[s][0]}: ${win ? `${P(win).name} won with the ${SET.cards[cards[win]][0]}` : "it's a tie!"}`;
     toast(win === S.me ? '🏆 You won the cards!' : win ? `${P(win).name} won that one` : '🤝 A tie!');
     if (still.length <= 1) return qMove(g, patch, txt, { winners: still });
     if (round >= AS_ROUNDS) { const most = Math.max(...still.map(p => hands[p].length)); return qMove(g, patch, txt, { winners: still.filter(p => hands[p].length === most) }); }
@@ -4812,6 +4987,31 @@ const ACT = {
     await S.store.update('polls', id, { options, votes, allVotedAt: all ? (x.allVotedAt || now()) : 0 });
     if (ex < 0) queuePush('pollother', { by: S.me, question: x.question, text: t });
     toast(`✏️ Added "${t}" and voted for it`);
+  }),
+  pollBowlStart: guard(async id => {
+    const x = S.data.polls.find(z => z.id === id); if (!x || x.bowl || x.bowlWinner) return;
+    const who = bowlOffPeople(x); if (!who.length) return;
+    await S.store.update('polls', id, { bowl: { round: 1, who, scores: {} } });
+    for (const p of who) if (p !== S.me) queuePush('games', { to: p, title: '🎳 Bowl-off!', body: `Bowl a frame to settle "${x.question}"`, go: 'votes|' });
+    toast(who.includes(S.me) ? '🎳 Bowl-off started. Your turn to bowl!' : '🎳 Bowl-off started!');
+  }),
+  pollBowl: guard(async id => {
+    const x0 = S.data.polls.find(z => z.id === id); if (!x0?.bowl || !x0.bowl.who.includes(S.me)) return;
+    const f = await bowlFrame({ title: `🎳 Bowl-off: ${x0.options[x0.votes[S.me]]}`, color: P(S.me).color });
+    const x = await S.store.get('polls', id); if (!x?.bowl || x.bowlWinner || S.me in (x.bowl.scores || {})) return;
+    const B = { ...x.bowl, scores: { ...(x.bowl.scores || {}), [S.me]: f.score } };
+    if (!B.who.every(p => p in B.scores)) { await S.store.update('polls', id, { bowl: B }); toast(`🎳 ${f.score} points! Waiting for the others`); return; }
+    const top = Math.max(...Object.values(B.scores)), best = B.who.filter(p => B.scores[p] === top), opts = [...new Set(best.map(p => x.votes[p]))];
+    if (opts.length === 1) {
+      const winner = x.options[opts[0]];
+      await S.store.update('polls', id, { bowl: { ...B, best: best[0] }, bowlWinner: winner, winner, draw: false, drawBetween: [] });
+      queuePush('pollresult', { ...x, top, winners: [winner], draw: false, id, by: S.me });
+      burst(['🎳', '🏆', '🎉']); toast(`🏆 ${winner} wins the bowl-off!`);
+    } else {
+      await S.store.update('polls', id, { bowl: { round: B.round + 1, who: best, scores: {}, last: B.scores } });
+      for (const p of best) if (p !== S.me) queuePush('games', { to: p, title: '🎳 Bowl-off: still a tie!', body: `Bowl again to settle "${x.question}"`, go: 'votes|' });
+      toast("🤝 Still tied! Those with the top score bowl again");
+    }
   }),
   pollIgnore: guard(async id => { await S.store.update('polls', id, { drawIgnored: true }); toast('OK, left it there'); }),
   pollChat(id){
