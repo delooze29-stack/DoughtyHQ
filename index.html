@@ -1022,7 +1022,7 @@ function teaThumbs(ds, m){
 /* ---------- waiting for me ---------- */
 function waitingForMe(){
   const out = [], me = S.me, t = today();
-  for (const g of gameWaiting()) out.push({ icon: GAME_TYPES[g.type].icon, text: g.status === 'setup' ? `<b>Place your fleet</b> in Battleships` : `<b>Your go</b> in ${GAME_TYPES[g.type].name}`, sub: g.status === 'setup' ? '' : timeLeftTxt(g), go: 'game|' + g.id });
+  for (const g of gameWaiting()) out.push({ icon: GAME_TYPES[g.type].icon, text: g.status === 'invite' ? `<b>${esc(P(g.by).name)} invited you</b> to ${GAME_TYPES[g.type].name}` : g.status === 'setup' ? `<b>Place your fleet</b> in Battleships` : `<b>Your go</b> in ${GAME_TYPES[g.type].name}`, sub: g.status === 'invite' ? 'Tap to join or say no thanks' : g.status === 'setup' ? '' : timeLeftTxt(g), go: 'game|' + g.id });
   for (const x of openPolls()) if (!(me in (x.votes || {}))) out.push({ icon: '🗳️', text: `You need to vote: <b>${esc(x.question)}</b>`, sub: `${esc(P(x.by).name)} asked · ${stamp(x.createdAt)}`, go: 'votes|' });
   for (const r of S.data.requests.filter(r => r.status !== 'done' && r.by !== me && (r.to === me || (r.to === 'anyone' && r.status === 'open') || r.claimedBy === me)))
     out.push({ icon: '🙋', text: r.to === me ? `${esc(P(r.by).name)} has given you a job: <b>${esc(r.text)}</b>` : r.claimedBy === me ? `Still to finish: <b>${esc(r.text)}</b>` : `Job for anyone: <b>${esc(r.text)}</b>`,
@@ -3391,6 +3391,15 @@ function viewBattleships(g){
 }
 
 /* ================= shared bits ================= */
+function inviteView(g){
+  if (g.status === 'declined') return `<div class="gover" style="background:var(--soft);color:inherit">🙅 Not enough people wanted to play this time.</div>`;
+  const rows = g.players.map(p => `<div class="row" style="cursor:default">${av(p, 'sm')}<span class="ev-main"><b>${esc(P(p).name)}</b><span>${g.accepted?.[p] ? '✅ In' : '⏳ Waiting for an answer'}</span></span></div>`).join('')
+    + (g.declined || []).map(p => `<div class="row" style="cursor:default;opacity:.6">${av(p, 'sm')}<span class="ev-main"><b>${esc(P(p).name)}</b><span>🙅 No thanks</span></span></div>`).join('');
+  const meIn = g.accepted?.[S.me], inCount = g.players.filter(p => g.accepted?.[p]).length;
+  return `<p>${esc(P(g.by).name)} has invited ${g.by === S.me ? 'everyone' : 'you'} to play. It starts as soon as everyone says yes.</p>${rows}
+    ${!meIn ? `<div class="gbtns"><button class="btn primary" data-act="gameJoin" data-id="${g.id}">👍 I'm in!</button><button class="btn" data-act="gameDecline" data-id="${g.id}">No thanks</button></div>` : ''}
+    ${g.by === S.me && inCount >= GAME_TYPES[g.type].min && inCount < g.players.length ? `<button class="btn" style="width:100%" data-act="gameStartNow" data-id="${g.id}">▶ Start now with the ${inCount} who are in</button>` : ''}`;
+}
 function gameOverBanner(g){
   const w = g.winners || [];
   return `<div class="gover">🏆 ${w.length > 1 ? `It's a draw between ${w.map(p => esc(P(p).name)).join(' & ')}!` : `${esc(P(w[0]).name)} wins!`}</div>`;
@@ -3419,14 +3428,14 @@ function viewGames(){
     const T = GAME_TYPES[g.type];
     return `<div class="ghead"><button class="gback" data-act="gameBack" aria-label="Back">‹</button><div style="flex:1;min-width:0"><b style="font-size:18px">${T.icon} ${T.name}</b><span class="muted small" style="display:block">${g.players.map(p => esc(P(p).name)).join(', ')}</span></div>
       ${canSetJobs() || g.by === S.me ? `<button class="gback" data-act="gameMenu" data-id="${g.id}" aria-label="Game options">⋯</button>` : ''}</div>
-      ${g.type === 'scrabble' ? viewScrabble(g) : viewBattleships(g)}`;
+      ${g.status === 'invite' || g.status === 'declined' ? inviteView(g) : g.type === 'scrabble' ? viewScrabble(g) : viewBattleships(g)}`;
   }
   setTimeout(syncResults, 0);
   const list = myGames(), others = gamesAll().filter(g => !g.players.includes(S.me) && g.status !== 'done');
-  const card = g => { const T = GAME_TYPES[g.type], mine = isMyTurn(g) || (g.status === 'setup' && !(g.ready || {})[S.me]);
-    const st = g.status === 'done' ? `🏆 ${(g.winners || []).map(p => esc(P(p).name)).join(' & ')} won` : g.status === 'setup' ? (mine ? 'Place your fleet!' : 'Placing fleets…') : mine ? 'Your go!' : `${esc(P(curPid(g)).name)}'s go`;
+  const card = g => { const T = GAME_TYPES[g.type], mine = isMyTurn(g) || (g.status === 'setup' && !(g.ready || {})[S.me]) || (g.status === 'invite' && !g.accepted?.[S.me]);
+    const st = g.status === 'invite' ? (g.accepted?.[S.me] ? 'Waiting for others' : '📨 Invited!') : g.status === 'declined' ? 'Called off' : g.status === 'done' ? `🏆 ${(g.winners || []).map(p => esc(P(p).name)).join(' & ')} won` : g.status === 'setup' ? (mine ? 'Place your fleet!' : 'Placing fleets…') : mine ? 'Your go!' : `${esc(P(curPid(g)).name)}'s go`;
     return `<button class="card gcard" data-act="openGame" data-id="${g.id}"><span class="gic">${T.icon}</span><span style="flex:1;min-width:0"><b>${T.name}</b><span class="small muted" style="display:block">${g.players.map(p => esc(P(p).name)).join(' · ')}${g.type === 'scrabble' ? ' · ' + g.players.map(p => g.scores?.[p] || 0).join('–') : ''}</span></span><span class="pill ${mine && g.status !== 'done' ? 'go' : ''}">${st}</span></button>`; };
-  const live = list.filter(g => g.status !== 'done'), done = list.filter(g => g.status === 'done').slice(0, 6);
+  const live = list.filter(g => g.status !== 'done' && g.status !== 'declined'), done = list.filter(g => g.status === 'done').slice(0, 6);
   return `<div class="gbtns" style="margin:4px 0 12px"><button class="btn primary" data-act="newGame" data-id="scrabble">🔤 New Scrabble</button><button class="btn primary" data-act="newGame" data-id="battleships">🚢 New Battleships</button></div>
     ${live.length ? live.map(card).join('') : '<p class="muted">No games on the go. Start one above!</p>'}
     ${others.length ? `<h3 class="sub">Other family games</h3>${others.map(card).join('')}` : ''}
@@ -3469,7 +3478,34 @@ function recordsView(){
     ${top || move ? `<div class="card" style="padding:10px 12px;margin:0 0 10px">${top ? `<div>⭐ Highest Scrabble score: <b>${top.pts}</b> by ${esc(P(top.p).name)}</div>` : ''}${move ? `<div>💥 Best single go: <b>${move.words.map(esc).join(', ')}</b> for ${move.pts} by ${esc(P(move.pid).name)}</div>` : ''}</div>` : ''}
     <details class="glog"><summary>Past games (${R.length})</summary><ul>${hist}</ul></details>`;
 }
-const gameWaiting = () => myGames().filter(g => isMyTurn(g) || (g.status === 'setup' && !(g.ready || {})[S.me]));
+const gameWaiting = () => myGames().filter(g => isMyTurn(g) || (g.status === 'setup' && !(g.ready || {})[S.me]) || (g.status === 'invite' && !g.accepted?.[S.me]));
+async function startInvited(g, players){
+  const T = GAME_TYPES[g.type];
+  if (players.length < T.min) return;
+  players = shuffleArr([...players]);
+  const patch = { players, status: g.type === 'scrabble' ? 'playing' : 'setup', turn: 0, turnKey: 0, turnOpened: null, updatedAt: Date.now() };
+  if (g.type === 'scrabble') Object.assign(patch, newScrabble(g.id, players)); else Object.assign(patch, { fleets: {}, ready: {}, shots: {}, out: [] });
+  await S.store.update('games', g.id, patch);
+  for (const p of players) gamePush(p, `${T.icon} ${T.name} is starting!`, g.type === 'scrabble' ? (p === players[0] ? "You're first. Your go!" : `${P(players[0]).name} goes first`) : 'Place your fleet', g.id);
+}
+async function answerInvite(id, yes){
+  const g = await S.store.get('games', id); if (!g || g.status !== 'invite') return;
+  const T = GAME_TYPES[g.type];
+  if (yes) {
+    const accepted = { ...(g.accepted || {}), [S.me]: true };
+    await S.store.update('games', id, { accepted, updatedAt: Date.now() });
+    gamePush(g.by, `👍 ${P(S.me).name} is in for ${T.name}!`, '', id);
+    if (g.players.every(p => accepted[p])) await startInvited({ ...g, accepted }, g.players);
+    else toast("You're in! It starts when everyone's said yes");
+  } else {
+    const players = g.players.filter(p => p !== S.me), declined = [...(g.declined || []), S.me];
+    const enough = players.length >= T.min;
+    await S.store.update('games', id, { players, declined, status: enough ? 'invite' : 'declined', updatedAt: Date.now() });
+    gamePush(g.by, `🙅 ${P(S.me).name} said no thanks to ${T.name}`, enough ? '' : 'Not enough players, so the game is off', id);
+    if (enough && players.every(p => g.accepted?.[p])) await startInvited({ ...g, players }, players);
+    toast('No worries, maybe next time');
+  }
+}
 
 
 function sheetSettings(){
@@ -3496,7 +3532,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v10.2</p>`);
+    <p class="muted small">Doughty HQ v10.3</p>`);
 }
 
 function sheetChangePin(){
@@ -3589,16 +3625,16 @@ const GAME_ACT = {
     const T = GAME_TYPES[type], players = [S.me, ...pickedPeople(sheetRoot()).filter(p => p !== S.me)];
     if (players.length < T.min) { toast(`Pick at least ${T.min - 1} other player`); return; }
     if (players.length > T.max) { toast(`That's too many, ${T.max} players max`); return; }
-    shuffleArr(players);
     const id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    const base = { type, players, by: S.me, createdAt: Date.now(), updatedAt: Date.now(), turn: 0, turnKey: 0, turnOpened: null, log: [] };
-    if (type === 'scrabble') Object.assign(base, { status: 'playing' }, newScrabble(id, players));
-    else Object.assign(base, { status: 'setup', fleets: {}, ready: {}, shots: {}, out: [] });
-    await S.store.put('games', id, base);
+    await S.store.put('games', id, { type, players, by: S.me, status: 'invite', accepted: { [S.me]: true }, declined: [], createdAt: Date.now(), updatedAt: Date.now(), turn: 0, turnKey: 0, turnOpened: null, log: [] });
     closeSheet();
-    for (const p of players) gamePush(p, `${T.icon} ${P(S.me).name} started ${T.name}!`, type === 'scrabble' ? (p === players[0] ? "You're first. Your go!" : `${P(players[0]).name} goes first`) : 'Place your fleet to start', id);
+    for (const p of players) gamePush(p, `${T.icon} ${P(S.me).name} has invited you to ${T.name}!`, 'Tap to join or say no thanks', id);
+    toast('🎮 Invites sent! It starts when everyone says yes');
     GAME_ACT.openGame(id);
   }),
+  gameJoin: guard(async id => { await answerInvite(id, true); }),
+  gameDecline: guard(async id => { if (!await ask('Say no thanks to this game?')) return; await answerInvite(id, false); S.gameId = null; render(); }),
+  gameStartNow: guard(async id => { const g = (S.data.games || []).find(x => x.id === id); if (!g) return; await startInvited(g, g.players.filter(p => g.accepted?.[p])); }),
   gameMenu(id){
     const g = (S.data.games || []).find(x => x.id === id); if (!g) return;
     openSheet('Game options', `${g.status === 'playing' && !isMyTurn(g) ? `<button class="btn" style="width:100%;margin:4px 0" data-act="gameSkip" data-id="${id}">⏭ Skip ${esc(P(curPid(g)).name)}'s go</button>` : ''}
