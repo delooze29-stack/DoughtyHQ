@@ -368,6 +368,7 @@ button.ast{background:#fff;box-shadow:0 2px 0 #c98a2a}button.ast:active{transfor
 .wlc{display:flex;gap:10px;padding:10px;margin-bottom:8px;box-shadow:none;border:1px solid var(--line)}.wlc img,.tvnoimg.big{width:58px;height:82px;object-fit:cover;border-radius:8px;flex:none}
 .wlm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.wlv{display:flex;align-items:center;gap:3px;flex-wrap:wrap}.wlb{display:flex;gap:4px;flex-wrap:wrap}.wlb .btn{padding:6px 9px;font-size:13px;flex:1}
 .tvsheet{display:flex;gap:12px;margin-bottom:8px}.tvsheet img{width:90px;border-radius:8px;flex:none}
+.famgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:2px 0 12px}.famgrid button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px 5px;border-radius:12px;background:var(--card);box-shadow:var(--shadow);font:600 12px/1.2 system-ui;color:var(--muted);border:2px solid transparent}.famgrid button span{font-size:18px;line-height:1.1}.famgrid button.on{border-color:var(--accent);color:var(--ink);font-weight:800}
 .glog{margin-top:12px;font-size:13px}.glog ul{margin:6px 0;padding-left:18px}.glog li{margin:4px 0}
 .glog .away{color:#b3261e;font-weight:700}
 .bsgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:#1d4e89;padding:4px;border-radius:10px;width:100%;max-width:440px;margin:0 auto;background-image:radial-gradient(circle at 30% 20%,#2a63a5,#1d4e89)}
@@ -1634,8 +1635,11 @@ const VIEWS = {
   },
 
   lists(){
-    const segs = [['plan','Plan'],['tv','📺 TV'],['school','School'],['requests','Jobs'],['shopping','Shopping'],['reminders','Reminders'],['work','Work'],['votes','Votes'],['chores','Chores'],['meals','Meals'],['cars','Cars'],['info','Info']];
-    return `<div class="seg scroll">${segs.map(([id,l]) => `<button class="${S.listTab === id ? 'on' : ''}" data-act="goList" data-id="${id}">${l}</button>`).join('')}</div>` + (S.listTab === 'school' ? VIEWS.school() : S.listTab === 'tv' ? viewTV() : LISTS[S.listTab]());
+    // three rows of four, everyday things first, so nothing is hidden off the side
+    const segs = [['requests','✅','Jobs'],['chores','🧹','Chores'],['shopping','🛒','Shopping'],['meals','🍽️','Meals'],
+      ['plan','📅','Plan'],['tv','📺','TV'],['votes','🗳️','Votes'],['reminders','⏰','Reminders'],
+      ['school','🎒','School'],['work','💼','Work'],['cars','🚗','Cars'],['info','ℹ️','Info']];
+    return `<div class="famgrid">${segs.map(([id, ic, l]) => `<button class="${S.listTab === id ? 'on' : ''}" data-act="goList" data-id="${id}"><span>${ic}</span>${l}</button>`).join('')}</div>` + (S.listTab === 'school' ? VIEWS.school() : S.listTab === 'tv' ? viewTV() : LISTS[S.listTab]());
   },
 
   chat(){
@@ -4645,7 +4649,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v11.9</p>`);
+    <p class="muted small">Doughty HQ v12.0</p>`);
 }
 
 function sheetChangePin(){
