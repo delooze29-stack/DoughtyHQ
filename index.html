@@ -212,6 +212,7 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .gchk{font-size:13px;text-align:center;padding:6px;border-radius:8px;background:var(--soft);margin:6px 0}
 .gchk.bad{background:#fde7e5;color:#8a1c14}.gchk.ok{background:#e6f4e7;color:#1d5a22}
 .gover{font-size:18px;font-weight:800;text-align:center;padding:12px;border-radius:12px;background:#fff3c4;color:#5c4400;margin:8px 0}
+.rec{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}.rec th{font-size:12px;color:var(--muted);font-weight:600;text-align:right}.rec td{padding:3px 0;text-align:right}.rec td:first-child,.rec th:first-child{text-align:left}
 .glog{margin-top:12px;font-size:13px}.glog ul{margin:6px 0;padding-left:18px}.glog li{margin:4px 0}
 .glog .away{color:#b3261e;font-weight:700}
 .bsgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:#1d4e89;padding:3px;border-radius:8px;max-width:340px;margin:0 auto}
@@ -522,7 +523,7 @@ const SHOP_CATS = [
 ];
 const guessCat = t => { const s = t.toLowerCase(); for (const c of SHOP_CATS) if (c[2] && c[2].test(s)) return c[0]; return 'other'; };
 const NOTICE_COLOURS = ['#fff3b0','#ffd6e0','#cfe8ff','#d4f5dd','#eadcff','#ffe1c2'];
-const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls','profiles','delreqs','presence','reminders','elfgame','config','games'];
+const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls','profiles','delreqs','presence','reminders','elfgame','config','games','gameresults'];
 
 /* =====================================================================
    DATA LAYER — same API for Firebase (live) and localStorage (demo)
@@ -2926,6 +2927,7 @@ function viewGames(){
       ${canSetJobs() || g.by === S.me ? `<button class="gback" data-act="gameMenu" data-id="${g.id}" aria-label="Game options">⋯</button>` : ''}</div>
       ${g.type === 'scrabble' ? viewScrabble(g) : viewBattleships(g)}`;
   }
+  setTimeout(syncResults, 0);
   const list = myGames(), others = gamesAll().filter(g => !g.players.includes(S.me) && g.status !== 'done');
   const card = g => { const T = GAME_TYPES[g.type], mine = isMyTurn(g) || (g.status === 'setup' && !(g.ready || {})[S.me]);
     const st = g.status === 'done' ? `🏆 ${(g.winners || []).map(p => esc(P(p).name)).join(' & ')} won` : g.status === 'setup' ? (mine ? 'Place your fleet!' : 'Placing fleets…') : mine ? 'Your go!' : `${esc(P(curPid(g)).name)}'s go`;
@@ -2935,7 +2937,43 @@ function viewGames(){
     ${live.length ? live.map(card).join('') : '<p class="muted">No games on the go. Start one above!</p>'}
     ${others.length ? `<h3 class="sub">Other family games</h3>${others.map(card).join('')}` : ''}
     ${done.length ? `<h3 class="sub">Finished</h3>${done.map(card).join('')}` : ''}
+    ${recordsView()}
     <p class="small muted" style="margin-top:14px">⏱ You get ${TURN_MINS} minutes for your go, starting when you first open the game. 👀 If you leave the app during your go, everyone sees it next to your move!</p>`;
+}
+/* ---- family records: every finished game is saved, even if the game itself is deleted later ---- */
+let resultsSyncing = false;
+async function syncResults(){
+  if (resultsSyncing) return; resultsSyncing = true;
+  try {
+    const have = new Set((S.data.gameresults || []).map(r => r.id));
+    for (const g of (S.data.games || []).filter(g => g.status === 'done' && !have.has(g.id))) {
+      const r = { type: g.type, players: g.players, winners: g.winners || [], endedAt: g.endedAt || g.updatedAt || Date.now() };
+      if (g.type === 'scrabble') { r.scores = g.scores; if (g.best) r.best = g.best; }
+      else { const hits = {}; for (const t of Object.values(g.shots || {})) for (const x of Object.values(t)) if (x.h) hits[x.by] = (hits[x.by] || 0) + 1; r.hits = hits; }
+      await S.store.put('gameresults', g.id, r);
+    }
+  } catch {} finally { resultsSyncing = false; }
+}
+function recordsView(){
+  const R = (S.data.gameresults || []).slice().sort((a, b) => b.endedAt - a.endedAt);
+  if (!R.length) return '';
+  const row = (type, p) => { const mine = R.filter(r => r.type === type && r.players.includes(p)); return { played: mine.length, won: mine.filter(r => r.winners.includes(p)).length,
+    best: type === 'scrabble' ? Math.max(0, ...mine.map(r => r.scores?.[p] || 0)) : mine.reduce((a, r) => a + (r.hits?.[p] || 0), 0) }; };
+  const table = (type, label, third) => {
+    const rows = PEOPLE.map(x => ({ p: x.id, ...row(type, x.id) })).filter(x => x.played).sort((a, b) => b.won - a.won || b.best - a.best);
+    if (!rows.length) return '';
+    return `<div class="card" style="padding:10px 12px;margin:0 0 10px"><b>${label}</b>
+      <table class="rec"><tr><th></th><th>Won</th><th>Played</th><th>${third}</th></tr>
+      ${rows.map((x, i) => `<tr><td>${i === 0 && x.won ? '🏆 ' : ''}${esc(P(x.p).name)}</td><td>${x.won}</td><td>${x.played}</td><td>${x.best}</td></tr>`).join('')}</table></div>`; };
+  const sc = R.filter(r => r.type === 'scrabble');
+  let top = null, move = null;
+  for (const r of sc) { for (const p of r.players) if (!top || (r.scores?.[p] || 0) > top.pts) top = { p, pts: r.scores?.[p] || 0, at: r.endedAt };
+    if (r.best && (!move || r.best.pts > move.pts)) move = { ...r.best, at: r.endedAt }; }
+  const hist = R.slice(0, 8).map(r => `<li>${GAME_TYPES[r.type].icon} ${niceDate(ymd(new Date(r.endedAt)))}: <b>${r.winners.map(p => esc(P(p).name)).join(' & ') || 'nobody'}</b> won${r.type === 'scrabble' ? ` (${r.players.map(p => `${esc(P(p).name)} ${r.scores?.[p] ?? 0}`).join(', ')})` : ` against ${r.players.filter(p => !r.winners.includes(p)).map(p => esc(P(p).name)).join(', ')}`}</li>`).join('');
+  return `<h3 class="sub">🏆 Family records</h3>
+    ${table('scrabble', '🔤 Scrabble', 'Best score')}${table('battleships', '🚢 Battleships', 'Hits')}
+    ${top || move ? `<div class="card" style="padding:10px 12px;margin:0 0 10px">${top ? `<div>⭐ Highest Scrabble score: <b>${top.pts}</b> by ${esc(P(top.p).name)}</div>` : ''}${move ? `<div>💥 Best single go: <b>${move.words.map(esc).join(', ')}</b> for ${move.pts} by ${esc(P(move.pid).name)}</div>` : ''}</div>` : ''}
+    <details class="glog"><summary>Past games (${R.length})</summary><ul>${hist}</ul></details>`;
 }
 const gameWaiting = () => myGames().filter(g => isMyTurn(g) || (g.status === 'setup' && !(g.ready || {})[S.me]));
 
@@ -2964,7 +3002,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v8.0</p>`);
+    <p class="muted small">Doughty HQ v8.1</p>`);
 }
 
 function sheetChangePin(){
@@ -3081,6 +3119,7 @@ const GAME_ACT = {
     const newRack = [...keep, ...drawn], scores = { ...g.scores, [S.me]: (g.scores?.[S.me] || 0) + chk.total };
     const patch = { board, scores, racks: { ...g.racks, [S.me]: gEnc(newRack.join(''), g.id + S.me) }, bag: gEnc(bag.join(''), g.id), passes: 0, lastCells: G.placed.map(p => p.r + ',' + p.c),
       log: [...(g.log || []), clean({ pid: S.me, words: chk.words.map(w => w.w), pts: chk.total, bingo: chk.bingo || undefined, at: Date.now(), away: awayForMove(g) })].slice(-40), updatedAt: Date.now(), ...nextTurnPatch(g) };
+    if (!g.best || chk.total > g.best.pts) patch.best = { pid: S.me, words: chk.words.map(w => w.w), pts: chk.total };
     if (!newRack.length && !bag.length) Object.assign(patch, scrabbleEndPatch({ ...g, ...patch }));
     G.placed = []; G.sel = null;
     await S.store.update('games', g.id, patch);
