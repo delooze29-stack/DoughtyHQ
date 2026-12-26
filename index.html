@@ -243,9 +243,9 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .seatn{white-space:nowrap;background:#0005;padding:calc(2px * var(--z)) calc(6px * var(--z));border-radius:20px}
 .backrack{display:flex;gap:calc(1.5px * var(--z));padding:calc(2px * var(--z)) calc(3px * var(--z)) calc(4px * var(--z));background:linear-gradient(#a66a33,#6f4019);border-radius:calc(3px * var(--z));box-shadow:0 3px 5px #0006}
 .backrack i{width:calc(11px * var(--z));height:calc(13px * var(--z));border-radius:calc(2px * var(--z));background:linear-gradient(135deg,#e9c77d,#cfa65a);box-shadow:inset 0 -1px 0 #a9823c}
-.drink{width:calc(var(--pad) * .62);height:auto;flex:none}.tthing{width:calc(var(--pad) * .8);height:auto;display:block}
+.drink{width:calc(var(--pad) * .78);height:auto;flex:none}.tthing{width:calc(var(--pad) * 1.05);height:auto;display:block}
 .tcorner{position:absolute;display:flex;align-items:center;gap:3px;pointer-events:none}.tcorner b{font-size:calc(9px * var(--z));color:#fff;text-shadow:0 1px 2px #000}
-.tcorner.tl{top:calc(var(--pad) * .1);left:calc(var(--pad) * .1)}.tcorner.tr{top:calc(var(--pad) * .1);right:calc(var(--pad) * .1)}
+.tcorner.tl{top:calc(var(--pad) * .12);left:calc(var(--pad) * .12)}.tcorner.tr{top:calc(var(--pad) * .12);right:calc(var(--pad) * .12)}
 .scboard{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:#b9ab8d;padding:2px;border-radius:6px;touch-action:manipulation}
 .sczoom{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:13px}.sczoom .btn{padding:6px 12px;min-width:0}
 .sq.tile.new{touch-action:none}.sq.tile.selb{outline:3px solid #e08a00;transform:scale(1.12);z-index:2}
@@ -3449,7 +3449,7 @@ function scrabbleEndPatch(g){
 const SC_ZOOMS = [1, 1.4, 1.8, 2.3, 3];
 function scZoomOf(){ return G.zoom ??= Math.min(3, Math.max(1, +(ls.get('dhq-sc-zoom-' + S.me) || 1))); }
 // zoomed in, the board sits on a table with room round it, so you can scroll past every edge
-const scPad = z => z > 1 ? Math.round(36 * z + 34) : 0;
+const scPad = z => z > 1 ? Math.round(62 * z + 50) : 0;
 const scTableStyle = z => `--z:${z};--pad:${scPad(z)}px;width:calc(${z * 100}% + ${2 * scPad(z)}px);padding:${scPad(z)}px`;
 // table things drawn from above: a mug of tea in each person's colour, orange juice with a straw for Jessica
 function scDrink(p){
@@ -4526,7 +4526,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v11.5</p>`);
+    <p class="muted small">Doughty HQ v11.6</p>`);
 }
 
 function sheetChangePin(){
