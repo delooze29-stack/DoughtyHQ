@@ -255,6 +255,7 @@ html.dark .wxhome{background:#1b2c40;color:#cfe3f7}
 .wxr.wet{background:#e3eefb}
 html.dark .wxr.wet{background:#1b2c40}
 .wxr .hr{font-weight:700}.wxr .ic{font-size:20px}.wxr .tp{font-weight:800;font-size:16px}.wxr .tp small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
+.wxi3{position:absolute;top:1px;left:0;right:0;display:flex;justify-content:center;gap:1px;font-size:10px;line-height:1;pointer-events:none}.wxi3 i{font-style:normal}
 .wxi{position:absolute;top:1px;left:2px;font-size:10px;line-height:1}
 .dayx.shol{background:#e3f4e1;color:#245c22}.dayx.term{background:#e7eefb;color:#1d3f7a}.dayx.lv{background:#fdeedd;color:#7a3e05}
 .trow{padding:6px 8px;border-radius:8px;font-size:14px}.trow.hol{background:#e3f4e1;color:#245c22;margin:2px 0 6px}
@@ -1412,7 +1413,7 @@ const VIEWS = {
   },
 
   calendar(){
-    loadWeather();
+    loadWeather(); ensureHourly();
     const m = S.calMonth, first = parse(m), y = first.getFullYear(), mo = first.getMonth();
     const offset = (first.getDay() + 6) % 7, dim = new Date(y, mo+1, 0).getDate();
     const cells = Math.ceil((offset + dim) / 7) * 7, start = addDays(m, -offset), t = today();
@@ -1421,7 +1422,7 @@ const VIEWS = {
       const ds = addDays(start, i), d = parse(ds), evs = eventsOn(ds);
       const sd = schoolDay(ds), lv = leaveOn(ds);
       grid += `<button class="day ${d.getMonth() !== mo ? 'other' : ''} ${ds === t ? 'today' : ''} ${ds === S.calDay ? 'sel' : ''} ${sd?.hol ? 'shol' : ''} ${lv.length ? 'lv' : ''}" data-act="calDay" data-id="${ds}">
-        ${lv.length ? `<span class="lvb">${lv.slice(0, 2).map(x => `<i style="background:${P(x.who).color}"></i>`).join('')}</span>` : ''}<span class="n">${d.getDate()}</span>${wxOn(ds) && ds >= t ? `<span class="wxi">${wxInfo(wxOn(ds).c).icon}</span>` : ''}<span class="dots">${evs.slice(0,4).map(e => `<i style="background:${evColour(e)}"></i>`).join('')}</span></button>`;
+        ${lv.length ? `<span class="lvb">${lv.slice(0, 2).map(x => `<i style="background:${P(x.who).color}"></i>`).join('')}</span>` : ''}<span class="n">${d.getDate()}</span>${wxOn(ds) && ds >= t ? (blockIcons(ds) ? `<span class="wxi3">${blockIcons(ds).map(x => `<i>${x}</i>`).join('')}</span>` : `<span class="wxi">${wxInfo(wxOn(ds).c).icon}</span>`) : ''}<span class="dots">${evs.slice(0,4).map(e => `<i style="background:${evColour(e)}"></i>`).join('')}</span></button>`;
     }
     const dayEv = eventsOn(S.calDay);
     let upcoming = '';
@@ -1433,7 +1434,8 @@ const VIEWS = {
         <div class="cal-h"><button class="cal-nav" data-act="calMove" data-id="-1" aria-label="Previous month">‹</button>
           <h2>${MONTHS[mo]} ${y}</h2><button class="cal-nav" data-act="calMove" data-id="1" aria-label="Next month">›</button></div>
         <div class="grid7">${grid}</div>
-        <div class="callegend"><span><i class="k shol"></i>School holidays</span><span><i class="k lv"></i>Booked holiday</span></div>
+        <div class="callegend"><span>☀️☁️🌧️ morning · afternoon · evening</span></div>
+        <div class="callegend" style="margin-top:2px"><span><i class="k shol"></i>School holidays</span><span><i class="k lv"></i>Booked holiday</span></div>
         ${S.calDay !== t || m.slice(0,7) !== t.slice(0,7) ? `<div style="text-align:center;margin-top:8px"><button class="link" data-act="calToday">Back to today</button></div>` : ''}
       </section>
       ${section(niceDate(S.calDay) === 'Today' || niceDate(S.calDay) === 'Tomorrow' ? niceDate(S.calDay) + ' · ' + longDate(S.calDay) : longDate(S.calDay),
@@ -2302,7 +2304,7 @@ function wxLine(ds){
 }
 function ensureHourly(){
   if (wxhLoading || (WXH && Date.now() - WXH.at < 3 * 3600e3)) return;
-  wxhLoading = true; loadHourly().then(() => { if (S.tab === 'home') render(); }).catch(() => {}).finally(() => { wxhLoading = false; });
+  wxhLoading = true; loadHourly().then(() => { if (S.tab === 'home' || S.tab === 'calendar') render(); }).catch(() => {}).finally(() => { wxhLoading = false; });
 }
 const WET = c => (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95;
 const hLabel = h => h === 0 ? 'midnight' : h < 12 ? h + 'am' : h === 12 ? 'midday' : (h - 12) + 'pm';
@@ -2315,6 +2317,7 @@ function rainStory(ds, when){
   // an hour only counts as rain if the forecast says rain AND it's reasonably likely
   const wet = day.map(r => WET(r.c) && (r.rain == null || r.rain >= 40)), hr = r => +r.t.slice(11, 13);
   if (!wet.some(Boolean)) return null;
+  for (let i = 1; i < wet.length - 1; i++) if (!wet[i] && wet[i - 1] && wet[i + 1]) wet[i] = true;   // a one-hour gap isn't really a dry spell
   const runs = []; wet.forEach((w, i) => { if (w && (i === 0 || !wet[i - 1])) runs.push([i, i]); else if (w) runs[runs.length - 1][1] = i; });
   const P_ = (kind, list) => wxPick(ds, kind, list);
   if (wet.every(Boolean)) return P_('all', [
@@ -2325,6 +2328,11 @@ function rainStory(ds, when){
     const span = ([a, b]) => `${hLabel(hr(day[a]))}–${b + 1 < day.length ? hLabel(hr(day[b + 1])) : 'late'}`;
     const list = runs.slice(0, 3).map(span);
     const txt = list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1] : list[0];
+    const dryStart = runs[0][0] >= 2 ? `Dry until ${hLabel(hr(day[runs[0][0]]))}, then ` : '';
+    if (dryStart) return wxPick(ds, 'dryonoff', [
+      `🌦️ <b>${dryStart}showers</b> ${txt}. Get out early!`,
+      `🌦️ <b>${dryStart}on and off</b>: rain ${txt}. Do the outdoor jobs first!`,
+      `🌦️ <b>${dryStart}hit and miss</b>, showers ${txt}. Brolly for later!`]);
     return wxPick(ds, 'onoff', [
       `🌦️ <b>On and off</b> ${isToday ? 'today' : when}: rain ${txt}, dry in between. Pick your moment!`,
       `🌦️ <b>Showery</b> ${isToday ? 'today' : when}, wet ${txt}. Dry spells either side!`,
@@ -2347,11 +2355,11 @@ function rainStory(ds, when){
     `☔ <b>Wet right now</b>, but <b>dry from ${dA}</b>. Put the kettle on and wait it out ☕`]) : null;
   const fw = hLabel(hr(day[firstWet]));
   if (firstWet > 0 && dryAfter !== null) return P_('middle', [
-    `🌦️ ${isToday ? 'Dry for now' : 'Dry first thing'}, but <b>rain ${fw}–${dA}</b>. Plan around it!`,
+    `🌦️ <b>Dry until ${fw}</b>, then rain until ${dA}. Plan around it!`,
     `🌦️ <b>Showers ${fw}–${dA}</b>, dry either side. Time it right and you'll miss it!`,
-    `🌦️ ${isToday ? 'Fine for now' : 'Starts fine'}, then <b>rain ${fw}–${dA}</b>. Pick your moment!`]);
+    `🌦️ <b>Fine until ${fw}</b>, then rain ${fw}–${dA}. Pick your moment!`]);
   if (firstWet > 0) return P_('later', [
-    `🌂 ${isToday ? 'Dry for now' : 'Starts dry'}, but <b>rain from ${fw}</b>. Get out early!`,
+    `🌂 <b>Dry until ${fw}</b>, then rain. Get out early!`,
     `🌂 <b>Make the most of the dry</b>, rain's due from ${fw}.`,
     `🌂 ${isToday ? 'Dry at the moment' : 'Dry to begin with'}, but <b>rain moves in at ${fw}</b>. Jobs outside first!`]);
   if (dryAfter === null) return null;
@@ -2360,6 +2368,18 @@ function rainStory(ds, when){
     `☔ <b>Rain ${part}</b>, then <b>dry from ${dA}</b> 👍`,
     `☔ <b>Wet ${part}</b>, but it clears up <b>from ${dA}</b> 🌤️`,
     `☔ <b>Rain ${part}</b>, brightening up <b>after ${dA}</b> 👍`]);
+}
+function blockIcons(ds){
+  const rows = (WXH?.rows || []).filter(r => r.t.startsWith(ds)); if (rows.length < 24) return null;
+  return [[6, 12], [12, 18], [18, 24]].map(([a, b]) => {
+    const part = rows.filter(r => { const h = +r.t.slice(11, 13); return h >= a && h < b; });
+    const wetOnes = part.filter(r => WET(r.c) && (r.rain == null || r.rain >= 40));
+    const pool = wetOnes.length >= 2 ? wetOnes : part.filter(r => !WET(r.c) || (r.rain ?? 0) < 40);
+    const counts = {}; (pool.length ? pool : part).forEach(r => { counts[r.c] = (counts[r.c] || 0) + 1; });
+    const c = +Object.entries(counts).sort((x, y) => y[1] - x[1] || y[0] - x[0])[0][0];
+    const night = a === 18 && part.every(r => !r.day);
+    return night && c <= 1 ? '🌙' : night && c === 2 ? '☁️' : wxInfo(WET(c) || c > 3 ? c : c).icon;
+  });
 }
 function wxHome(ds, when){
   const w = wxOn(ds); if (!w) return '';
@@ -3240,7 +3260,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v9.1</p>`);
+    <p class="muted small">Doughty HQ v9.2</p>`);
 }
 
 function sheetChangePin(){
