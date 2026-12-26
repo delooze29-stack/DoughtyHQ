@@ -255,6 +255,12 @@ html.dark .wxhome{background:#1b2c40;color:#cfe3f7}
 .wxr.wet{background:#e3eefb}
 html.dark .wxr.wet{background:#1b2c40}
 .wxr .hr{font-weight:700}.wxr .ic{font-size:20px}.wxr .tp{font-weight:800;font-size:16px}.wxr .tp small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
+.actgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.actbtn{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--card);font:inherit;font-weight:700;color:inherit;text-align:left}
+.actbtn span{font-size:22px}.actbtn.on{border-color:#2e7d32;background:#e6f4e7}
+html.dark .actbtn.on{background:#1f3b22}
+.slot{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);font:inherit;color:inherit;border-radius:12px;padding:10px 12px;margin:6px 0}
+.slot .big{font-size:26px}
 .wxi3{position:absolute;top:1px;left:0;right:0;display:flex;justify-content:center;gap:1px;font-size:10px;line-height:1;pointer-events:none}.wxi3 i{font-style:normal}
 .wxi{position:absolute;top:1px;left:2px;font-size:10px;line-height:1}
 .dayx.shol{background:#e3f4e1;color:#245c22}.dayx.term{background:#e7eefb;color:#1d3f7a}.dayx.lv{background:#fdeedd;color:#7a3e05}
@@ -535,9 +541,9 @@ function toast(msg){ $$('.toast').forEach(x => x.remove()); const t = document.c
 /* ---------- lookups ---------- */
 const EVENT_TYPES = [
   ['general','📅','General'],['birthday','🎂','Birthday'],['appointment','🏥','Appointment'],['school','🏫','School'],
-  ['work','💼','Work'],['bins','🗑️','Bins'],['holiday','✈️','Holiday'],['sport','⚽','Sport / club'],['party','🎉','Party / night out'],['car','🚗','Car'],
+  ['work','💼','Work'],['bins','🗑️','Bins'],['holiday','✈️','Holiday'],['sport','⚽','Sport / club'],['party','🎉','Party / night out'],['car','🚗','Car'],['outing','🚶','Family outing'],
 ];
-const evIcon = t => t === 'elf' ? '' : (EVENT_TYPES.find(e => e[0]===t) || EVENT_TYPES[0])[1];
+const evIcon = t => t === 'elf' || t === 'outing' ? '' : (EVENT_TYPES.find(e => e[0]===t) || EVENT_TYPES[0])[1];
 const STATUSES = [
   ['home','🏠','Home'],['out','🚶','Out'],['work','💼','At work'],['school','🏫','At school'],
   ['omw','🚗','On my way home'],['friends','👋',"At a mate's"],['away','✈️','Away'],['bed','😴','Gone to bed'],['other','📍','Other…'],
@@ -1117,7 +1123,7 @@ function render(){
   setBadge('chat', unreadChat());
   setBadge('games', gameWaiting().length);
   $('#composer').hidden = S.tab !== 'chat' || !S.chatId;
-  $('#fab').hidden = S.tab === 'chat' || S.tab === 'games' || (S.tab === 'lists' && S.listTab === 'requests' && !canSetJobs());
+  $('#fab').hidden = S.tab === 'chat' || S.tab === 'games' || (S.tab === 'lists' && S.listTab === 'plan') || (S.tab === 'lists' && S.listTab === 'requests' && !canSetJobs());
   try { updateSendAs(); placeElves(); } catch {}
   if (S.tab === 'chat') afterChat();
 }
@@ -1455,7 +1461,7 @@ const VIEWS = {
   },
 
   lists(){
-    const segs = [['school','School'],['requests','Jobs'],['shopping','Shopping'],['reminders','Reminders'],['work','Work'],['votes','Votes'],['chores','Chores'],['meals','Meals'],['cars','Cars'],['info','Info']];
+    const segs = [['plan','Plan'],['school','School'],['requests','Jobs'],['shopping','Shopping'],['reminders','Reminders'],['work','Work'],['votes','Votes'],['chores','Chores'],['meals','Meals'],['cars','Cars'],['info','Info']];
     return `<div class="seg scroll">${segs.map(([id,l]) => `<button class="${S.listTab === id ? 'on' : ''}" data-act="goList" data-id="${id}">${l}</button>`).join('')}</div>` + (S.listTab === 'school' ? VIEWS.school() : LISTS[S.listTab]());
   },
 
@@ -2394,6 +2400,76 @@ function wxHome(ds, when){
   const extra = [w.lo <= 0 ? '🧊 frosty start, scrape the car' : '', w.wind >= 30 ? '💨 a windy one' : '', w.hi >= 25 ? '🧴 hot, suncream!' : ''].filter(Boolean).join(' · ');
   return `<button class="wxhome" data-act="wxHours" data-id="${ds}"><span class="big">${i.icon}</span><span style="flex:1">${msg}<span class="small" style="display:block">${w.hi}° / ${w.lo}°${extra ? ' · ' + extra : ''}</span></span><span class="small" style="font-weight:700">›</span></button>`;
 }
+/* ---------- plan an activity (picks the best time for outdoor ones using the forecast) ---------- */
+const ACTIVITIES = [
+  ['walk','🚶','Family walk',true,2],['bike','🚴','Bike ride',true,2],['park','🛝','Park',true,2],['picnic','🧺','Picnic',true,2],['dayout','🏞️','Day out',true,5],
+  ['tea','🍽️','Out for tea',false,2],['cinema','🎬','Cinema',false,3],['bowling','🎳','Bowling',false,2],['swim','🏊','Swimming',false,2],['other','✏️','Something else',false,2],
+];
+const planState = () => (S.plan ??= { act: null, who: PEOPLE.map(p => p.id), dur: 2, when: 'any', name: '', outdoor: false, date: today(), time: '18:00' });
+const actOf = id => ACTIVITIES.find(a => a[0] === id);
+const toMin = t => { const [h, m] = (t || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
+function busyBetween(ds, a, b, who){   // minutes since midnight
+  const why = [];
+  for (const x of shiftsOn(ds)) if (who.includes(x.who) && !x.off && x.start && toMin(x.start) < b && (x.end ? toMin(x.end) : 1440) > a) why.push(`${P(x.who).name} working`);
+  for (const e of eventsOn(ds)) if (!e.allDay && e.start && (e.who || []).some(w => who.includes(w)) && toMin(e.start) < b && (e.end ? toMin(e.end) : toMin(e.start) + 60) > a) why.push(e.title);
+  const sd = schoolDay(ds), dow = parse(ds).getDay();
+  if (sd?.term && !sd.bank && dow > 0 && dow < 6 && a < 15.5 * 60 && b > 8.5 * 60) for (const k of SCHOOL_KIDS) if (who.includes(k)) why.push(`${P(k).name} at school`);
+  return why;
+}
+function bestSlots(){
+  const st = planState(), rows = WXH?.rows || [], out = [], nowH = new Date().getHours(), t = today();
+  for (let d = 0; d < 14; d++) {
+    const ds = addDays(t, d), dow = parse(ds).getDay(), w = wxOn(ds);
+    if (st.when === 'weekend' && dow !== 0 && dow !== 6) continue;
+    const hrs = rows.filter(r => r.t.startsWith(ds)); if (hrs.length < 24) continue;
+    const rise = Math.ceil(toMin(w?.rise || '08:00') / 60), set = Math.floor(toMin(w?.set || '16:00') / 60);
+    let lo = Math.max(rise, 9), hi = set - st.dur;
+    if (st.when === 'evening') { lo = Math.max(lo, 17); }
+    if (st.when === 'daytime') { hi = Math.min(hi, 17 - st.dur); }
+    let best = null;
+    for (let h = lo; h <= hi; h++) {
+      if (d === 0 && h <= nowH) continue;
+      if (busyBetween(ds, h * 60, (h + st.dur) * 60, st.who).length) continue;
+      const part = hrs.slice(h, h + st.dur); let sc = 0;
+      for (const r of part) sc += (r.rain ?? 0) * 0.6 + (WET(r.c) && (r.rain ?? 50) >= 40 ? 45 : 0) + Math.max(0, r.wind - 15) * 2 + Math.max(0, 6 - r.feels) * 2 + ([71,73,75,77,85,86].includes(r.c) ? 30 : 0) + (r.c >= 95 ? 80 : 0);
+      sc = sc / part.length + d * 0.8;
+      if (!best || sc < best.sc) best = { ds, h, sc, part };
+    }
+    if (best) out.push(best);
+  }
+  return out.sort((a, b) => a.sc - b.sc).slice(0, 4).sort((a, b) => a.ds.localeCompare(b.ds) || a.h - b.h);
+}
+function slotText(x){
+  const temps = x.part.map(r => r.temp), wet = x.part.some(r => WET(r.c) && (r.rain ?? 50) >= 40), maxRain = Math.max(...x.part.map(r => r.rain ?? 0));
+  const mid = x.part[Math.floor(x.part.length / 2)], ic = wxInfo(mid.c).icon, wind = Math.max(...x.part.map(r => r.wind));
+  const verdict = x.sc < 15 ? '👌 Great' : x.sc < 35 ? '🙂 Not bad' : '😬 Best of a wet bunch';
+  return { ic, verdict, line: `${wet ? 'some rain' : maxRain >= 40 ? 'might shower' : 'dry'} · ${Math.min(...temps)}–${Math.max(...temps)}° · ${wind} mph` };
+}
+LISTS.plan = function(){
+  loadWeather(); ensureHourly();
+  const st = planState(), a = st.act && actOf(st.act), outdoor = a ? (st.act === 'other' ? st.outdoor : a[3]) : false;
+  let h = section('🗓️ Plan something', `<p class="small muted" style="margin-top:0">Pick what you fancy. For outdoor things I'll find the best time using the weather and when everyone's free.</p>
+    <div class="actgrid">${ACTIVITIES.map(([id, ic, nm]) => `<button class="actbtn ${st.act === id ? 'on' : ''}" data-act="planAct" data-id="${id}"><span>${ic}</span>${nm}</button>`).join('')}</div>`);
+  if (!a) return h;
+  const whoChips = PEOPLE.map(p => `<button class="chip ${st.who.includes(p.id) ? 'on' : ''}" data-act="planWho" data-id="${p.id}"><span style="color:${P(p.id).color}">●</span> ${esc(P(p.id).name)}</button>`).join('');
+  let form = `${st.act === 'other' ? `<div class="field"><label>What is it?</label><input id="planName" value="${esc(st.name)}" placeholder="e.g. Crazy golf, visit Nan"></div>
+      <label class="switch" style="margin-bottom:10px"><input type="checkbox" id="planOutdoor" ${st.outdoor ? 'checked' : ''}> It's outdoors, so the weather matters</label>` : ''}
+    <div class="field"><label>Who's going?</label><div class="chips">${whoChips}</div></div>
+    <div class="two"><div class="field"><label>How long?</label><select id="planDur">${[[1,'1 hour'],[2,'2 hours'],[3,'3 hours'],[4,'Half a day'],[6,'All day']].map(([v, l]) => `<option value="${v}" ${st.dur === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    ${outdoor ? `<div class="field"><label>When suits?</label><select id="planWhen">${[['any','Any time'],['weekend','Weekends'],['daytime','Daytime'],['evening','Evenings']].map(([v, l]) => `<option value="${v}" ${st.when === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>` : ''}</div>`;
+  if (outdoor) {
+    const slots = WXH ? bestSlots() : null;
+    form += `<b>Best times in the next 2 weeks</b>${!WXH ? '<p class="muted">Checking the forecast…</p>' : !slots.length ? '<p class="muted">No free daylight slots found. Try a shorter time, fewer people or "Any time".</p>' :
+      slots.map(x => { const t = slotText(x), hh = String(x.h).padStart(2, '0'); return `<button class="slot" data-act="planBook" data-id="${x.ds}|${hh}:00"><span class="big">${t.ic}</span><span style="flex:1"><b>${longDate(x.ds)}, ${time12(hh + ':00')}–${time12(String(x.h + st.dur).padStart(2, '0') + ':00')}</b><span class="small" style="display:block">${t.verdict} · ${t.line}</span></span><span class="small" style="font-weight:700">Add ›</span></button>`; }).join('')}
+      <p class="small muted">Skips times when anyone's working, already busy, or at school. Tap one to put it in the calendar.</p>`;
+  } else {
+    form += `<div class="two"><div class="field"><label>Day</label><input type="date" id="planDate" value="${st.date}" min="${today()}"></div><div class="field"><label>Time</label><input type="time" id="planTime" value="${st.time}"></div></div>
+      ${wxOn(st.date) ? `<div class="small" style="margin:-4px 0 10px">Weather that day: ${wxInfo(wxOn(st.date).c).icon} ${wxInfo(wxOn(st.date).c).text}, ${wxOn(st.date).hi}°</div>` : ''}
+      ${(() => { const b = busyBetween(st.date, toMin(st.time), toMin(st.time) + st.dur * 60, st.who); return b.length ? `<div class="gchk bad" style="margin-bottom:8px">Heads up: ${esc([...new Set(b)].join(', '))}</div>` : ''; })()}
+      <button class="btn primary" style="width:100%" data-act="planBook" data-id="">📅 Add to the calendar</button>`;
+  }
+  return h + section(`${a[1]} ${st.act === 'other' ? 'Something else' : a[2]}`, form);
+};
 function dayExtras(ds){
   const sd = schoolDay(ds), lv = leaveOn(ds); let h = wxLine(ds);
   if (sd?.hol) h += `<div class="dayx shol">🎒 ${sd.hol.name} · back ${longDate(sd.hol.back)}</div>`;
@@ -2958,6 +3034,15 @@ const gamePush = (to, title, body, gid) => to !== S.me && queuePush('games', { t
 /* ---- turn timer (starts the first time the player opens the game on their go) and the 👀 left-the-app flag ---- */
 const awayKey = g => `dhq-away-${g.id}-${g.turnKey || 0}`;
 function awayInfo(g){ return { n: 0, s: 0, ...(ls.get(awayKey(g)) || {}) }; }
+document.addEventListener('change', e => {
+  const st = S.plan; if (!st) return;
+  if (e.target.id === 'planDur') { st.dur = +e.target.value; render(); }
+  if (e.target.id === 'planWhen') { st.when = e.target.value; render(); }
+  if (e.target.id === 'planOutdoor') { st.outdoor = e.target.checked; render(); }
+  if (e.target.id === 'planDate') { st.date = e.target.value; render(); }
+  if (e.target.id === 'planTime') { st.time = e.target.value; render(); }
+});
+document.addEventListener('input', e => { if (e.target.id === 'planName' && S.plan) S.plan.name = e.target.value; });
 document.addEventListener('visibilitychange', () => {
   const g = S.tab === 'games' && S.gameId && (S.data.games || []).find(x => x.id === S.gameId);
   if (!g || !isMyTurn(g) || !g.turnOpened) return;
@@ -3260,7 +3345,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v9.2</p>`);
+    <p class="muted small">Doughty HQ v9.3</p>`);
 }
 
 function sheetChangePin(){
@@ -3848,6 +3933,20 @@ const ACT = {
   shiftAdd(id){ sheetShift(null, id || (S.workWeek && S.workWeek !== mondayOf(today()) ? S.workWeek : today())); },
   shiftEdit(id){ sheetShift(id); },
   leaveEdit(id){ sheetLeave(id); },
+  planAct(id){ const st = planState(); st.act = st.act === id ? null : id; const a = actOf(id); if (a) st.dur = a[4]; render(); },
+  planWho(id){ const st = planState(); st.who = st.who.includes(id) ? st.who.filter(x => x !== id) : [...st.who, id]; if (!st.who.length) st.who = [S.me]; render(); },
+  planBook: guard(async v => {
+    const st = planState(), a = actOf(st.act); if (!a) return;
+    let ds, start;
+    if (v) [ds, start] = v.split('|'); else { ds = $('#planDate')?.value || st.date; start = $('#planTime')?.value || st.time; }
+    if (!ds || !start) { toast('Pick a day and time'); return; }
+    const name = st.act === 'other' ? (($('#planName')?.value || st.name || '').trim() || 'Family plan') : a[2];
+    const endM = Math.min(23 * 60 + 59, toMin(start) + st.dur * 60), end = `${String(Math.floor(endM / 60)).padStart(2, '0')}:${String(endM % 60).padStart(2, '0')}`;
+    const w = wxOn(ds), notes = w ? `Forecast when planned: ${wxInfo(w.c).text}, ${w.hi}°/${w.lo}°` : '';
+    await S.store.add('events', clean({ title: `${a[1]} ${name}`, type: 'outing', date: ds, allDay: false, start, end, who: st.who, repeat: 'none', notes, askRsvp: true, by: S.me, createdAt: now() }));
+    toast(`📅 ${name} added for ${longDate(ds)}, ${time12(start)}`);
+    S.plan = null; S.calDay = ds; S.calMonth = ds.slice(0, 7) + '-01'; ACT.tab('calendar');
+  }),
   wxHours(ds){ sheetHourly(ds); },
   leaveSave: guard(async id => {
     const r = sheetRoot(), from = val(r, 'from'), to = val(r, 'to') || from;
