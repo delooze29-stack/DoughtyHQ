@@ -247,6 +247,11 @@ html.dark .day.shol{background:#1f3b22}
 .dayx{display:block;width:100%;text-align:left;border:0;font:inherit;padding:8px 10px;border-radius:10px;margin:0 0 6px;font-weight:600}
 .dayx.wx{display:flex;gap:10px;align-items:center;background:#e8f1fb;color:#123a66}
 html.dark .dayx.wx{background:#1b2c40;color:#cfe3f7}
+.wxh{display:flex;flex-direction:column;gap:2px;margin:6px 0}
+.wxr{display:grid;grid-template-columns:48px 34px 1fr 62px 52px;align-items:center;gap:6px;padding:7px 8px;border-radius:10px;background:var(--soft);font-size:14px}
+.wxr.wet{background:#e3eefb}
+html.dark .wxr.wet{background:#1b2c40}
+.wxr .hr{font-weight:700}.wxr .ic{font-size:20px}.wxr .tp{font-weight:800;font-size:16px}.wxr .tp small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
 .wxi{position:absolute;top:1px;left:2px;font-size:10px;line-height:1}
 .dayx.shol{background:#e3f4e1;color:#245c22}.dayx.term{background:#e7eefb;color:#1d3f7a}.dayx.lv{background:#fdeedd;color:#7a3e05}
 .trow{padding:6px 8px;border-radius:8px;font-size:14px}.trow.hol{background:#e3f4e1;color:#245c22;margin:2px 0 6px}
@@ -2261,11 +2266,34 @@ async function loadWeather(){
   } catch {} finally { wxLoading = false; }
 }
 const wxOn = ds => WX?.days?.[ds] || null;
+let WXH = null;
+async function loadHourly(){
+  if (WXH && Date.now() - WXH.at < 3 * 3600e3) return WXH;
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${WX_LOC.lat}&longitude=${WX_LOC.lon}&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m,is_day&timezone=Europe%2FLondon&forecast_days=16&wind_speed_unit=mph`;
+  const h = (await (await fetch(u)).json()).hourly; if (!h?.time) throw new Error('no data');
+  WXH = { at: Date.now(), rows: h.time.map((t, i) => ({ t, temp: Math.round(h.temperature_2m[i]), feels: Math.round(h.apparent_temperature?.[i] ?? h.temperature_2m[i]), rain: h.precipitation_probability?.[i] ?? null, c: h.weather_code[i], wind: Math.round(h.wind_speed_10m?.[i] ?? 0), day: h.is_day?.[i] !== 0 })) };
+  return WXH;
+}
+async function sheetHourly(ds){
+  const w = wxOn(ds), i = w ? wxInfo(w.c) : null;
+  openSheet(`${i ? i.icon + ' ' : ''}${longDate(ds)}`, `<div id="wxh"><p class="muted">Loading the hour-by-hour forecast…</p></div>`);
+  try {
+    const all = (await loadHourly()).rows, nowH = new Date().toISOString().slice(0, 13);
+    let rows = all.filter(r => r.t.startsWith(ds));
+    if (ds === today()) { const h = new Date().getHours(); rows = rows.filter(r => +r.t.slice(11, 13) >= h); }
+    const el = $('#wxh'); if (!el) return;
+    if (!rows.length) { el.innerHTML = '<p class="muted">No hourly forecast for this day yet.</p>'; return; }
+    el.innerHTML = `${w ? `<p class="small" style="margin-top:0"><b>${i.text}</b> · high ${w.hi}°, low ${w.lo}° · 🌅 ${w.rise} · 🌇 ${w.set}</p>` : ''}
+      <div class="wxh">${rows.map(r => { const x = wxInfo(r.c), ic = !r.day && r.c <= 1 ? '🌙' : !r.day && r.c === 2 ? '☁️' : x.icon, hh = +r.t.slice(11, 13);
+        return `<div class="wxr ${r.rain >= 60 ? 'wet' : ''}"><span class="hr">${hh === 0 ? '12am' : hh < 12 ? hh + 'am' : hh === 12 ? '12pm' : (hh - 12) + 'pm'}</span><span class="ic">${ic}</span><span class="tp">${r.temp}°<small>feels ${r.feels}°</small></span><span class="rn">💧 ${r.rain ?? '–'}%</span><span class="wd">💨 ${r.wind}</span></div>`; }).join('')}</div>
+      <p class="small muted">Wind in mph. Forecast from Open-Meteo for ${WX_LOC.name}.</p>`;
+  } catch { const el = $('#wxh'); if (el) el.innerHTML = '<p class="muted">Couldn\u2019t get the forecast just now. Check your internet.</p>'; }
+}
 function wxLine(ds){
   const w = wxOn(ds); if (!w) return '';
   const i = wxInfo(w.c), tips = [];
   if (w.rain >= 60) tips.push('take a brolly ☂️'); if (w.lo <= 0) tips.push('frosty, scrape the car 🧊'); if (w.wind >= 30) tips.push('windy 💨'); if ([71,73,75,77,85,86].includes(w.c)) tips.push('snow! ⛄');
-  return `<div class="dayx wx"><span style="font-size:26px">${i.icon}</span><span style="flex:1"><b>${i.text}</b> · ${w.hi}° / ${w.lo}°<span class="small" style="display:block;font-weight:500">💧 ${w.rain ?? '–'}% rain · 💨 ${w.wind} mph${w.rise ? ` · 🌅 ${w.rise} · 🌇 ${w.set}` : ''}${tips.length ? `<br>${tips.join(' · ')}` : ''}</span></span></div>`;
+  return `<button class="dayx wx" data-act="wxHours" data-id="${ds}"><span style="font-size:26px">${i.icon}</span><span style="flex:1"><b>${i.text}</b> · ${w.hi}° / ${w.lo}°<span class="small" style="display:block;font-weight:500">💧 ${w.rain ?? '–'}% rain · 💨 ${w.wind} mph${w.rise ? ` · 🌅 ${w.rise} · 🌇 ${w.set}` : ''}${tips.length ? `<br>${tips.join(' · ')}` : ''}</span></span><span class="small" style="align-self:center;font-weight:700">Hourly ›</span></button>`;
 }
 function dayExtras(ds){
   const sd = schoolDay(ds), lv = leaveOn(ds); let h = wxLine(ds);
@@ -3133,7 +3161,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v8.5</p>`);
+    <p class="muted small">Doughty HQ v8.6</p>`);
 }
 
 function sheetChangePin(){
@@ -3721,6 +3749,7 @@ const ACT = {
   shiftAdd(id){ sheetShift(null, id || (S.workWeek && S.workWeek !== mondayOf(today()) ? S.workWeek : today())); },
   shiftEdit(id){ sheetShift(id); },
   leaveEdit(id){ sheetLeave(id); },
+  wxHours(ds){ sheetHourly(ds); },
   leaveSave: guard(async id => {
     const r = sheetRoot(), from = val(r, 'from'), to = val(r, 'to') || from;
     if (!from) { toast('Pick the first day'); return; }
