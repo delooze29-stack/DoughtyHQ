@@ -2409,12 +2409,22 @@ const ACTIVITIES = [
 const planState = () => (S.plan ??= { act: null, who: PEOPLE.map(p => p.id), dur: 2, when: 'any', name: '', outdoor: false, date: today(), time: '18:00' });
 const actOf = id => ACTIVITIES.find(a => a[0] === id);
 const toMin = t => { const [h, m] = (t || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
+// people tied to school term times: [who, from hour, to hour, wording]. Natalie is a head teacher, so her holidays match Jessica's
+const TERM_PEOPLE = [['jessica', 8.5, 15.5, 'at school'], ['natalie', 7.5, 17.5, 'at work (school)']];
+function dayNotes(ds, who, a, b){
+  const notes = [];
+  for (const x of shiftsOn(ds)) if (who.includes(x.who) && !x.off && x.start) notes.push(`${P(x.who).name} at work ${time12(x.start)}${x.end ? '–' + time12(x.end) : ''}`);
+  const sd = schoolDay(ds), dow = parse(ds).getDay();
+  if (sd?.term && !sd.bank && dow > 0 && dow < 6) { for (const [k, s0, s1, what] of TERM_PEOPLE) if (who.includes(k)) notes.push(`${P(k).name} ${what} till ${time12(String(Math.floor(s1)).padStart(2, '0') + ':' + (s1 % 1 ? '30' : '00'))}`); }
+  else if (sd?.hol && who.some(k => TERM_PEOPLE.some(t => t[0] === k))) notes.push('school holidays 🎒');
+  return notes;
+}
 function busyBetween(ds, a, b, who){   // minutes since midnight
   const why = [];
   for (const x of shiftsOn(ds)) if (who.includes(x.who) && !x.off && x.start && toMin(x.start) < b && (x.end ? toMin(x.end) : 1440) > a) why.push(`${P(x.who).name} working`);
   for (const e of eventsOn(ds)) if (!e.allDay && e.start && (e.who || []).some(w => who.includes(w)) && toMin(e.start) < b && (e.end ? toMin(e.end) : toMin(e.start) + 60) > a) why.push(e.title);
   const sd = schoolDay(ds), dow = parse(ds).getDay();
-  if (sd?.term && !sd.bank && dow > 0 && dow < 6 && a < 15.5 * 60 && b > 8.5 * 60) for (const k of SCHOOL_KIDS) if (who.includes(k)) why.push(`${P(k).name} at school`);
+  if (sd?.term && !sd.bank && dow > 0 && dow < 6) for (const [k, s0, s1, what] of TERM_PEOPLE) if (who.includes(k) && a < s1 * 60 && b > s0 * 60) why.push(`${P(k).name} ${what}`);
   return why;
 }
 function bestSlots(){
@@ -2461,8 +2471,8 @@ LISTS.plan = function(){
   if (outdoor) {
     const slots = WXH ? bestSlots() : null;
     form += `<b>Best times in the next 2 weeks</b>${!WXH ? '<p class="muted">Checking the forecast…</p>' : !slots.length ? '<p class="muted">No free daylight slots found. Try a shorter time, fewer people or "Any time".</p>' :
-      slots.map(x => { const t = slotText(x), hh = String(x.h).padStart(2, '0'); return `<button class="slot" data-act="planBook" data-id="${x.ds}|${hh}:00"><span class="big">${t.ic}</span><span style="flex:1"><b>${longDate(x.ds)}, ${time12(hh + ':00')}–${time12(String(x.h + st.dur).padStart(2, '0') + ':00')}</b><span class="small" style="display:block">${t.verdict} · ${t.line}</span></span><span class="small" style="font-weight:700">Add ›</span></button>`; }).join('')}
-      <p class="small muted">Skips times when anyone's working, already busy, or at school. Tap one to put it in the calendar.</p>`;
+      slots.map(x => { const t = slotText(x), hh = String(x.h).padStart(2, '0'); return `<button class="slot" data-act="planBook" data-id="${x.ds}|${hh}:00"><span class="big">${t.ic}</span><span style="flex:1"><b>${longDate(x.ds)}, ${time12(hh + ':00')}–${time12(String(x.h + st.dur).padStart(2, '0') + ':00')}</b><span class="small" style="display:block">${t.verdict} · ${t.line}</span><span class="small" style="display:block;color:#2e7d32">✓ ${st.who.length === PEOPLE.length ? 'Everyone' : st.who.map(p => esc(P(p).name)).join(', ')} free${dayNotes(x.ds, st.who).length ? ` · <span class="muted">${esc(dayNotes(x.ds, st.who).join(', '))}</span>` : ''}</span></span><span class="small" style="font-weight:700">Add ›</span></button>`; }).join('')}
+      <p class="small muted">Only suggests times when everyone picked is free: not working (from the Work tab), not already busy in the calendar, and not at school. Natalie and Jessica count as busy on school days in term time. Tap one to put it in the calendar.</p>`;
   } else {
     form += `<div class="two"><div class="field"><label>Day</label><input type="date" id="planDate" value="${st.date}" min="${today()}"></div><div class="field"><label>Time</label><input type="time" id="planTime" value="${st.time}"></div></div>
       ${wxOn(st.date) ? `<div class="small" style="margin:-4px 0 10px">Weather that day: ${wxInfo(wxOn(st.date).c).icon} ${wxInfo(wxOn(st.date).c).text}, ${wxOn(st.date).hi}°</div>` : ''}
@@ -3346,7 +3356,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v9.4</p>`);
+    <p class="muted small">Doughty HQ v9.5</p>`);
 }
 
 function sheetChangePin(){
