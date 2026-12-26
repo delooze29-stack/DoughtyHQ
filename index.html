@@ -254,6 +254,35 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .gchk.bad{background:#fde7e5;color:#8a1c14}.gchk.ok{background:#e6f4e7;color:#1d5a22}
 .gover{font-size:18px;font-weight:800;text-align:center;padding:12px;border-radius:12px;background:#fff3c4;color:#5c4400;margin:8px 0}
 .rec{width:100%;border-collapse:collapse;margin-top:6px;font-size:14px}.rec th{font-size:12px;color:var(--muted);font-weight:600;text-align:right}.rec td{padding:3px 0;text-align:right}.rec td:first-child,.rec th:first-child{text-align:left}
+.ddme{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;margin:6px 0 8px}
+.ddgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.ddgrid.sm{gap:6px;margin:6px 0 0}
+.dog{border-radius:14px;padding:8px 6px;background:var(--card);border:2px solid var(--line);text-align:center;box-shadow:var(--shadow)}
+.dog.done{border-color:#2e9d55;background:linear-gradient(#2e9d5518,#2e9d5508),var(--card)}
+.dog.sm{padding:5px;box-shadow:none}
+.dog .dn{font-weight:800;font-size:14px;margin-top:2px}.dog.sm .dn{font-size:12px}
+.slots{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;margin-top:5px}
+.dslot{border:0;background:none;padding:0;border-radius:9px;line-height:0;cursor:pointer}
+.dslot.hi{box-shadow:0 0 0 3px #f5a623;animation:ddglow .8s infinite alternate}
+@keyframes ddglow{to{box-shadow:0 0 0 5px #f5a62366}}
+.yard{border-radius:14px;padding:10px 12px;margin:0 0 10px;background:linear-gradient(#7cb34222,#5d403722);border:2px dashed #7a9a4a}
+.yard.warn{border-color:#d33;background:#d3333318}
+.yh{display:flex;justify-content:space-between;font-size:14px}.yard.warn .yh span{color:#d33;font-weight:800}
+.ybar{height:7px;border-radius:4px;background:var(--line);margin:6px 0;overflow:hidden}.ybar i{display:block;height:100%;background:linear-gradient(90deg,#2e9d55,#e7a400,#d33)}
+.ydice{display:flex;gap:4px;flex-wrap:wrap;min-height:24px;align-items:center}
+.trk{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.tk{text-align:left;border:2px solid var(--line);background:var(--card);color:inherit;border-radius:12px;padding:8px;font:inherit;cursor:pointer}
+.tk b{display:block;font-size:14px}.tk span{display:block;font-size:12px;opacity:.8;margin-top:2px}
+.tk.zz{opacity:.45;cursor:default}.tk.on{border-color:var(--accent)}
+.tray{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 8px}
+.tdie{border:0;background:none;padding:2px;border-radius:10px;line-height:0;cursor:pointer}
+.tdie.sel{box-shadow:0 0 0 3px var(--accent);transform:translateY(-4px)}
+.tdie.gone{opacity:.35;cursor:default}
+.tdie.drl{animation:ddroll .55s ease-out}
+@keyframes ddroll{0%{transform:rotate(-200deg) scale(.4);opacity:0}70%{transform:rotate(15deg) scale(1.12);opacity:1}100%{transform:none}}
+.btn.big{font-size:18px;padding:14px}
+.ddo{padding:10px}.ddoh{display:flex;gap:8px;align-items:center;font-size:13px;flex-wrap:wrap}
+.ddoh .pill{font-size:11px;padding:2px 8px;border-radius:10px;background:#2e7d32;color:#fff;font-weight:700}
 .glog{margin-top:12px;font-size:13px}.glog ul{margin:6px 0;padding-left:18px}.glog li{margin:4px 0}
 .glog .away{color:#b3261e;font-weight:700}
 .bsgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:#1d4e89;padding:4px;border-radius:10px;width:100%;max-width:440px;margin:0 auto;background-image:radial-gradient(circle at 30% 20%,#2a63a5,#1d4e89)}
@@ -3093,7 +3122,7 @@ function flashMsg(id, scroll = true){
 /* =====================================================================
    GAMES: Family Scrabble and 4-player Battleships
    ===================================================================== */
-const GAME_TYPES = { scrabble: { name: 'Family Scrabble', icon: '🔤', min: 2, max: 4 }, battleships: { name: 'Battleships', icon: '🚢', min: 2, max: 4 } };
+const GAME_TYPES = { scrabble: { name: 'Family Scrabble', icon: '🔤', min: 2, max: 4 }, battleships: { name: 'Battleships', icon: '🚢', min: 2, max: 4 }, dogs: { name: 'Doggy Dice', icon: '🐶', min: 2, max: 4 } };
 const TURN_MINS = 15;
 const gamesAll = () => (S.data.games || []).slice().sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
 const myGames = () => gamesAll().filter(g => (g.players || []).includes(S.me));
@@ -3151,6 +3180,7 @@ async function timeoutTurn(g){
     if (!fresh || fresh.status !== 'playing' || fresh.turnKey !== g.turnKey || !deadline(fresh) || Date.now() < deadline(fresh)) return;
     const who = curPid(fresh), log = [...(fresh.log || []), { pid: who, timeout: true, at: Date.now() }].slice(-40);
     const patch = { log, updatedAt: Date.now(), ...nextTurnPatch(fresh) };
+    if (fresh.type === 'dogs') patch.cur = null;
     if (fresh.type === 'scrabble') { patch.passes = (fresh.passes || 0) + 1; if (patch.passes >= fresh.players.length * 2) Object.assign(patch, scrabbleEndPatch({ ...fresh, ...patch })); }
     await S.store.update('games', g.id, patch);
     if (who === S.me) { G.placed = []; toast(`⏰ Time's up! Your go was skipped`); }
@@ -3403,6 +3433,161 @@ function viewBattleships(g){
     ${gameLog(g)}`;
 }
 
+/* ================= DOGGY DICE (our own push-your-luck dog game) ================= */
+const DD_WIN = 5, DD_BUST = 7, DD_MAXDOGS = 4;
+const DD_DOGS = [
+  ['Biscuit',[6,6]],['Pickle',[1,1]],['Waffles',[2,5]],['Noodle',[3,4]],['Crumpet',[1,6]],['Bramble',[5,5]],['Doris',[2,2]],['Kevin',[4,6]],
+  ['Sausage',[1,2,3]],['Toffee',[4,4,2]],['Pebbles',[5,5,1]],['Wellington',[6,3,3]],['Scrumpy',[2,2,6]],['Bertie',[1,4,6]],['Gravy',[3,5,5]],['Dumpling',[6,6,1]],
+  ['Muffin',[1,1,4]],['Sprout',[2,3,6]],['Custard',[4,5,6]],['Fudge',[3,3,3]],['Nugget',[1,5,2]],['Parsnip',[6,2,4]],['Trevor',[5,4,1]],['Mabel',[2,6,6]],['Wonky',[1,3,3]],['Digby',[4,4,5]],
+  ['Barnaby',[1,1,2,2]],['Clementine',[3,3,4,4]],['Scampi',[5,6,5,6]],['Truffle',[1,3,5,2]],['Peanut',[2,4,6,6]],['Sherlock',[1,2,5,6]],['Ziggy',[3,4,5,6]],['Patch',[1,1,1,6]],
+  ['Hector',[2,2,4,5]],['Marigold',[6,6,3,1]],['Duchess',[4,1,2,3]],['Monty',[5,5,2,3]]
+];
+const DD_TRICKS = {
+  sit:   { ic: '🦴', name: 'Sit',        txt: 'Get a bone, then roll 2 dice.', q: ['r2'] },
+  walk:  { ic: '🐾', name: 'Walkies',    txt: 'Roll 3 dice. Then roll 1 more at a time, if you dare (up to 3 more).', q: ['r3', 'ask'] },
+  fetch: { ic: '🎾', name: 'Fetch',      txt: 'Roll 6 dice. Pick one number and keep only those dice.', q: ['f6'] },
+  howl:  { ic: '🌙', name: 'Howl',       txt: `Take a new dog (up to ${DD_MAXDOGS}), then roll 1 die.`, q: ['r1'] },
+  zoom:  { ic: '💨', name: 'Zoomies',    txt: 'Roll 2 dice, then roll 2 more.', q: ['r2', 'r2'] },
+  bath:  { ic: '🛁', name: 'Bath time',  txt: 'Your highest buried die washes out of the yard. Then roll 3 dice.', q: ['r3'] },
+  eyes:  { ic: '🥺', name: 'Puppy eyes', txt: 'Get 2 bones. A nice safe go.', q: [] },
+};
+const ddDog = i => ({ d: i, f: DD_DOGS[i][1].map(() => null) });
+const ddDone = dog => dog.f.every(x => x !== null);
+const ddSum = y => y.reduce((a, b) => a + b, 0);
+const ddRand = n => Array.from({ length: n }, () => 1 + Math.floor(Math.random() * 6));
+const ddCopy = o => JSON.parse(JSON.stringify(o));
+function newDogs(players){
+  const deck = shuffleArr(DD_DOGS.map((_, i) => i)), pl = {};
+  for (const p of players) pl[p] = { dogs: [ddDog(deck.shift()), ddDog(deck.shift())], yard: [], bones: 1, scored: [] };
+  return { deck, pl, asleep: [], cur: null };
+}
+// our own little cartoon dogs, drawn from the dog's number so each one always looks the same
+function dogFace(i, size = 58){
+  const coats = ['#f4ead8', '#e8c48f', '#b07a45', '#6b4a2e', '#3b3b3b', '#d9d9d9', '#d98a3d', '#fff'];
+  const marks = ['#3b2a1e', '#7a4f2a', '#222', '#b07a45', '#f4ead8', '#555'];
+  const collars = ['#d33', '#2b7de9', '#2e9d55', '#e7a400', '#a54bd6', '#e25aa0'];
+  const coat = coats[i % coats.length], mark = marks[(i * 5 + 1) % marks.length], col = collars[(i * 7 + 2) % collars.length];
+  const ears = i % 3, patch = (i >> 1) % 2, tongue = (i % 4) !== 1, spots = (i * 3) % 4;
+  const earSvg = ears === 0 ? `<ellipse cx="13" cy="30" rx="8" ry="15" fill="${mark}" transform="rotate(18 13 30)"/><ellipse cx="51" cy="30" rx="8" ry="15" fill="${mark}" transform="rotate(-18 51 30)"/>`
+    : ears === 1 ? `<path d="M12 26 L16 4 L28 18 Z" fill="${mark}"/><path d="M52 26 L48 4 L36 18 Z" fill="${mark}"/>`
+    : `<circle cx="14" cy="15" r="9" fill="${mark}"/><circle cx="50" cy="15" r="9" fill="${mark}"/>`;
+  const dots = [[20, 22, 3], [44, 40, 2.5], [40, 18, 2], [24, 42, 2.2]].slice(0, spots).map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${mark}"/>`).join('');
+  return `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${earSvg}
+    <ellipse cx="32" cy="32" rx="20" ry="19" fill="${coat}" stroke="#0002"/>${dots}
+    ${patch ? `<ellipse cx="24" cy="28" rx="7" ry="6" fill="${mark}" opacity=".85"/>` : ''}
+    <circle cx="24" cy="28" r="3" fill="#111"/><circle cx="40" cy="28" r="3" fill="#111"/><circle cx="25" cy="27" r="1" fill="#fff"/><circle cx="41" cy="27" r="1" fill="#fff"/>
+    <ellipse cx="32" cy="40" rx="9" ry="6.5" fill="#fff" opacity=".7"/><ellipse cx="32" cy="37" rx="4" ry="3" fill="#222"/>
+    <path d="M28 42 Q32 46 36 42" stroke="#222" stroke-width="1.5" fill="none"/>
+    ${tongue ? `<path d="M30 44 Q32 51 34 44 Z" fill="#ef6f86"/>` : ''}
+    <rect x="17" y="50" width="30" height="5" rx="2.5" fill="${col}"/><circle cx="32" cy="57" r="3" fill="#f2c94c"/></svg>`;
+}
+const PIPS = { 1: [[2, 2]], 2: [[1, 1], [3, 3]], 3: [[1, 1], [2, 2], [3, 3]], 4: [[1, 1], [3, 1], [1, 3], [3, 3]], 5: [[1, 1], [3, 1], [2, 2], [1, 3], [3, 3]], 6: [[1, 1], [3, 1], [1, 2], [3, 2], [1, 3], [3, 3]] };
+function dieSvg(v, size = 30, faint = false){
+  return `<svg viewBox="0 0 40 40" width="${size}" height="${size}" aria-label="${v}"><rect x="2" y="2" width="36" height="36" rx="8" fill="${faint ? 'none' : '#fff'}" stroke="${faint ? '#8889' : '#333'}" stroke-width="2" ${faint ? 'stroke-dasharray="4 3"' : ''}/>
+    ${PIPS[v].map(([x, y]) => `<circle cx="${x * 10}" cy="${y * 10}" r="4" fill="${faint ? '#8888' : '#222'}"/>`).join('')}</svg>`;
+}
+
+/* placing dice is done on the phone first, then saved in one go when you press Done */
+function ddLocal(g){
+  const key = g.id + ':' + (g.turnKey || 0) + ':' + (g.cur?.n || 0);
+  if (!G.dd || G.dd.key !== key) G.dd = { key, place: [], sel: null };
+  return G.dd;
+}
+function ddApplied(g){
+  const st = ddCopy(g.pl[S.me]), L = ddLocal(g), roll = g.cur?.roll || [], used = new Set();
+  for (const p of L.place) { used.add(p.i); if (p.y) st.yard.push(roll[p.i]); else st.dogs[p.k].f[p.s] = roll[p.i]; }
+  return { st, used, roll, L };
+}
+function ddScore(st, deck){
+  const done = st.dogs.filter(ddDone);
+  st.scored = [...st.scored, ...done.map(x => x.d)];
+  st.dogs = st.dogs.filter(x => !ddDone(x));
+  while (st.dogs.length < 2 && deck.length) st.dogs.push(ddDog(deck.shift()));
+  return done.map(x => DD_DOGS[x.d][0]);
+}
+const ddStepTxt = h => h === 'f6' ? 'Roll 6 dice' : h === 'r1' ? 'Roll 1 die' : `Roll ${h.slice(1)} dice`;
+
+function dogCard(dog, k, { mine = false, hi = null, small = false } = {}){
+  const [name, needs] = DD_DOGS[dog.d];
+  const slots = needs.map((v, s) => {
+    const got = dog.f[s], can = mine && got === null && hi === v;
+    return `<button class="dslot ${can ? 'hi' : ''}" ${mine && got === null ? `data-act="ddSpot" data-id="${k},${s}"` : 'tabindex="-1"'}>${got !== null ? dieSvg(got, small ? 20 : 30) : dieSvg(v, small ? 20 : 30, true)}</button>`; }).join('');
+  return `<div class="dog ${ddDone(dog) ? 'done' : ''} ${small ? 'sm' : ''}">${small ? '' : dogFace(dog.d)}<div class="dn">${esc(name)}${ddDone(dog) ? ' ✅' : ''}</div><div class="slots">${slots}</div></div>`;
+}
+function yardBox(yard, sum, warn){
+  return `<div class="yard ${warn ? 'warn' : ''}"><div class="yh"><b>🏡 Yard</b><span>${sum} / ${DD_BUST}${warn ? ' · 💥 this will bust you!' : ''}</span></div>
+    <div class="ybar"><i style="width:${Math.min(100, sum / (DD_BUST + 1) * 100)}%"></i></div>
+    <div class="ydice">${yard.length ? yard.map(v => dieSvg(v, 24)).join('') : '<span class="muted small">Nothing buried yet. Bust at 8 or more!</span>'}</div></div>`;
+}
+function viewDogs(g){
+  const mine = isMyTurn(g), cur = g.cur;
+  const { st, used, roll, L } = mine && cur?.roll ? ddApplied(g) : { st: g.pl[S.me], used: new Set(), roll: [], L: null };
+  const placing = mine && cur?.roll && !cur.pick;
+  const selV = placing && L.sel !== null ? roll[L.sel] : null;
+  const ysum = ddSum(st.yard);
+  const trickGrid = (tap) => `<div class="trk">${Object.entries(DD_TRICKS).map(([id, t]) => { const zz = (g.asleep || []).includes(id);
+    return `<button class="tk ${zz ? 'zz' : ''} ${cur?.t === id ? 'on' : ''}" ${tap && !zz ? `data-act="ddTrick" data-id="${id}"` : 'tabindex="-1"'}><b>${t.ic} ${t.name}${zz ? ' 💤' : ''}</b><span>${t.txt}</span></button>`; }).join('')}</div>`;
+  let act = '';
+  if (g.status === 'playing' && mine) {
+    const head = cur?.q?.[0];
+    if (!cur) {
+      const ready = st.dogs.filter(ddDone).length;
+      act = `<h3 class="sub">Your go! Pick a trick</h3>
+        ${ready ? `<button class="btn primary" style="width:100%;margin:0 0 8px" data-act="ddShow">🏅 Show off ${ready} finished dog${ready > 1 ? 's' : ''} (uses your go)</button>` : ''}
+        ${trickGrid(true)}<p class="small muted">💤 Sleeping tricks were used in the last two goes, so you can't pick them this time.</p>`;
+    } else if (cur.roll && cur.pick) {
+      const nums = [...new Set(cur.roll)].sort();
+      act = `<h3 class="sub">🎾 Fetch: pick a number to keep</h3><div class="tray">${cur.roll.map(v => `<span class="tdie ${G.ddAnim === cur.n ? 'drl' : ''}">${dieSvg(v, 40)}</span>`).join('')}</div>
+        <div class="gbtns">${nums.map(v => `<button class="btn primary" data-act="ddPick" data-id="${v}">Keep the ${v}s (${cur.roll.filter(x => x === v).length})</button>`).join('')}</div>
+        ${st.bones ? `<button class="btn" style="width:100%" data-act="ddReroll">🦴 Spend a bone to roll them all again (${st.bones} left)</button>` : ''}`;
+    } else if (cur.roll) {
+      const left = roll.map((v, i) => i).filter(i => !used.has(i));
+      act = `<h3 class="sub">${DD_TRICKS[cur.t].ic} Place your dice</h3>
+        <p class="small muted" style="margin:0 0 6px">Tap a die, then a matching spot on one of your dogs, or bury it in your yard.</p>
+        <div class="tray">${roll.map((v, i) => used.has(i) ? `<span class="tdie gone">${dieSvg(v, 40, true)}</span>` : `<button class="tdie ${L.sel === i ? 'sel' : ''} ${G.ddAnim === cur.n ? 'drl' : ''}" data-act="ddDie" data-id="${i}">${dieSvg(v, 40)}</button>`).join('')}</div>
+        <div class="gbtns">
+          ${left.length ? `<button class="btn" data-act="ddBury">🕳️ Bury ${L.sel !== null ? 'this die' : 'the rest'}</button><button class="btn" data-act="ddAuto">🪄 Place for me</button>` : ''}
+          ${L.place.length ? `<button class="btn" data-act="ddUndo">↩ Undo</button>` : ''}
+        </div>
+        ${!L.place.length && st.bones && !cur.picked ? `<button class="btn" style="width:100%;margin-bottom:6px" data-act="ddReroll">🦴 Spend a bone to roll again (${st.bones} left)</button>` : ''}
+        ${!left.length ? `<button class="btn primary" style="width:100%" data-act="ddDone">${ysum > DD_BUST ? '💥 Done (bust!)' : '✅ Done'}</button>` : ''}`;
+    } else if (head === 'ask') {
+      act = `<h3 class="sub">🐾 Keep walking?</h3><p class="small muted" style="margin:0 0 6px">Your yard has ${ysum}. Bust at ${DD_BUST + 1}. ${3 - (cur.extra || 0)} more roll${3 - (cur.extra || 0) > 1 ? 's' : ''} allowed.</p>
+        <div class="gbtns"><button class="btn primary" data-act="ddMore" data-id="1">🎲 Roll another die</button><button class="btn" data-act="ddMore" data-id="0">✋ Stop here</button></div>`;
+    } else if (head) {
+      act = `<div class="gbtns"><button class="btn primary big" data-act="ddRoll">🎲 ${ddStepTxt(head)}</button></div>`;
+    }
+  }
+  const others = g.players.filter(p => p !== S.me).map(p => { const o = g.pl[p];
+    return `<div class="card ddo"><div class="ddoh">${av(p, 'sm')}<b>${esc(P(p).name)}</b>${curPid(g) === p && g.status === 'playing' ? '<span class="pill go">their go</span>' : ''}<span style="margin-left:auto">🏅 ${o.scored.length}/${DD_WIN} · 🦴 ${o.bones} · 🏡 ${ddSum(o.yard)}</span></div>
+      <div class="ddgrid sm">${o.dogs.map((d, k) => dogCard(d, k, { small: true })).join('')}</div></div>`; }).join('');
+  return `${g.status === 'done' ? gameOverBanner(g) : `<div class="gturn">${mine ? '<b>Your go!</b>' : `Waiting for <b>${esc(P(curPid(g)).name)}</b>`} · <span id="gTimer">${timeLeftTxt(g)}</span> · first to ${DD_WIN} dogs wins</div>`}
+    <div class="ddme"><span>🏅 <b>${st.scored.length}</b>/${DD_WIN} dogs</span><span>🦴 <b>${st.bones}</b> bone${st.bones === 1 ? '' : 's'}</span>${st.scored.length ? `<span class="small muted">${st.scored.map(d => esc(DD_DOGS[d][0])).join(', ')}</span>` : ''}</div>
+    <div class="ddgrid">${st.dogs.map((d, k) => dogCard(d, k, { mine: !!placing, hi: selV })).join('')}</div>
+    ${yardBox(st.yard, ysum, placing && ysum > DD_BUST)}
+    ${act}
+    ${!mine || g.status !== 'playing' ? `<h3 class="sub">Tricks</h3>${trickGrid(false)}` : ''}
+    ${others}
+    ${gameLog(g)}
+    <details class="glog"><summary>How to play</summary><ul>
+      <li>Each dog needs dice matching its spots. Fill them all and the dog is finished.</li>
+      <li>On your go, pick a trick and do what it says. Every die you roll goes on a matching spot, or gets buried in your yard.</li>
+      <li>If your yard adds up to more than ${DD_BUST}, you <b>bust</b>: all the dice on your dogs and in your yard are lost, and your go ends.</li>
+      <li>🦴 Before you place any dice, you can spend a bone to roll them all again.</li>
+      <li>🏅 Finished dogs are safe once you show them off. That takes a whole go, unless all your dogs are finished at once, then they're scored straight away.</li>
+      <li>First to show off ${DD_WIN} dogs wins!</li></ul></details>`;
+}
+async function ddEndTurn(g, patch){
+  const pl = patch.pl || g.pl, me = pl[S.me];
+  const full = { ...patch, cur: null, updatedAt: Date.now() };
+  if (me.scored.length >= DD_WIN) Object.assign(full, { status: 'done', winners: [S.me], endedAt: Date.now() });
+  else Object.assign(full, nextTurnPatch(g));
+  G.dd = null;
+  await S.store.update('games', g.id, full);
+  if (full.status === 'done') { burst(['🏆', '🐶', '🎉']); g.players.forEach(p => gamePush(p, '🏆 Doggy Dice is over!', `${P(S.me).name} showed off ${DD_WIN} dogs and won`, g.id)); }
+  else gamePush(curPid({ ...g, ...full }), '🐶 Your go in Doggy Dice!', `${P(S.me).name} has had their go`, g.id);
+}
+
 /* ================= shared bits ================= */
 function inviteView(g){
   if (g.status === 'declined') return `<div class="gover" style="background:var(--soft);color:inherit">🙅 Not enough people wanted to play this time.</div>`;
@@ -3454,15 +3639,15 @@ function viewGames(){
     return `<div class="ghead"><button class="gback" data-act="gameBack" aria-label="Back">‹</button><div style="flex:1;min-width:0"><b style="font-size:18px">${T.icon} ${T.name}</b><span class="muted small" style="display:block">${g.players.map(p => esc(P(p).name)).join(', ')}</span></div>
       ${canSetJobs() || g.by === S.me ? `<button class="gback" data-act="gameMenu" data-id="${g.id}" aria-label="Game options">⋯</button>` : ''}</div>
       ${nudgeBar(g)}
-      ${g.status === 'invite' || g.status === 'declined' ? inviteView(g) : g.type === 'scrabble' ? viewScrabble(g) : viewBattleships(g)}`;
+      ${g.status === 'invite' || g.status === 'declined' ? inviteView(g) : g.type === 'scrabble' ? viewScrabble(g) : g.type === 'dogs' ? viewDogs(g) : viewBattleships(g)}`;
   }
   setTimeout(syncResults, 0);
   const list = myGames(), others = gamesAll().filter(g => !g.players.includes(S.me) && g.status !== 'done');
   const card = g => { const T = GAME_TYPES[g.type], mine = isMyTurn(g) || (g.status === 'setup' && !(g.ready || {})[S.me]) || (g.status === 'invite' && !g.accepted?.[S.me]);
     const st = g.status === 'invite' ? (g.accepted?.[S.me] ? 'Waiting for others' : '📨 Invited!') : g.status === 'declined' ? 'Called off' : g.status === 'done' ? `🏆 ${(g.winners || []).map(p => esc(P(p).name)).join(' & ')} won` : g.status === 'setup' ? (mine ? 'Place your fleet!' : 'Placing fleets…') : mine ? 'Your go!' : `${esc(P(curPid(g)).name)}'s go`;
-    return `<button class="card gcard" data-act="openGame" data-id="${g.id}"><span class="gic">${T.icon}</span><span style="flex:1;min-width:0"><b>${T.name}</b><span class="small muted" style="display:block">${g.players.map(p => esc(P(p).name)).join(' · ')}${g.type === 'scrabble' ? ' · ' + g.players.map(p => g.scores?.[p] || 0).join('–') : ''}</span></span><span class="pill ${mine && g.status !== 'done' ? 'go' : ''}">${st}</span></button>`; };
+    return `<button class="card gcard" data-act="openGame" data-id="${g.id}"><span class="gic">${T.icon}</span><span style="flex:1;min-width:0"><b>${T.name}</b><span class="small muted" style="display:block">${g.players.map(p => esc(P(p).name)).join(' · ')}${g.type === 'scrabble' ? ' · ' + g.players.map(p => g.scores?.[p] || 0).join('–') : g.type === 'dogs' && g.pl ? ' · 🏅 ' + g.players.map(p => g.pl[p]?.scored?.length || 0).join('–') : ''}</span></span><span class="pill ${mine && g.status !== 'done' ? 'go' : ''}">${st}</span></button>`; };
   const live = list.filter(g => g.status !== 'done' && g.status !== 'declined'), done = list.filter(g => g.status === 'done').slice(0, 6);
-  return `<div class="gbtns" style="margin:4px 0 12px"><button class="btn primary" data-act="newGame" data-id="scrabble">🔤 New Scrabble</button><button class="btn primary" data-act="newGame" data-id="battleships">🚢 New Battleships</button></div>
+  return `<div class="gbtns" style="margin:4px 0 12px"><button class="btn primary" data-act="newGame" data-id="scrabble">🔤 New Scrabble</button><button class="btn primary" data-act="newGame" data-id="battleships">🚢 New Battleships</button><button class="btn primary" data-act="newGame" data-id="dogs">🐶 New Doggy Dice</button></div>
     ${live.length ? live.map(card).join('') : '<p class="muted">No games on the go. Start one above!</p>'}
     ${others.length ? `<h3 class="sub">Other family games</h3>${others.map(card).join('')}` : ''}
     ${done.length ? `<h3 class="sub">Finished</h3>${done.map(card).join('')}` : ''}
@@ -3478,6 +3663,7 @@ async function syncResults(){
     for (const g of (S.data.games || []).filter(g => g.status === 'done' && !have.has(g.id))) {
       const r = { type: g.type, players: g.players, winners: g.winners || [], endedAt: g.endedAt || g.updatedAt || Date.now() };
       if (g.type === 'scrabble') { r.scores = g.scores; if (g.best) r.best = g.best; }
+      else if (g.type === 'dogs') r.dogs = Object.fromEntries(g.players.map(p => [p, g.pl?.[p]?.scored?.length || 0]));
       else { const hits = {}; for (const t of Object.values(g.shots || {})) for (const x of Object.values(t)) if (x.h) hits[x.by] = (hits[x.by] || 0) + 1; r.hits = hits; }
       await S.store.put('gameresults', g.id, r);
     }
@@ -3487,7 +3673,7 @@ function recordsView(){
   const R = (S.data.gameresults || []).slice().sort((a, b) => b.endedAt - a.endedAt);
   if (!R.length) return '';
   const row = (type, p) => { const mine = R.filter(r => r.type === type && r.players.includes(p)); return { played: mine.length, won: mine.filter(r => r.winners.includes(p)).length,
-    best: type === 'scrabble' ? Math.max(0, ...mine.map(r => r.scores?.[p] || 0)) : mine.reduce((a, r) => a + (r.hits?.[p] || 0), 0) }; };
+    best: type === 'scrabble' ? Math.max(0, ...mine.map(r => r.scores?.[p] || 0)) : type === 'dogs' ? mine.reduce((a, r) => a + (r.dogs?.[p] || 0), 0) : mine.reduce((a, r) => a + (r.hits?.[p] || 0), 0) }; };
   const table = (type, label, third) => {
     const rows = PEOPLE.map(x => ({ p: x.id, ...row(type, x.id) })).filter(x => x.played).sort((a, b) => b.won - a.won || b.best - a.best);
     if (!rows.length) return '';
@@ -3500,7 +3686,7 @@ function recordsView(){
     if (r.best && (!move || r.best.pts > move.pts)) move = { ...r.best, at: r.endedAt }; }
   const hist = R.slice(0, 8).map(r => `<li>${GAME_TYPES[r.type].icon} ${niceDate(ymd(new Date(r.endedAt)))}: <b>${r.winners.map(p => esc(P(p).name)).join(' & ') || 'nobody'}</b> won${r.type === 'scrabble' ? ` (${r.players.map(p => `${esc(P(p).name)} ${r.scores?.[p] ?? 0}`).join(', ')})` : ` against ${r.players.filter(p => !r.winners.includes(p)).map(p => esc(P(p).name)).join(', ')}`}</li>`).join('');
   return `<h3 class="sub">🏆 Family records</h3>
-    ${table('scrabble', '🔤 Scrabble', 'Best score')}${table('battleships', '🚢 Battleships', 'Hits')}
+    ${table('scrabble', '🔤 Scrabble', 'Best score')}${table('battleships', '🚢 Battleships', 'Hits')}${table('dogs', '🐶 Doggy Dice', 'Dogs shown')}
     ${top || move ? `<div class="card" style="padding:10px 12px;margin:0 0 10px">${top ? `<div>⭐ Highest Scrabble score: <b>${top.pts}</b> by ${esc(P(top.p).name)}</div>` : ''}${move ? `<div>💥 Best single go: <b>${move.words.map(esc).join(', ')}</b> for ${move.pts} by ${esc(P(move.pid).name)}</div>` : ''}</div>` : ''}
     <details class="glog"><summary>Past games (${R.length})</summary><ul>${hist}</ul></details>`;
 }
@@ -3509,10 +3695,10 @@ async function startInvited(g, players){
   const T = GAME_TYPES[g.type];
   if (players.length < T.min) return;
   players = shuffleArr([...players]);
-  const patch = { players, status: g.type === 'scrabble' ? 'playing' : 'setup', turn: 0, turnKey: 0, turnOpened: null, updatedAt: Date.now() };
-  if (g.type === 'scrabble') Object.assign(patch, newScrabble(g.id, players)); else Object.assign(patch, { fleets: {}, ready: {}, shots: {}, out: [] });
+  const patch = { players, status: g.type === 'battleships' ? 'setup' : 'playing', turn: 0, turnKey: 0, turnOpened: null, updatedAt: Date.now() };
+  if (g.type === 'scrabble') Object.assign(patch, newScrabble(g.id, players)); else if (g.type === 'dogs') Object.assign(patch, newDogs(players)); else Object.assign(patch, { fleets: {}, ready: {}, shots: {}, out: [] });
   await S.store.update('games', g.id, patch);
-  for (const p of players) gamePush(p, `${T.icon} ${T.name} is starting!`, g.type === 'scrabble' ? (p === players[0] ? "You're first. Your go!" : `${P(players[0]).name} goes first`) : 'Place your fleet', g.id);
+  for (const p of players) gamePush(p, `${T.icon} ${T.name} is starting!`, g.type !== 'battleships' ? (p === players[0] ? "You're first. Your go!" : `${P(players[0]).name} goes first`) : 'Place your fleet', g.id);
 }
 async function answerInvite(id, yes){
   const g = await S.store.get('games', id); if (!g || g.status !== 'invite') return;
@@ -3558,7 +3744,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v10.5</p>`);
+    <p class="muted small">Doughty HQ v10.6</p>`);
 }
 
 function sheetChangePin(){
@@ -3638,7 +3824,7 @@ function bsTry(n, start, vert){
   document.addEventListener('click', e => { if (G.suppressClick && Date.now() - G.suppressClick < 400 && e.target.closest('.bsgrid.setup')) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
 const GAME_ACT = {
-  openGame(id){ S.gameId = id; G.placed = []; G.sel = null; G.swap = new Set(); G.draft = null; G.bShip = null; S.tab = 'games'; ls.set('dhq-tab', 'games'); scrollTo(0, 0); render();
+  openGame(id){ S.gameId = id; G.dd = null; G.placed = []; G.sel = null; G.swap = new Set(); G.draft = null; G.bShip = null; S.tab = 'games'; ls.set('dhq-tab', 'games'); scrollTo(0, 0); render();
     const g = (S.data.games || []).find(x => x.id === id); if (g?.type === 'scrabble') loadDict().then(() => render()).catch(() => toast("Couldn't load the dictionary, check your internet")); },
   gameBack(){ S.gameId = null; clearInterval(gameTick); render(); },
   newGame(type){
@@ -3678,6 +3864,7 @@ const GAME_ACT = {
     const g = (S.data.games || []).find(x => x.id === id); if (!g || !await ask(`Skip ${P(curPid(g)).name}'s go?`)) return;
     const who = curPid(g), patch = { log: [...(g.log || []), { pid: who, text: `had their go skipped by ${P(S.me).name}`, at: Date.now() }].slice(-40), updatedAt: Date.now(), ...nextTurnPatch(g) };
     if (g.type === 'scrabble') patch.passes = (g.passes || 0) + 1;
+    if (g.type === 'dogs') patch.cur = null;
     await S.store.update('games', id, patch); closeSheet(); gamePush(curPid({ ...g, ...patch }), `🎮 Your go in ${GAME_TYPES[g.type].name}`, '', id);
   }),
   gameDelete: guard(async id => { if (!await ask('Delete this game for everyone?')) return; await S.store.remove('games', id); closeSheet(); S.gameId = null; render(); }),
@@ -3800,6 +3987,109 @@ const GAME_ACT = {
     if (h) gamePush(tgt, sunk ? `💥 ${P(S.me).name} sunk your ${sunk}!` : `🔥 ${P(S.me).name} hit one of your ships!`, allSunk ? "Your whole fleet is sunk. You're out!" : 'Battleships', g.id);
     if (patch.status === 'done') g.players.forEach(p => gamePush(p, '🏆 Battleships is over!', `${P(alive[0]).name} won`, g.id));
     else gamePush(curPid({ ...g, ...patch }), '🚢 Your go in Battleships!', '', g.id);
+  }),
+  /* doggy dice */
+  ddTrick: guard(async t => {
+    const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g) || g.cur || (g.asleep || []).includes(t)) return;
+    const T = DD_TRICKS[t], st = ddCopy(g.pl[S.me]), deck = [...(g.deck || [])];
+    let note = '';
+    if (t === 'sit') st.bones++;
+    if (t === 'eyes') st.bones += 2;
+    if (t === 'howl') { if (st.dogs.length < DD_MAXDOGS && deck.length) { st.dogs.push(ddDog(deck.shift())); note = ` and found ${DD_DOGS[st.dogs[st.dogs.length - 1].d][0]}`; } else note = ' (no room for another dog)'; }
+    if (t === 'bath' && st.yard.length) { const m = Math.max(...st.yard); st.yard.splice(st.yard.indexOf(m), 1); note = ` and washed a ${m} out of the yard`; }
+    const asleep = [...(g.asleep || []), t].slice(-2);
+    const log = [...(g.log || []), { pid: S.me, text: `did ${T.ic} ${T.name}${note}`, at: Date.now() }].slice(-40);
+    const pl = { ...g.pl, [S.me]: st };
+    if (!T.q.length) return ddEndTurn(g, { pl, deck, asleep, log }, `got 2 bones`);
+    await S.store.update('games', g.id, { pl, deck, asleep, log, cur: { t, n: 0, q: [...T.q], extra: 0, roll: null }, updatedAt: Date.now() });
+  }),
+  ddRoll: guard(async () => {
+    const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g) || !g.cur || g.cur.roll) return;
+    const head = g.cur.q[0]; if (!head || head === 'ask') return;
+    const roll = ddRand(+head.slice(1)), n = (g.cur.n || 0) + 1;
+    G.ddAnim = n;
+    await S.store.update('games', g.id, { cur: { ...g.cur, q: g.cur.q.slice(1), roll, pick: head === 'f6', picked: false, n }, updatedAt: Date.now() });
+  }),
+  ddReroll: guard(async () => {
+    const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g) || !g.cur?.roll || g.cur.picked) return;
+    const st = ddCopy(g.pl[S.me]); if (st.bones < 1) return;
+    st.bones--; const n = g.cur.n + 1; G.ddAnim = n;
+    await S.store.update('games', g.id, { pl: { ...g.pl, [S.me]: st }, cur: { ...g.cur, roll: ddRand(g.cur.roll.length), n }, updatedAt: Date.now() });
+  }),
+  ddPick: guard(async v => {
+    const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g) || !g.cur?.pick) return;
+    v = +v; await S.store.update('games', g.id, { cur: { ...g.cur, roll: g.cur.roll.filter(x => x === v), pick: false, picked: true, n: g.cur.n + 1 }, updatedAt: Date.now() });
+  }),
+  ddDie(i){ const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g) return; const L = ddLocal(g); i = +i; L.sel = L.sel === i ? null : i; render(); },
+  ddSpot(v){
+    const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g) || !g.cur?.roll) return;
+    const [k, s] = v.split(',').map(Number), { st, used, roll, L } = ddApplied(g), need = DD_DOGS[st.dogs[k].d][1][s];
+    if (st.dogs[k].f[s] !== null) return;
+    let i = L.sel;
+    if (i === null || used.has(i) || roll[i] !== need) {
+      if (i !== null && roll[i] !== need) { toast(`That spot needs a ${need}`); return; }
+      i = roll.findIndex((x, j) => x === need && !used.has(j));
+      if (i < 0) { toast(`You haven't rolled a ${need}`); return; }
+    }
+    L.place.push({ i, k, s }); L.sel = null; render();
+  },
+  ddBury(){
+    const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g) || !g.cur?.roll) return;
+    const { used, roll, L } = ddApplied(g);
+    if (L.sel !== null && !used.has(L.sel)) L.place.push({ i: L.sel, y: true });
+    else roll.forEach((_, i) => { if (!used.has(i)) L.place.push({ i, y: true }); });
+    L.sel = null; render();
+  },
+  ddUndo(){ const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g) return; const L = ddLocal(g); L.place.pop(); L.sel = null; render(); },
+  ddAuto(){
+    const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g) || !g.cur?.roll) return;
+    const { st, used, roll, L } = ddApplied(g);
+    // biggest dice first, onto the dog closest to being finished
+    const order = roll.map((v, i) => i).filter(i => !used.has(i)).sort((a, b) => roll[b] - roll[a]);
+    for (const i of order) {
+      let best = null;
+      st.dogs.forEach((d, k) => { const needs = DD_DOGS[d.d][1], gaps = d.f.filter(x => x === null).length;
+        needs.forEach((v, s) => { if (v === roll[i] && d.f[s] === null && (!best || gaps < best.gaps)) best = { k, s, gaps }; }); });
+      if (best) { st.dogs[best.k].f[best.s] = roll[i]; L.place.push({ i, k: best.k, s: best.s }); }
+      else L.place.push({ i, y: true });
+    }
+    L.sel = null; render();
+  },
+  ddDone: guard(async () => {
+    const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g) || !g.cur?.roll) return;
+    const { st, used, roll } = ddApplied(g); if (used.size < roll.length) return;
+    const deck = [...(g.deck || [])], log = [...(g.log || [])];
+    if (ddSum(st.yard) > DD_BUST) {
+      st.dogs.forEach(d => { d.f = d.f.map(() => null); }); st.yard = [];
+      log.push(clean({ pid: S.me, text: '💥 went bust and lost all their dice!', at: Date.now(), away: awayForMove(g) || undefined }));
+      G.dd = null; burst(['💥', '🐶', '🎲']);
+      toast('💥 Bust! All your dice are gone');
+      return ddEndTurn(g, { pl: { ...g.pl, [S.me]: st }, deck, log: log.slice(-40) }, null, true);
+    }
+    if (st.dogs.length && st.dogs.every(ddDone)) {
+      const names = ddScore(st, deck);
+      log.push({ pid: S.me, text: `finished every dog at once and showed off ${names.join(' & ')}! 🏅`, at: Date.now() });
+      burst(['🐶', '🏅', '🦴']);
+    }
+    G.dd = null;
+    const base = { pl: { ...g.pl, [S.me]: st }, deck, log: log.slice(-40) };
+    if (st.scored.length >= DD_WIN) return ddEndTurn(g, base);
+    if (!g.cur.q.length) return ddEndTurn(g, base);
+    await S.store.update('games', g.id, { ...base, cur: { ...g.cur, roll: null, pick: false, picked: false }, updatedAt: Date.now() });
+  }),
+  ddMore: guard(async yes => {
+    const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g) || g.cur?.q?.[0] !== 'ask') return;
+    if (+yes) { const extra = (g.cur.extra || 0) + 1; await S.store.update('games', g.id, { cur: { ...g.cur, extra, q: ['r1', ...(extra < 3 ? ['ask'] : [])] }, updatedAt: Date.now() }); }
+    else ddEndTurn(g, {});
+  }),
+  ddShow: guard(async () => {
+    const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g) || g.cur) return;
+    const st = ddCopy(g.pl[S.me]), deck = [...(g.deck || [])];
+    if (!st.dogs.some(ddDone)) return;
+    const names = ddScore(st, deck);
+    burst(['🐶', '🏅', '🦴']);
+    const log = [...(g.log || []), clean({ pid: S.me, text: `showed off ${names.join(' & ')}! 🏅`, at: Date.now(), away: awayForMove(g) || undefined })].slice(-40);
+    return ddEndTurn(g, { pl: { ...g.pl, [S.me]: st }, deck, log });
   }),
 };
 
