@@ -236,6 +236,18 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .bc.prev{background:#7fd18b!important}.bc.prevbad{background:#e57373!important}
 .bc.hit{background:#e67e22}.bc.hit::before{opacity:.55}
 .bc.sunk{background:#922b21}.bc.sunk::before{opacity:.7;filter:grayscale(1) brightness(.6)}
+/* term dates & booked holidays */
+.day.shol{background:#e3f4e1}.day.lv{box-shadow:inset 0 -4px 0 #f0a35e}
+.day.shol.lv{background:#e3f4e1}
+html.dark .day.shol{background:#1f3b22}
+.day{position:relative}.lvb{position:absolute;top:2px;right:3px;display:flex;gap:1px}.lvb i{width:6px;height:6px;border-radius:50%}
+.callegend{display:flex;gap:14px;justify-content:center;margin-top:8px;font-size:12px;color:var(--muted)}
+.callegend .k{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.callegend .k.shol{background:#e3f4e1;border:1px solid #9fd19a}.callegend .k.lv{background:#fff;box-shadow:inset 0 -4px 0 #f0a35e;border:1px solid var(--line)}
+.dayx{display:block;width:100%;text-align:left;border:0;font:inherit;padding:8px 10px;border-radius:10px;margin:0 0 6px;font-weight:600}
+.dayx.shol{background:#e3f4e1;color:#245c22}.dayx.term{background:#e7eefb;color:#1d3f7a}.dayx.lv{background:#fdeedd;color:#7a3e05}
+.trow{padding:6px 8px;border-radius:8px;font-size:14px}.trow.hol{background:#e3f4e1;color:#245c22;margin:2px 0 6px}
+.trow.now{outline:2px solid #2e7d32;font-weight:700}.trow.past{opacity:.5}
 #fab{position:fixed;right:18px;bottom:calc(78px + var(--safe-b));z-index:25;width:58px;height:58px;border-radius:50%;background:var(--accent);color:#1b1205;font-size:30px;font-weight:400;box-shadow:0 6px 18px rgba(0,0,0,.2);display:grid;place-items:center}
 
 /* cards & rows */
@@ -539,7 +551,7 @@ const SHOP_CATS = [
 ];
 const guessCat = t => { const s = t.toLowerCase(); for (const c of SHOP_CATS) if (c[2] && c[2].test(s)) return c[0]; return 'other'; };
 const NOTICE_COLOURS = ['#fff3b0','#ffd6e0','#cfe8ff','#d4f5dd','#eadcff','#ffe1c2'];
-const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls','profiles','delreqs','presence','reminders','elfgame','config','games','gameresults'];
+const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls','profiles','delreqs','presence','reminders','elfgame','config','games','gameresults','leave'];
 
 /* =====================================================================
    DATA LAYER — same API for Firebase (live) and localStorage (demo)
@@ -1394,8 +1406,9 @@ const VIEWS = {
     let grid = ['M','T','W','T','F','S','S'].map(d => `<div class="dow">${d}</div>`).join('');
     for (let i = 0; i < cells; i++) {
       const ds = addDays(start, i), d = parse(ds), evs = eventsOn(ds);
-      grid += `<button class="day ${d.getMonth() !== mo ? 'other' : ''} ${ds === t ? 'today' : ''} ${ds === S.calDay ? 'sel' : ''}" data-act="calDay" data-id="${ds}">
-        <span class="n">${d.getDate()}</span><span class="dots">${evs.slice(0,4).map(e => `<i style="background:${evColour(e)}"></i>`).join('')}</span></button>`;
+      const sd = schoolDay(ds), lv = leaveOn(ds);
+      grid += `<button class="day ${d.getMonth() !== mo ? 'other' : ''} ${ds === t ? 'today' : ''} ${ds === S.calDay ? 'sel' : ''} ${sd?.hol ? 'shol' : ''} ${lv.length ? 'lv' : ''}" data-act="calDay" data-id="${ds}">
+        ${lv.length ? `<span class="lvb">${lv.slice(0, 2).map(x => `<i style="background:${P(x.who).color}"></i>`).join('')}</span>` : ''}<span class="n">${d.getDate()}</span><span class="dots">${evs.slice(0,4).map(e => `<i style="background:${evColour(e)}"></i>`).join('')}</span></button>`;
     }
     const dayEv = eventsOn(S.calDay);
     let upcoming = '';
@@ -1407,10 +1420,11 @@ const VIEWS = {
         <div class="cal-h"><button class="cal-nav" data-act="calMove" data-id="-1" aria-label="Previous month">‹</button>
           <h2>${MONTHS[mo]} ${y}</h2><button class="cal-nav" data-act="calMove" data-id="1" aria-label="Next month">›</button></div>
         <div class="grid7">${grid}</div>
+        <div class="callegend"><span><i class="k shol"></i>School holidays</span><span><i class="k lv"></i>Booked holiday</span></div>
         ${S.calDay !== t || m.slice(0,7) !== t.slice(0,7) ? `<div style="text-align:center;margin-top:8px"><button class="link" data-act="calToday">Back to today</button></div>` : ''}
       </section>
       ${section(niceDate(S.calDay) === 'Today' || niceDate(S.calDay) === 'Tomorrow' ? niceDate(S.calDay) + ' · ' + longDate(S.calDay) : longDate(S.calDay),
-        (dayEv.length ? dayEv.map(e => evRow(e, S.calDay)).join('') : empty('Nothing on. Tap ＋ to add something.')) +
+        dayExtras(S.calDay) + (dayEv.length ? dayEv.map(e => evRow(e, S.calDay)).join('') : empty('Nothing on. Tap ＋ to add something.')) +
         (shiftsOn(S.calDay).length ? `<div class="small muted" style="font-weight:700;margin:10px 0 2px">💼 Work</div>` + shiftsOn(S.calDay).map(x => shiftRow(x, S.calDay)).join('') : ''))}
       <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn" style="flex:1;padding:13px" data-act="addBirthday">🎂 Add a birthday</button><button class="btn" style="flex:1;padding:13px" data-act="calPhoto">📷 From a photo</button></div>
       ${upcoming ? section('Coming up (next 2 weeks)', upcoming) : ''}`;
@@ -1598,6 +1612,7 @@ const LISTS = {
       ${mon !== mondayOf(t) ? `<div style="text-align:center;margin-top:8px"><button class="link" data-act="workMove" data-id="0">Back to this week</button></div>` : ''}</section>
       <div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn primary" style="flex:1;padding:13px" data-act="shiftAdd" data-id="">＋ Add my hours</button><button class="btn" style="flex:1;padding:13px" data-act="shiftCopy">🔁 Copy my last week</button></div>
       <button class="btn" style="width:100%;padding:13px;margin-bottom:12px" data-act="shiftPaste">📋 Paste hours from a message</button>
+      ${leaveCard()}
       <p class="muted small" style="margin:0 4px 12px">Same hours every week? Add them once and set <b>Repeats: every week</b>.</p>`;
     return html;
   },
@@ -2162,12 +2177,84 @@ function hwRow(h){
     <button class="name" style="text-align:left" data-act="hwEdit" data-id="${h.id}"><b ${h.done ? 'style="text-decoration:line-through;color:var(--muted)"' : ''}>${esc(h.text)}</b>
     <span class="small muted">${h.subject ? esc(h.subject) + ' ' : ''}${h.due && !h.done ? dueChip('Due', h.due) : ''}</span></button></div>`;
 }
+/* ---------- school term dates (council dates; check INSET days with the school) ---------- */
+const TERMS = [
+  ['2026-06-01','2026-07-23'],
+  ['2026-09-04','2026-10-23'],['2026-11-02','2026-12-18'],['2027-01-04','2027-02-12'],['2027-02-22','2027-03-25'],['2027-04-12','2027-05-28'],['2027-06-07','2027-07-26'],
+  ['2027-09-06','2027-10-22'],['2027-11-01','2027-12-22'],['2028-01-06','2028-02-18'],['2028-02-28','2028-04-07'],['2028-04-24','2028-05-26'],['2028-06-05','2028-07-24'],
+  ['2028-09-05','2028-10-20'],['2028-10-30','2028-12-22'],['2029-01-08','2029-02-16'],['2029-02-26','2029-03-29'],
+];
+const TERM_BANK = ['2027-05-03','2028-05-01'];
+const holName = from => { const m = +from.slice(5, 7); return m === 10 || m === 11 ? 'October half term' : m === 12 || m === 1 ? 'Christmas holidays' : m === 2 ? 'February half term' : m === 3 || m === 4 ? 'Easter holidays' : m === 5 || m === 6 ? 'May half term' : 'Summer holidays'; };
+const HOLS = TERMS.slice(1).map(([st], i) => { const from = addDays(TERMS[i][1], 1), to = addDays(st, -1); return { from, to, back: st, name: holName(from) }; });
+function schoolDay(ds){
+  if (ds < TERMS[0][0] || ds > TERMS[TERMS.length - 1][1]) return null;
+  const h = HOLS.find(x => ds >= x.from && ds <= x.to); if (h) return { hol: h };
+  const t = TERMS.find(([a, b]) => ds >= a && ds <= b); if (!t) return null;
+  return { term: t, first: ds === t[0], last: ds === t[1], bank: TERM_BANK.includes(ds) };
+}
+const daysTill = ds => Math.round((parse(ds) - parse(today())) / 864e5);
+function termStatus(){
+  const t = today(), sd = schoolDay(t);
+  if (!sd) return '';
+  if (sd.hol) { const n = daysTill(sd.hol.back); return `🎒 <b>${sd.hol.name}</b> · back to school ${niceDate(sd.hol.back) === 'Tomorrow' ? 'tomorrow' : longDate(sd.hol.back)} (${n} day${n === 1 ? '' : 's'})`; }
+  const next = HOLS.find(h => h.from > t); if (!next) return '🏫 In term';
+  const n = daysTill(next.from), left = TERMS.find(([a, b]) => t >= a && t <= b);
+  return `🏫 In term · <b>${next.name}</b> start ${longDate(next.from)} (${n} day${n === 1 ? '' : 's'})${left ? `` : ''}`;
+}
+function termDatesCard(){
+  const t = today(), yrStart = t.slice(5) >= '08-01' ? +t.slice(0, 4) : +t.slice(0, 4) - 1;
+  const inYr = ([a]) => a >= `${yrStart}-08-01` && a < `${yrStart + 1}-08-01`;
+  const terms = TERMS.filter(inYr), fmt = d => { const x = parse(d); return `${DAYS[x.getDay()]} ${x.getDate()} ${MONTHS[x.getMonth()].slice(0, 3)}`; };
+  if (!terms.length) return section('📅 Term dates', empty('No term dates loaded for this school year yet'));
+  const rows = terms.map(([a, b]) => {
+    const hol = HOLS.find(h => h.from === addDays(b, 1));
+    const now = t >= a && t <= b, holNow = hol && t >= hol.from && t <= hol.to;
+    return `<div class="trow ${now ? 'now' : ''} ${b < t ? 'past' : ''}">🏫 ${fmt(a)} – ${fmt(b)}${TERM_BANK.filter(d => d >= a && d <= b).map(d => ` <span class="muted small">(${fmt(d)} bank holiday)</span>`).join('')}</div>
+      ${hol ? `<div class="trow hol ${holNow ? 'now' : ''} ${hol.to < t ? 'past' : ''}">🎒 ${hol.name}: ${fmt(hol.from)} – ${fmt(hol.to)}</div>` : ''}`;
+  }).join('');
+  return section(`📅 Term dates ${yrStart}–${String(yrStart + 1).slice(2)}`, `<div class="small" style="margin-bottom:8px">${termStatus()}</div>${rows}
+    <div class="small muted" style="margin-top:8px">INSET days aren't included. Add them in the calendar as a school event when the school confirms them.</div>`);
+}
+
+/* ---------- booked holidays (time off) ---------- */
+const leaveAll = () => (S.data.leave || []).filter(x => !x.cancelled);
+const leaveOn = ds => leaveAll().filter(x => ds >= x.from && ds <= (x.to || x.from));
+const leaveDays = x => Math.round((parse(x.to || x.from) - parse(x.from)) / 864e5) + 1;
+function leaveRow(x){
+  const fmt = d => { const z = parse(d); return `${DAYS[z.getDay()]} ${z.getDate()} ${MONTHS[z.getMonth()].slice(0, 3)}`; };
+  return `<button class="row" data-act="leaveEdit" data-id="${x.id}">${av(x.who, 'sm')}<span class="ev-main"><b>${esc(P(x.who).name)}${x.note ? ` · ${esc(x.note)}` : ''}</b>
+    <span>🏖️ ${fmt(x.from)}${x.to && x.to !== x.from ? ` – ${fmt(x.to)}` : ''} · ${leaveDays(x)} day${leaveDays(x) > 1 ? 's' : ''}</span></span></button>`;
+}
+function leaveCard(){
+  const t = today(), up = leaveAll().filter(x => (x.to || x.from) >= t).sort((a, b) => a.from.localeCompare(b.from));
+  return section('🏖️ Booked holidays', up.length ? up.map(leaveRow).join('') : empty('Booked time off from work or school. It shows on the calendar too.'), `<button class="link" data-act="leaveEdit" data-id="">＋ Add</button>`);
+}
+function sheetLeave(id){
+  const x = id ? leaveAll().find(z => z.id === id) : null;
+  const v = x || { who: S.me, from: today(), to: today(), note: '' };
+  openSheet(x ? 'Edit booked holiday' : '🏖️ Add a booked holiday', `
+    <div class="field"><label>Who</label><select name="who">${PEOPLE.map(p => `<option value="${p.id}" ${v.who === p.id ? 'selected' : ''}>${esc(P(p.id).name)}</option>`).join('')}</select></div>
+    <div class="two"><div class="field"><label>From</label><input type="date" name="from" value="${v.from}"></div><div class="field"><label>To (last day off)</label><input type="date" name="to" value="${v.to || v.from}"></div></div>
+    <div class="field"><label>Note (optional)</label><input name="note" value="${esc(v.note || '')}" placeholder="e.g. Turkey holiday, annual leave"></div>
+    <div class="sheet-acts">${x ? `<button class="btn" style="color:#b3261e" data-act="leaveCancel" data-id="${x.id}">Remove</button>` : ''}<button class="btn primary" data-act="leaveSave" data-id="${x ? x.id : ''}">Save</button></div>`);
+}
+
+function dayExtras(ds){
+  const sd = schoolDay(ds), lv = leaveOn(ds); let h = '';
+  if (sd?.hol) h += `<div class="dayx shol">🎒 ${sd.hol.name} · back ${longDate(sd.hol.back)}</div>`;
+  else if (sd?.first) h += `<div class="dayx term">🏫 First day of term</div>`;
+  else if (sd?.last) h += `<div class="dayx term">🏫 Last day of term</div>`;
+  if (sd?.bank) h += `<div class="dayx shol">🏦 Bank holiday, no school</div>`;
+  for (const x of lv) h += `<button class="dayx lv" data-act="leaveEdit" data-id="${x.id}">🏖️ ${esc(P(x.who).name)} on holiday${x.note ? ` · ${esc(x.note)}` : ''}</button>`;
+  return h;
+}
 function schoolExtras(){
   const pid = S.ttPerson, t = today(), name = esc(P(pid).name);
   const hw = S.data.homework.filter(h => h.who === pid);
   const open = hw.filter(h => !h.done).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
   const done = hw.filter(h => h.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0)).slice(0, 5);
-  let html = section(`📚 ${name}'s homework & to-dos`,
+  let html = termDatesCard() + section(`📚 ${name}'s homework & to-dos`,
     (open.length ? open.map(hwRow).join('') : empty('Nothing due. Add homework, a letter to sign, money for a trip…')) +
     (done.length ? `<div class="small muted" style="margin-top:10px;font-weight:700">Done</div>` + done.map(hwRow).join('') : ''),
     `<button class="link" data-act="hwAdd">＋ Add</button>`);
@@ -3019,7 +3106,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v8.3</p>`);
+    <p class="muted small">Doughty HQ v8.4</p>`);
 }
 
 function sheetChangePin(){
@@ -3606,6 +3693,16 @@ const ACT = {
   wday(id, el){ el.classList.toggle('on'); },
   shiftAdd(id){ sheetShift(null, id || (S.workWeek && S.workWeek !== mondayOf(today()) ? S.workWeek : today())); },
   shiftEdit(id){ sheetShift(id); },
+  leaveEdit(id){ sheetLeave(id); },
+  leaveSave: guard(async id => {
+    const r = sheetRoot(), from = val(r, 'from'), to = val(r, 'to') || from;
+    if (!from) { toast('Pick the first day'); return; }
+    if (to < from) { toast("The last day can't be before the first"); return; }
+    const data = clean({ who: val(r, 'who') || S.me, from, to, note: val(r, 'note') });
+    if (id) await S.store.update('leave', id, data); else await S.store.add('leave', { ...data, by: S.me, createdAt: now() });
+    closeSheet(); toast('🏖️ Holiday saved');
+  }),
+  leaveCancel: guard(async id => { if (!await ask('Remove this booked holiday?')) return; await S.store.update('leave', id, { cancelled: true }); closeSheet(); toast('Removed'); }),
   shiftSave: guard(async id => {
     const r = sheetRoot(), off = $('[name="off"]', r).checked;
     const base = clean({ who: val(r, 'who') || S.me, off, start: off ? '' : val(r, 'start'), end: off ? '' : val(r, 'end'), repeat: val(r, 'repeat') || 'none', notes: val(r, 'notes') });
