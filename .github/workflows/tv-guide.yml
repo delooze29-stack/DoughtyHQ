@@ -14,6 +14,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/build_tv.py
+      - run: python scripts/build_netflix.py
       - run: |
           git config user.name "Doughty HQ bot"
           git config user.email "actions@users.noreply.github.com"

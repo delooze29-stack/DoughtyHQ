@@ -248,7 +248,7 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .tcorner.tl{top:calc(var(--pad) * .12);left:calc(var(--pad) * .12)}.tcorner.bl{bottom:calc(var(--pad) * .12);left:calc(var(--pad) * .12)}.tcorner.tr{top:calc(var(--pad) * .12);right:calc(var(--pad) * .12)}
 .scboard{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:#b9ab8d;padding:2px;border-radius:6px;touch-action:manipulation}
 .sczoom{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:13px;font-weight:700}.sczoom .btn{padding:6px 10px;min-width:0;white-space:nowrap}.sczoom{flex-wrap:nowrap}.sczoom .drinkbtn{margin-left:auto;background:#fff3c4;color:#5c4400;border:2px solid #e7a400;font-weight:800}
-.drinkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.drinkgrid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border-radius:14px;background:var(--soft);font-weight:700;border:2px solid transparent}.drinkgrid button span{font-size:34px}.drinkgrid button.on{border-color:var(--accent);background:var(--card)}
+.drinkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.drinkgrid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border-radius:14px;background:var(--soft);font-weight:700;border:2px solid transparent}.drinkgrid button span{font-size:34px}.dicon{width:1em;height:1.15em;vertical-align:-.2em;display:inline-block}.drinkgrid button.on{border-color:var(--accent);background:var(--card)}
 .sq.tile.new{touch-action:none}.sq.tile.selb{outline:3px solid #e08a00;transform:scale(1.12);z-index:2}
 .sq{aspect-ratio:1;border:0;padding:0;background:#e8dfc8;font:700 calc(7px * var(--z, 1))/1 system-ui;color:#fff;display:grid;place-items:center;border-radius:1px;position:relative;min-width:0}
 .sq.TW{background:#c0392b}.sq.DW{background:#e8909a}.sq.TL{background:#2471a3}.sq.DL{background:#85c1e9}
@@ -374,11 +374,11 @@ button.ast{background:#fff;box-shadow:0 2px 0 #c98a2a}button.ast:active{transfor
 .tvrow img,.tvnoimg{width:44px;height:62px;object-fit:cover;border-radius:6px;flex:none;background:var(--soft);display:grid;place-items:center;font-size:20px}
 .tvm{flex:1;min-width:0;display:flex;flex-direction:column}.tvm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tvin{font-size:18px}
 .tvcard{overflow:visible}.tvsticky{position:sticky;top:calc(var(--hdrh,60px) + var(--famh,0px));z-index:14;background:var(--card);margin:0 -14px 4px;padding:6px 14px 6px;border-bottom:1px solid var(--line)}.tvsticky .seg{margin:0 0 6px}.tvtog{display:grid;grid-template-columns:1fr 1fr;gap:6px}.tvtog .seg button{font-size:13px;padding:7px 2px}
-.epg{--epch:64px;position:relative;overflow:auto;max-height:68vh;margin:8px -14px 0;border-top:1px solid var(--line);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.epg{--epch:64px;position:relative;overflow-x:auto;overflow-y:hidden;margin:8px -14px 0;border-top:1px solid var(--line);overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
 .epin{position:relative;width:max-content}.eprow{display:flex;width:max-content;border-bottom:1px solid var(--line)}
 .epch{position:sticky;left:0;z-index:3;flex:none;width:var(--epch);height:54px;display:grid;place-items:center;background:var(--card);border-right:1px solid var(--line);font:700 11px/1.1 system-ui;text-align:center;padding:3px}.epch img{max-width:52px;max-height:30px;object-fit:contain;background:#fff;border-radius:4px;padding:2px}
 .eptrack{position:relative;height:54px}
-.ephead{position:sticky;top:0;z-index:4}.ephead .epch,.ephead .eptrack{height:28px;background:var(--soft)}.ephead .epch{z-index:5;font-size:11px}.ephead span{position:absolute;top:7px;font:700 11px system-ui;padding-left:5px;border-left:1px solid var(--line);height:21px}
+.ephead{position:relative;z-index:4}.ephead .epch,.ephead .eptrack{height:28px;background:var(--soft)}.ephead .epch{z-index:5;font-size:11px}.ephead span{position:absolute;top:7px;font:700 11px system-ui;padding-left:5px;border-left:1px solid var(--line);height:21px}
 .epp{position:absolute;top:3px;bottom:3px;border-radius:6px;background:var(--soft);border:1px solid var(--line);text-align:left;padding:4px 7px;overflow:hidden;font:inherit;color:inherit;display:flex;flex-direction:column;justify-content:center}
 .epp b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.epp span{font-size:10px;opacity:.7}
 .epp.now{background:#2471a3;color:#fff;border-color:#2471a3}.epp.past{opacity:.5}
@@ -388,7 +388,7 @@ button.ast{background:#fff;box-shadow:0 2px 0 #c98a2a}button.ast:active{transfor
 .wlc{display:flex;gap:10px;padding:10px;margin-bottom:8px;box-shadow:none;border:1px solid var(--line)}.wlc img,.tvnoimg.big{width:58px;height:82px;object-fit:cover;border-radius:8px;flex:none}
 .wlm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.wlv{display:flex;align-items:center;gap:3px;flex-wrap:wrap}.wlb{display:flex;gap:4px;flex-wrap:wrap}.wlb .btn{padding:6px 9px;font-size:13px;flex:1}
 .tvsheet{display:flex;gap:12px;margin-bottom:8px}
-.tmrow{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}.tmc{flex:none;width:96px;text-align:left;font:600 11px/1.25 system-ui;color:inherit;position:relative;scroll-snap-align:start}.tmc img{width:96px;height:144px;object-fit:cover;border-radius:8px;display:block;margin-bottom:4px;background:var(--soft);box-shadow:var(--shadow)}.tmc span:not(.tmin){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tmin{position:absolute;top:4px;right:4px;font-size:16px}.tvsheet img{width:90px;border-radius:8px;flex:none}
+.tmrow{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}.tmc{flex:none;width:96px;text-align:left;font:600 11px/1.25 system-ui;color:inherit;position:relative;scroll-snap-align:start}.tmc img{width:96px;height:144px;object-fit:cover;border-radius:8px;display:block;margin-bottom:4px;background:var(--soft);box-shadow:var(--shadow)}.tmc span:not(.tmin){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tmin{position:absolute;top:4px;right:4px;font-size:16px;z-index:2}.tmc small{display:block;font-weight:500;opacity:.65;font-size:10px;margin-top:1px}.tmc.ranked{width:136px;padding-left:40px}.tmc.ranked img{width:96px;position:relative;z-index:1}.tmrank{position:absolute;left:0;top:70px;font:900 74px/1 system-ui;font-style:normal;color:var(--card);-webkit-text-stroke:2.5px var(--ink);letter-spacing:-10px;z-index:0}.tvsheet img{width:90px;border-radius:8px;flex:none}
 .famgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 -14px 12px;padding:4px 14px 8px;position:sticky;top:var(--hdrh,60px);z-index:15;background:var(--bg);backdrop-filter:blur(8px)}.famgrid button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px 5px;border-radius:12px;background:var(--card);box-shadow:var(--shadow);font:600 12px/1.2 system-ui;color:var(--muted);border:2px solid transparent}.famgrid button span{font-size:18px;line-height:1.1}.famgrid button.on{border-color:var(--accent);color:var(--ink);font-weight:800}
 #s3{position:fixed;inset:0;z-index:2000;background:radial-gradient(circle at 50% 20%,#2a3346,#0b0f16 70%);color:#fff;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none;padding-top:env(safe-area-inset-top)}
 .s3top{display:flex;align-items:center;gap:10px;padding:12px 14px}.s3top span{flex:1;opacity:.7;font-size:13px}.s3top button{width:38px;height:38px;border-radius:50%;background:#ffffff22;color:#fff;font-size:17px}
@@ -3525,6 +3525,8 @@ const scPad = z => z > 1 ? Math.round(62 * z + 50) : 0;   // the table only show
 const scTableStyle = z => `--z:${z};--pad:${scPad(z)}px;width:calc(${z * 100}% + ${2 * scPad(z)}px);padding:${scPad(z)}px`;
 // table things drawn from above. Everyone picks their own drink (saved with their colour and badge)
 const SC_DRINKS = [['tea', '🫖', 'Tea'], ['coffee', '☕', 'Coffee'], ['beer', '🍺', 'Beer'], ['juice', '🧃', 'Juice'], ['milk', '🥛', 'Milk'], ['water', '💧', 'Water']];
+const WATER_ICON = '<svg class="dicon" viewBox="0 0 40 48" aria-hidden="true"><path d="M7 4 H33 L29.5 44 H10.5 Z" fill="#e8f6ff" stroke="#9cc9e2" stroke-width="2" stroke-linejoin="round"/><path d="M9.3 16 H30.7 L29.5 44 H10.5 Z" fill="#8fd0f5"/><ellipse cx="20" cy="16" rx="10.7" ry="2" fill="#c4e8fb"/><rect x="13" y="20" width="7" height="7" rx="1.5" fill="#ffffffb0" transform="rotate(12 16 23)"/><circle cx="24" cy="32" r="1.3" fill="#fff"/><circle cx="22" cy="38" r="1" fill="#fff"/><path d="M11 8 L13 40" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/></svg>';
+const drinkIcon = k => k === 'water' ? WATER_ICON : SC_DRINKS.find(d => d[0] === k)?.[1] || '🫖';
 const drinkOf = p => S.data.profiles?.find(x => x.id === p)?.drink || (p === 'jessica' ? 'juice' : 'tea');
 function scDrink(p){
   const d = drinkOf(p), c = P(p).color, id = 'dk' + p;
@@ -3539,7 +3541,12 @@ function scDrink(p){
   if (d === 'coffee') return mug('#4a2a14', `<circle cx="50" cy="50" r="22" fill="none" stroke="#a8754a" stroke-width="2.5" opacity=".8"/><path d="M50 58 C38 49 41 40 47 42 C49 43 50 45 50 46 C50 45 51 43 53 42 C59 40 62 49 50 58Z" fill="#d9b48a"/>`);
   if (d === 'beer') return glass(`<circle cx="50" cy="50" r="34" fill="#e0a526"/><circle cx="50" cy="50" r="30" fill="#fff6e0"/>${[[40, 42, 3], [58, 46, 2.5], [48, 60, 3.5], [62, 58, 2], [36, 56, 2], [52, 36, 2]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#e8d6a8" stroke-width="1"/>`).join('')}`);
   if (d === 'milk') return glass(`<circle cx="50" cy="50" r="33" fill="#fbfbf8"/><circle cx="50" cy="50" r="33" fill="none" stroke="#e6e6e0" stroke-width="2"/>`);
-  if (d === 'water') return glass(`<circle cx="50" cy="50" r="33" fill="#cfeaf8"/><rect x="34" y="36" width="15" height="15" rx="3" fill="#f4fbff" stroke="#b6dcef" transform="rotate(12 41 43)"/><rect x="50" y="50" width="14" height="14" rx="3" fill="#f4fbff" stroke="#b6dcef" transform="rotate(-18 57 57)"/><circle cx="62" cy="38" r="9" fill="#fff59d" stroke="#fbc02d" stroke-width="2"/><path d="M62 29 V47 M53 38 H71 M56 32 L68 44 M68 32 L56 44" stroke="#fbc02d" stroke-width=".8"/>`);
+  if (d === 'water') return `<svg class="drink" viewBox="0 0 100 100">${shadow}<defs><radialGradient id="${id}w" cx=".42" cy=".4" r=".6"><stop offset="0" stop-color="#e9f7ff"/><stop offset=".75" stop-color="#bfe3f7"/><stop offset="1" stop-color="#93cbea"/></radialGradient></defs>
+    <circle cx="50" cy="50" r="40" fill="#ffffff55" stroke="#d7ecf8" stroke-width="5"/><circle cx="50" cy="50" r="40" fill="none" stroke="#9cc9e2" stroke-width="1.2"/><circle cx="50" cy="50" r="34" fill="url(#${id}w)"/>
+    <circle cx="50" cy="50" r="24" fill="none" stroke="#ffffff" stroke-width="1.2" opacity=".55"/><circle cx="50" cy="50" r="14" fill="none" stroke="#ffffff" stroke-width="1" opacity=".45"/>
+    <rect x="31" y="38" width="15" height="15" rx="3" fill="#ffffffaa" stroke="#cbe6f5" transform="rotate(14 38 45)"/><rect x="52" y="53" width="13" height="13" rx="3" fill="#ffffffaa" stroke="#cbe6f5" transform="rotate(-20 58 59)"/>
+    ${[[60, 38, 1.6], [66, 46, 1.2], [42, 64, 1.4], [36, 60, 1]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".85"/>`).join('')}
+    <path d="M22 40 A30 30 0 0 1 40 21" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/></svg>`;
   return glass(`<circle cx="50" cy="50" r="33" fill="#ffa726"/><circle cx="50" cy="50" r="33" fill="url(#${id}j)"/><defs><radialGradient id="${id}j" cx=".35" cy=".35"><stop offset="0" stop-color="#ffe0a0"/><stop offset="1" stop-color="#fb8c00" stop-opacity="0"/></radialGradient></defs><line x1="58" y1="44" x2="92" y2="10" stroke="#e53935" stroke-width="7" stroke-linecap="round"/><line x1="58" y1="44" x2="92" y2="10" stroke="#fff" stroke-width="7" stroke-dasharray="6 6" stroke-linecap="round"/><circle cx="58" cy="44" r="4" fill="#b71c1c"/>`);
 }
 const scPopcorn = () => `<svg class="tthing" viewBox="0 0 100 100"><circle cx="52" cy="55" r="44" fill="#0003"/><circle cx="50" cy="50" r="44" fill="#e53935"/>${Array.from({ length: 12 }, (_, k) => `<path d="M${50 + 44 * Math.cos(k * Math.PI / 6)} ${50 + 44 * Math.sin(k * Math.PI / 6)} L50 50 L${50 + 44 * Math.cos((k + .5) * Math.PI / 6)} ${50 + 44 * Math.sin((k + .5) * Math.PI / 6)}Z" fill="#fff"/>`).join('')}<circle cx="50" cy="50" r="36" fill="#fff8e1"/>${[[38, 38], [52, 34], [64, 42], [34, 52], [48, 48], [62, 56], [42, 64], [56, 66], [30, 44], [70, 50], [46, 30], [58, 48]].map(([x, y], k) => `<g transform="translate(${x} ${y}) rotate(${k * 37})"><circle r="6" fill="#fff3c4"/><circle cx="4" cy="-3" r="4.5" fill="#fffbe8"/><circle cx="-4" cy="2" r="4" fill="#ffe8a0"/><circle cx="1" cy="1" r="1.6" fill="#e0a526"/></g>`).join('')}</svg>`;
@@ -3634,7 +3641,7 @@ function viewScrabble(g){
     ${g.status === 'done' ? gameOverBanner(g) : `<div class="gturn">${mine ? '<b>Your go!</b>' : `Waiting for <b>${esc(P(curPid(g)).name)}</b>`} · <span id="gTimer">${timeLeftTxt(g)}</span> · 🎒 ${left} left in the bag · ${scUK(g) ? '🇬🇧 UK words' : '🇬🇧🇺🇸 UK + US words'}</div>`}
     ${lastPlay ? `<div class="lastgo"><span class="pdot" style="background:${lastCol}"></span> Last go: <b>${esc(P(lastPlay.pid).name)}</b> played <b>${lastPlay.words.map(esc).join(', ')}</b> for ${lastPlay.pts}</div>` : ''}
     <div class="sczoom"><button class="btn" data-act="scZoom" data-id="-1" aria-label="Zoom out">➖</button><span>${Math.round(scZoomOf() * 100)}%</span><button class="btn" data-act="scZoom" data-id="1" aria-label="Zoom in">➕</button>${scZoomOf() > 1 ? '<button class="btn" data-act="scZoom" data-id="0">100%</button>' : ''}
-      <button class="btn" data-act="sc3d" aria-label="3D view">🧊3D</button>${g.players.includes(S.me) ? `<button class="btn drinkbtn" data-act="drinkSheet">${SC_DRINKS.find(d => d[0] === drinkOf(S.me))?.[1] || '🫖'} Drink</button>` : ''}</div>
+      <button class="btn" data-act="sc3d" aria-label="3D view">🧊3D</button>${g.players.includes(S.me) ? `<button class="btn drinkbtn" data-act="drinkSheet">${drinkIcon(drinkOf(S.me))} Drink</button>` : ''}</div>
     <div class="scwrap ${scZoomOf() > 1 ? 'zoomed' : ''}" id="scwrap"><div class="sctable ${scZoomOf() > 1 ? 'on' : ''}" style="${scTableStyle(scZoomOf())}">${scZoomOf() > 1 ? scSeats(g) : ''}<div class="scboard">${cells}</div></div></div>
     ${g.status === 'playing' ? `
     <div class="rackwood ${scZoomOf() > 1 ? 'stick' : ''}"><div class="rack" id="gRackRow">${slots.map((i, pos) => i === null || usedIdx.has(i) ? `<button class="rslot" data-act="gSlot" data-id="${pos}" data-pos="${pos}" aria-label="Empty space"></button>` : `<button class="rt ${G.sel === i ? 'sel' : ''} ${G.swap.has(i) ? 'sw' : ''}" data-act="gRack" data-id="${i}" data-pos="${pos}" data-l="${rackL[i]}">${rackL[i] === '?' ? '' : rackL[i]}<i>${SC_VAL[rackL[i]] || ''}</i></button>`).join('')}</div></div>
@@ -4527,7 +4534,7 @@ function viewTV(){
     guide = `<div class="tvsticky"><div class="seg scroll">${days.map((d, k) => `<button class="${d === ds ? 'on' : ''}" data-act="tvDay" data-id="${d}">${k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : niceDate(d)}</button>`).join('')}</div>
       <div class="tvtog">${grid ? '<div class="seg"><button data-act="tvNow">⏱ Jump to now</button></div>' : `<div class="seg"><button class="${eve ? 'on' : ''}" data-act="tvEve" data-id="1">🌙 Evening</button><button class="${eve ? '' : 'on'}" data-act="tvEve" data-id="0">☀️ All day</button></div>`}
       <div class="seg"><button class="${allCh ? '' : 'on'}" data-act="tvAll" data-id="0">⭐ Main 5</button><button class="${allCh ? 'on' : ''}" data-act="tvAll" data-id="1">📡 All</button></div></div>
-      <div class="seg" style="margin:6px 0 0"><button class="${grid ? '' : 'on'}" data-act="tvGrid" data-id="0">📋 List</button><button class="${grid ? 'on' : ''}" data-act="tvGrid" data-id="1">🗓 Grid (like Freesat)</button></div></div>
+      <div class="seg" style="margin:6px 0 0"><button class="${grid ? '' : 'on'}" data-act="tvGrid" data-id="0">📋 List</button><button class="${grid ? 'on' : ''}" data-act="tvGrid" data-id="1">🗓 Grid view</button></div></div>
       ${grid ? tvGridHTML(D, ds, allCh, nowT) : chans.length ? chans.map(c => `<h3 class="sub tvch">${D.logos?.[c] ? `<img class="tvlogo" src="${esc(D.logos[c])}" alt="" loading="lazy">` : ''}${esc(c)}</h3>${tv.filter(x => x.ch === c).map(x => tvRow(x, nowT)).join('')}`).join('') : `<p class="muted small">Nothing listed${eve ? ' for the evening' : ''}.</p>`}
       <h3 class="sub">🆕 New on streaming</h3>
       ${svc.length ? svc.map(c => `<h3 class="sub tvch">${esc(c)}</h3>${web.filter(x => x.ch === c).map(tvRow).join('')}`).join('') : '<p class="muted small">Nothing new listed for this day.</p>'}
@@ -4557,23 +4564,47 @@ async function tmLoad(svc){
   // everyone: no porn (TMDB's "adult" flag). Jessica also gets films up to 12A and family-friendly TV
   const base = `watch_region=GB&with_watch_providers=${s[2]}&with_watch_monetization_types=flatrate&include_adult=false&language=en-GB`;
   const kidF = S.me === 'jessica' ? '&certification_country=GB&certification.lte=12A' : '', kidT = S.me === 'jessica' ? '&with_genres=10751|10762|16|35|10764|99&without_genres=80,27,10768' : '';
-  const recent = addDays(today(), -120);
+  const recent = addDays(today(), -75), now = today();
   try {
-    const [tv, films, fresh] = await Promise.all([
+    const [tv, films, newTv, newFilms, top] = await Promise.all([
       tmGet(`/discover/tv?${base}${kidT}&sort_by=popularity.desc&vote_count.gte=60`),
       tmGet(`/discover/movie?${base}${kidF}&sort_by=popularity.desc&vote_count.gte=100`),
-      tmGet(`/discover/movie?${base}${kidF}&sort_by=popularity.desc&primary_release_date.gte=${recent}`)]);
-    TMC[svc] = { at: Date.now(), tv: tmClean(tv).map(x => tmItem(x, 'tv')), films: tmClean(films).map(x => tmItem(x, 'movie')), fresh: tmClean(fresh).map(x => tmItem(x, 'movie')) };
+      tmGet(`/discover/tv?${base}${kidT}&sort_by=popularity.desc&air_date.gte=${recent}&air_date.lte=${now}&first_air_date.lte=${now}`),
+      tmGet(`/discover/movie?${base}${kidF}&sort_by=primary_release_date.desc&primary_release_date.gte=${recent}&primary_release_date.lte=${now}&vote_count.gte=5`),
+      svc === 'netflix' ? tmTop10() : null]);
+    TMC[svc] = { at: Date.now(), tv: tmClean(tv).map(x => tmItem(x, 'tv')), films: tmClean(films).map(x => tmItem(x, 'movie')),
+      newTv: tmClean(newTv).map(x => tmItem(x, 'tv')), fresh: tmClean(newFilms).map(x => tmItem(x, 'movie')), top };
   } catch { TMC[svc] = { err: true, at: 0 }; }
   if (S.tab === 'lists' && S.listTab === 'tv') render();
 }
-const tmCard = x => `<button class="tmc" data-act="tmOpen" data-id="${x.kind}|${x.id}"><img src="${esc(x.poster)}" alt="" loading="lazy">${wlHas(x.title) ? '<span class="tmin">🍿</span>' : ''}<span>${esc(x.title)}</span></button>`;
+// Netflix's own UK Top 10 (tv/netflix-top10.json, updated by our GitHub job), matched to TMDB for the posters
+const KID_CERTS = ['U', 'PG', '12', '12A'], KID_TV = [10751, 10762, 16, 35, 10764, 99], NOT_KID_TV = [80, 27, 10768];
+async function tmTop10(){
+  try {
+    const r = await fetch('tv/netflix-top10.json?' + Math.floor(Date.now() / 36e5)); if (!r.ok) return null; const T = await r.json();
+    const kid = S.me === 'jessica';
+    const match = async (e, kind) => {
+      const q = e.title.replace(/: (Season|Series|Limited Series|Part|Volume|Book) .*$/i, '');
+      const res = await tmGet(`/search/${kind}?query=${encodeURIComponent(q)}&include_adult=false&language=en-GB`).catch(() => null);
+      const x = (res?.results || []).find(i => !i.adult && i.poster_path); if (!x) return null;
+      if (kid && kind === 'tv' && (!(x.genre_ids || []).some(g => KID_TV.includes(g)) || (x.genre_ids || []).some(g => NOT_KID_TV.includes(g)))) return null;
+      if (kid && kind === 'movie') { const rd = await tmGet(`/movie/${x.id}/release_dates`).catch(() => null);
+        const cert = (rd?.results || []).find(c => c.iso_3166_1 === 'GB')?.release_dates?.map(d => d.certification).find(Boolean);
+        if (!KID_CERTS.includes(cert)) return null; }
+      return { ...tmItem(x, kind), rank: e.rank, label: e.season && e.season !== 'N/A' ? e.season.replace(/^.*?: /, '') : '', weeks: e.weeks };
+    };
+    const [films, tv] = await Promise.all([Promise.all((T.films || []).map(e => match(e, 'movie'))), Promise.all((T.tv || []).map(e => match(e, 'tv')))]);
+    return { week: T.week, films: films.filter(Boolean), tv: tv.filter(Boolean) };
+  } catch { return null; }
+}
+const tmCard = x => `<button class="tmc ${x.rank ? 'ranked' : ''}" data-act="tmOpen" data-id="${x.kind}|${x.id}">${x.rank ? `<em class="tmrank">${x.rank}</em>` : ''}<img src="${esc(x.poster)}" alt="" loading="lazy">${wlHas(x.title) ? '<span class="tmin">🍿</span>' : ''}<span>${esc(x.title)}</span>${x.label ? `<small>${esc(x.label)}</small>` : x.weeks === 1 ? '<small>New this week</small>' : ''}</button>`;
 const tmRow = (title, list) => list?.length ? `<h3 class="sub tvch">${title}</h3><div class="tmrow">${list.slice(0, 20).map(tmCard).join('')}</div>` : '';
 function viewStreaming(){
   const svc = SVC.some(x => x[0] === S.tmSvc) ? S.tmSvc : 'netflix', D = TMC[svc];
   if (!D || (!D.loading && !D.at && !D.err)) setTimeout(() => tmLoad(svc), 0);
   const body = !D || D.loading ? '<p class="muted">Loading…</p>' : D.err ? '<p class="muted">Couldn\'t load this just now.</p><button class="btn" data-act="tmRetry">Try again</button>'
-    : tmRow('🔥 Popular shows', D.tv) + tmRow('🎬 Popular films', D.films) + tmRow('🆕 Newer films', D.fresh);
+    : (D.top ? tmRow(`🔟 Top 10 series in the UK <span class="small muted">· week to ${niceDate(D.top.week)}</span>`, D.top.tv) + tmRow(`🔟 Top 10 films in the UK <span class="small muted">· week to ${niceDate(D.top.week)}</span>`, D.top.films) : '')
+      + tmRow('🆕 New &amp; returning series', D.newTv) + tmRow('🆕 New films', D.fresh) + tmRow('🔥 Popular series', D.tv) + tmRow('🎬 Popular films', D.films);
   return `<section class="card"><div class="card-h"><h2>🍿 On streaming</h2></div>
     <div class="seg">${SVC.map(([k, n]) => `<button class="${k === svc ? 'on' : ''}" data-act="tmSvc" data-id="${k}">${n}</button>`).join('')}</div>
     ${body}
@@ -4592,11 +4623,12 @@ function tvGridHTML(D, ds, allCh, nowT){
   const chans = [...new Set(items.map(x => x.ch))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
   const m = t => { const [h, mm] = t.split(':').map(Number); return h * 60 + mm; }, W = 24 * 60 * EPX, nowM = nowT ? m(nowT) : null;
   const head = Array.from({ length: 48 }, (_, k) => `<span style="left:${k * 30 * EPX}px">${time12(String(Math.floor(k / 2)).padStart(2, '0') + ':' + (k % 2 ? '30' : '00'))}</span>`).join('');
-  const rows = chans.map(c => `<div class="eprow"><div class="epch">${D.logos?.[c] ? `<img src="${esc(D.logos[c])}" alt="${esc(c)}" loading="lazy" onerror="this.replaceWith(document.createTextNode(this.alt))">` : esc(c)}</div><div class="eptrack" style="width:${W}px">${
+  const timeRow = `<div class="eprow ephead"><div class="epch">${ds === today() ? 'Today' : niceDate(ds)}</div><div class="eptrack" style="width:${W}px">${head}</div></div>`;
+  const rows = chans.map((c, i) => `${i && i % 8 === 0 ? timeRow : ''}<div class="eprow"><div class="epch">${D.logos?.[c] ? `<img src="${esc(D.logos[c])}" alt="${esc(c)}" loading="lazy" onerror="this.replaceWith(document.createTextNode(this.alt))">` : esc(c)}</div><div class="eptrack" style="width:${W}px">${
     items.filter(x => x.ch === c).map(x => { const a = m(x.time), e = x.end ? m(x.end) : a + (x.run || 30), b = e <= a ? 24 * 60 : e;
       const now = nowM !== null && a <= nowM && nowM < b, past = nowM !== null && b <= nowM;
       return `<button class="epp ${now ? 'now' : ''} ${past ? 'past' : ''}" style="left:${a * EPX}px;width:${Math.max(18, (b - a) * EPX - 2)}px" data-act="tvOpen" data-id="${x.id}"><b>${x.kind === 'Movie' ? '🎬 ' : ''}${esc(x.show)}</b><span>${time12(x.time)}</span></button>`; }).join('')}</div></div>`).join('');
-  return `<div class="epg" id="epg" data-day="${ds}"><div class="epin"><div class="eprow ephead"><div class="epch">${ds === today() ? 'Today' : niceDate(ds)}</div><div class="eptrack" style="width:${W}px">${head}</div></div>${rows}
+  return `<div class="epg" id="epg" data-day="${ds}"><div class="epin">${timeRow}${rows}
     ${nowM !== null ? `<i class="epnow" style="left:calc(var(--epch) + ${nowM * EPX}px)"></i>` : ''}</div></div>`;
 }
 function tvGridScroll(force){
@@ -4863,7 +4895,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v13.0</p>`);
+    <p class="muted small">Doughty HQ v13.2</p>`);
 }
 
 function sheetChangePin(){
@@ -5027,7 +5059,7 @@ const GAME_ACT = {
   tmSvc(k){ S.tmSvc = k; render(); },
   tmRetry(){ const k = S.tmSvc || 'netflix'; delete TMC[k]; render(); },
   tmOpen(v){
-    const [kind, id] = v.split('|'), all = [...Object.values(TMC).flatMap(d => [...(d.tv || []), ...(d.films || []), ...(d.fresh || [])]), ...(G.tmRes || [])];
+    const [kind, id] = v.split('|'), all = [...Object.values(TMC).flatMap(d => [...(d.tv || []), ...(d.films || []), ...(d.fresh || []), ...(d.newTv || []), ...(d.top?.tv || []), ...(d.top?.films || [])]), ...(G.tmRes || [])];
     const x = all.find(i => i.kind === kind && String(i.id) === id); if (!x) return; G.tmOpenItem = x;
     openSheet(esc(x.title), `<div class="tvsheet">${x.poster ? `<img src="${esc(x.poster)}" alt="">` : ''}<div><b>${kind === 'movie' ? '🎬 Film' : '📺 TV show'}${x.year ? ` · ${x.year}` : ''}</b>${x.score ? `<div class="small">⭐ ${x.score}/10</div>` : ''}
       <div class="small muted" id="tmWhere">Checking where to watch…</div></div></div>${x.sum ? `<p class="small">${esc(x.sum)}</p>` : ''}
@@ -5068,7 +5100,7 @@ const GAME_ACT = {
   wlDone: guard(async id => { const w = wl().find(x => x.id === id); if (!w) return; await S.store.update('watchlist', id, { watched: true, watchedAt: now() }); toast(`✅ ${w.title} watched. Hope it was good!`); }),
   wlDel: guard(async id => { const w = wl().find(x => x.id === id); if (!w || !await ask(`Take ${w.title} off the watchlist?`)) return; await S.store.remove('watchlist', id); }),
   sc3d(){ sc3dOpen(); },
-  drinkSheet(){ openSheet('What are you drinking?', `<p class="muted small" style="margin-top:0">Everyone sees it on the table when the board's zoomed in 😄</p><div class="drinkgrid">${SC_DRINKS.map(([k, ic, n]) => `<button class="${drinkOf(S.me) === k ? 'on' : ''}" data-act="pickDrink" data-id="${k}"><span>${ic}</span>${n}</button>`).join('')}</div>`); },
+  drinkSheet(){ openSheet('What are you drinking?', `<p class="muted small" style="margin-top:0">Everyone sees it on the table when the board's zoomed in 😄</p><div class="drinkgrid">${SC_DRINKS.map(([k, ic, n]) => `<button class="${drinkOf(S.me) === k ? 'on' : ''}" data-act="pickDrink" data-id="${k}"><span>${drinkIcon(k)}</span>${n}</button>`).join('')}</div>`); },
   pickDrink: guard(async k => { const old = S.data.profiles?.find(x => x.id === S.me) || {}; const { id, ...rest } = old; await S.store.put('profiles', S.me, clean({ ...rest, drink: k, updated: now() })); closeSheet(); toast(`${SC_DRINKS.find(d => d[0] === k)?.[1]} Enjoy your ${SC_DRINKS.find(d => d[0] === k)?.[2].toLowerCase()}!`); }),
   scBd(i){ const g = myGame(), x = g?.log?.[+i]; if (!x?.words) return;
     openSheet(`${esc(P(x.pid).name)} played ${x.words.map(esc).join(', ')}`, `<div class="bd" style="font-size:14px">${x.bx ? x.bx.map(bxHTML).join('') : (x.bd || []).map(b => `<div>${esc(b)}</div>`).join('')}${x.bingo ? '<div>+ 50 bonus for using all 7 tiles</div>' : ''}</div><p style="font-size:18px;margin:10px 0 0"><b>${x.pts} points</b> <span class="muted small">${clock(x.at)}</span></p>${!x.bx && !x.bd ? '<p class="muted small">This go was played before score breakdowns were added.</p>' : ''}`); },
