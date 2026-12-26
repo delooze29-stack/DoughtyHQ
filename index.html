@@ -389,7 +389,7 @@ button.ast{background:#fff;box-shadow:0 2px 0 #c98a2a}button.ast:active{transfor
 .wlm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.wlv{display:flex;align-items:center;gap:3px;flex-wrap:wrap}.wlb{display:flex;gap:4px;flex-wrap:wrap}.wlb .btn{padding:6px 9px;font-size:13px;flex:1}
 .tvsheet{display:flex;gap:12px;margin-bottom:8px}
 .tmrow{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}.tmc{flex:none;width:96px;text-align:left;font:600 11px/1.25 system-ui;color:inherit;position:relative;scroll-snap-align:start}.tmc img{width:96px;height:144px;object-fit:cover;border-radius:8px;display:block;margin-bottom:4px;background:var(--soft);box-shadow:var(--shadow)}.tmc span:not(.tmin){display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tmin{position:absolute;top:4px;right:4px;font-size:16px;z-index:2}.tmc small{display:block;font-weight:500;opacity:.65;font-size:10px;margin-top:1px}.tmc.ranked{width:136px;padding-left:40px}.tmc.ranked img{width:96px;position:relative;z-index:1}.tmrank{position:absolute;left:0;top:70px;font:900 74px/1 system-ui;font-style:normal;color:var(--card);-webkit-text-stroke:2.5px var(--ink);letter-spacing:-10px;z-index:0}.tvsheet img{width:90px;border-radius:8px;flex:none}
-.famgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 -14px 12px;padding:4px 14px 8px;position:sticky;top:var(--hdrh,60px);z-index:15;background:var(--bg);backdrop-filter:blur(8px)}.famgrid button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px 5px;border-radius:12px;background:var(--card);box-shadow:var(--shadow);font:600 12px/1.2 system-ui;color:var(--muted);border:2px solid transparent}.famgrid button span{font-size:18px;line-height:1.1}.famgrid button.on{border-color:var(--accent);color:var(--ink);font-weight:800}
+.tvpick{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:0 0 12px}.tvpick button{padding:7px 2px;white-space:nowrap;border-radius:99px;background:var(--soft);font:600 13px system-ui;color:inherit;border:2px solid transparent;opacity:.6}.tvpick button.on{opacity:1;background:var(--card);border-color:var(--accent,#f0a020);box-shadow:var(--shadow)}.famgrid .famtog{grid-column:1/-1;flex-direction:row;justify-content:center;padding:1px;min-height:0;font-size:11px;opacity:.6;background:none;box-shadow:none;border:0}.famgrid.mini{display:flex;overflow-x:auto;gap:6px;scrollbar-width:none}.famgrid.mini::-webkit-scrollbar{display:none}.famgrid.mini button{flex:none;flex-direction:row;gap:5px;padding:6px 11px;min-height:0;border-radius:99px;font-size:12px;white-space:nowrap}.famgrid.mini button span{font-size:15px}.famgrid.mini .famtog{position:sticky;right:-14px;margin-left:auto;opacity:1;background:linear-gradient(90deg,transparent,var(--bg) 35%);padding:6px 14px 6px 22px;font-size:15px;border-radius:0;z-index:2}.famgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:0 -14px 12px;padding:4px 14px 8px;position:sticky;top:var(--hdrh,60px);z-index:15;background:var(--bg);backdrop-filter:blur(8px)}.famgrid button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px 5px;border-radius:12px;background:var(--card);box-shadow:var(--shadow);font:600 12px/1.2 system-ui;color:var(--muted);border:2px solid transparent}.famgrid button span{font-size:18px;line-height:1.1}.famgrid button.on{border-color:var(--accent);color:var(--ink);font-weight:800}
 #s3{position:fixed;inset:0;z-index:2000;background:radial-gradient(circle at 50% 20%,#2a3346,#0b0f16 70%);color:#fff;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none;padding-top:env(safe-area-inset-top)}
 .s3top{display:flex;align-items:center;gap:10px;padding:12px 14px}.s3top span{flex:1;opacity:.7;font-size:13px}.s3top button{width:38px;height:38px;border-radius:50%;background:#ffffff22;color:#fff;font-size:17px}
 .s3stage{flex:1;display:grid;place-items:center;perspective:1100px;perspective-origin:50% 10%;overflow:hidden}
@@ -1332,7 +1332,10 @@ function render(){
   for (const k in keep) { const el = $(`#main [data-keep="${k}"]`); if (el) el.value = keep[k]; }
   if (fk) { const el = $(`#main [data-keep="${fk}"]`); if (el) { el.focus({ preventScroll:true }); try { el.setSelectionRange(...sel); } catch {} } }
   if (S.tab !== 'chat') scrollTo(0, y);
-  { const h = $('header.top, .top')?.offsetHeight; if (h) document.documentElement.style.setProperty('--hdrh', h + 'px'); const f = $('.famgrid')?.offsetHeight; document.documentElement.style.setProperty('--famh', (f || 0) + 'px'); }
+  { const h = $('header.top, .top')?.offsetHeight; if (h) document.documentElement.style.setProperty('--hdrh', h + 'px'); const fm = $('.famgrid.mini'); if (fm) { const on = fm.querySelector('.on');
+    if (G.famTab !== S.listTab || G.famScroll == null) { if (on) fm.scrollLeft = on.offsetLeft - fm.clientWidth / 2 + on.offsetWidth / 2; G.famTab = S.listTab; } else fm.scrollLeft = G.famScroll;
+    fm.onscroll = () => { G.famScroll = fm.scrollLeft; }; }
+  const f = $('.famgrid')?.offsetHeight; document.documentElement.style.setProperty('--famh', (f || 0) + 'px'); }
   if ($('#epg')) tvGridScroll();
 
   // chrome
@@ -1688,7 +1691,8 @@ const VIEWS = {
     const segs = [['requests','✅','Jobs'],['chores','🧹','Chores'],['shopping','🛒','Shopping'],['meals','🍽️','Meals'],
       ['plan','📅','Plan'],['tv','📺','TV'],['votes','🗳️','Votes'],['reminders','⏰','Reminders'],
       ['school','🎒','School'],['work','💼','Work'],['cars','🚗','Cars'],['info','ℹ️','Info']];
-    return `<div class="famgrid">${segs.map(([id, ic, l]) => `<button class="${S.listTab === id ? 'on' : ''}" data-act="goList" data-id="${id}"><span>${ic}</span>${l}</button>`).join('')}</div>` + (S.listTab === 'school' ? VIEWS.school() : S.listTab === 'tv' ? viewTV() : LISTS[S.listTab]());
+    const small = !!ls.get('dhq-fammin');
+    return `<div class="famgrid ${small ? 'mini' : ''}">${segs.map(([id, ic, l]) => `<button class="${S.listTab === id ? 'on' : ''}" data-act="goList" data-id="${id}"><span>${ic}</span>${l}</button>`).join('')}<button class="famtog" data-act="famMin" aria-label="${small ? 'Show all tabs' : 'Make tabs smaller'}">${small ? '▾' : '▴ Smaller'}</button></div>` + (S.listTab === 'school' ? VIEWS.school() : S.listTab === 'tv' ? viewTV() : LISTS[S.listTab]());
   },
 
   chat(){
@@ -4517,13 +4521,15 @@ function wlCard(w){
       <div class="wlv">${votes.length ? votes.map(p => av(p, 'sm')).join('') + ` <span class="small muted">want${votes.length === 1 ? 's' : ''} to watch</span>` : '<span class="small muted">No votes yet</span>'}</div>
       <div class="wlb"><button class="btn ${mine ? 'primary' : ''}" data-act="wlVote" data-id="${w.id}">👍${mine ? ' Yes!' : ''}</button><button class="btn" data-act="wlPlan" data-id="${w.id}">📅 Plan</button><button class="btn" data-act="wlDone" data-id="${w.id}">✅ Seen it</button>${w.by === S.me || canSetJobs() ? `<button class="btn" data-act="wlDel" data-id="${w.id}" aria-label="Remove">🗑️</button>` : ''}</div></div></div>`;
 }
+const TV_PARTS = [['watch', '🍿 Watchlist'], ['stream', '🎬 Streaming'], ['guide', '📺 Guide'], ['new', '🆕 New']];
+const tvShow = () => { const v = ls.get('dhq-tvshow'); return typeof v === 'string' ? v.split(',').filter(Boolean) : TV_PARTS.map(x => x[0]); };
 function viewTV(){
   const days = Array.from({ length: 7 }, (_, k) => addDays(today(), k));
   S.tvDay = days.includes(S.tvDay) ? S.tvDay : today();
   if (S.tvGridOn === undefined) S.tvGridOn = !!ls.get('dhq-tvgrid');
   const ds = S.tvDay, D = TVC[ds]; if (!D) setTimeout(() => tvLoad(ds), 0);
   const list = wl(), want = list.filter(w => !w.watched).sort((a, b) => Object.values(b.votes || {}).filter(Boolean).length - Object.values(a.votes || {}).filter(Boolean).length || (b.at || 0) - (a.at || 0)), done = list.filter(w => w.watched).sort((a, b) => (b.watchedAt || 0) - (a.watchedAt || 0));
-  let guide = '';
+  let guide = '', newOn = '<p class="muted">Loading…</p>';
   if (!D || D.loading) guide = `<p class="muted">📡 Loading the TV guide…</p>`;
   else if (D.err) guide = `<p class="muted">Couldn't load the TV guide just now. Check your internet and try again.</p><button class="btn" data-act="tvRetry">Try again</button>`;
   else {
@@ -4536,18 +4542,21 @@ function viewTV(){
       <div class="seg"><button class="${allCh ? '' : 'on'}" data-act="tvAll" data-id="0">⭐ Main 5</button><button class="${allCh ? 'on' : ''}" data-act="tvAll" data-id="1">📡 All</button></div></div>
       <div class="seg" style="margin:6px 0 0"><button class="${grid ? '' : 'on'}" data-act="tvGrid" data-id="0">📋 List</button><button class="${grid ? 'on' : ''}" data-act="tvGrid" data-id="1">🗓 Grid view</button></div></div>
       ${grid ? tvGridHTML(D, ds, allCh, nowT) : chans.length ? chans.map(c => `<h3 class="sub tvch">${D.logos?.[c] ? `<img class="tvlogo" src="${esc(D.logos[c])}" alt="" loading="lazy">` : ''}${esc(c)}</h3>${tv.filter(x => x.ch === c).map(x => tvRow(x, nowT)).join('')}`).join('') : `<p class="muted small">Nothing listed${eve ? ' for the evening' : ''}.</p>`}
-      <h3 class="sub">🆕 New on streaming</h3>
-      ${svc.length ? svc.map(c => `<h3 class="sub tvch">${esc(c)}</h3>${web.filter(x => x.ch === c).map(tvRow).join('')}`).join('') : '<p class="muted small">Nothing new listed for this day.</p>'}
-      <p class="small muted" style="margin-top:10px">TV listings from the free Freeview guide, updated every 6 hours. Streaming from TVmaze.</p>`;
+      <p class="small muted" style="margin-top:10px">TV listings from the free Freeview guide, updated every 6 hours.</p>`;
+    newOn = svc.length ? svc.map(c => `<h3 class="sub tvch">${esc(c)}</h3>${web.filter(x => x.ch === c).map(tvRow).join('')}`).join('') : '<p class="muted small">Nothing new listed for this day.</p>';
   }
-  return `<section class="card"><div class="card-h"><h2>🍿 Our watchlist</h2><button class="link" data-act="wlAdd">➕ Add</button></div>
+  const show = tvShow(), dayChips = `<div class="seg scroll">${days.map((d, k) => `<button class="${d === ds ? 'on' : ''}" data-act="tvDay" data-id="${d}">${k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : niceDate(d)}</button>`).join('')}</div>`;
+  const pick = `<div class="tvpick">${TV_PARTS.map(([k, n]) => `<button class="${show.includes(k) ? 'on' : ''}" data-act="tvPart" data-id="${k}">${n}</button>`).join('')}</div>`;
+  return pick + (show.length ? '' : '<p class="muted small" style="text-align:center">Tap one of the buttons above to show it.</p>') + (!show.includes('watch') ? '' : `<section class="card"><div class="card-h"><h2>🍿 Our watchlist</h2><button class="link" data-act="wlAdd">➕ Add</button></div>
       ${want.length ? want.map(wlCard).join('') : `<p class="muted small">Add shows and films the family wants to watch, then everyone can vote 👍.</p>`}
       <button class="btn primary" style="width:100%" data-act="wlAdd">➕ Add a show or film</button>
       ${done.length ? `<details class="glog"><summary>✅ Watched (${done.length})</summary><ul>${done.slice(0, 20).map(w => `<li><b>${esc(w.title)}</b> <span class="muted small">${niceDate(ymd(new Date(w.watchedAt)))}</span></li>`).join('')}</ul></details>` : ''}</section>
-    ${viewStreaming()}
-    <section class="card tvcard"><div class="card-h"><h2>📺 TV guide</h2></div>
-      ${!D || D.loading || D.err ? `<div class="seg scroll">${days.map((d, k) => `<button class="${d === ds ? 'on' : ''}" data-act="tvDay" data-id="${d}">${k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : niceDate(d)}</button>`).join('')}</div>` : ''}
-      ${guide}</section>`;
+`) + (show.includes('stream') ? viewStreaming() : '')
+    + (show.includes('guide') ? `<section class="card tvcard"><div class="card-h"><h2>📺 TV guide</h2></div>
+      ${!D || D.loading || D.err ? dayChips : ''}
+      ${guide}</section>` : '')
+    + (show.includes('new') ? `<section class="card"><div class="card-h"><h2>🆕 New on streaming</h2></div>${show.includes('guide') ? '' : dayChips}${newOn}
+      <p class="small muted" style="margin-top:10px">New episodes from TVmaze.</p></section>` : '');
 }
 /* ---- Netflix, Prime and Disney+ from TMDB (through our Cloudflare worker, which keeps the TMDB key secret) ---- */
 const TMDB = 'https://doughty-hq-alexa.delooze29.workers.dev/tmdb/3';
@@ -4895,7 +4904,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v13.2</p>`);
+    <p class="muted small">Doughty HQ v13.3</p>`);
 }
 
 function sheetChangePin(){
@@ -5450,6 +5459,8 @@ const ACT = {
 
   /* navigation */
   tab(id){ if (id === 'school') { S.listTab = 'school'; ls.set('dhq-listtab', 'school'); id = 'lists'; } if (id === 'games' && S.tab === 'games') S.gameId = null; S.tab = id; ls.set('dhq-tab', id); scrollTo(0,0); render(); },
+  tvPart(k){ const s = tvShow(), n = s.includes(k) ? s.filter(x => x !== k) : TV_PARTS.map(x => x[0]).filter(x => x === k || s.includes(x)); ls.set('dhq-tvshow', n.join(',')); render(); },
+  famMin(){ ls.set('dhq-fammin', ls.get('dhq-fammin') ? '' : '1'); G.famScroll = null; render(); },
   goList(id){ S.listTab = id; ls.set('dhq-listtab', id); if (S.tab !== 'lists') { S.tab = 'lists'; ls.set('dhq-tab','lists'); scrollTo(0,0); } render(); },
   fab(){
     if (S.tab === 'calendar') return sheetEvent();
