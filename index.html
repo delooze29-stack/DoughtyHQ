@@ -1336,7 +1336,7 @@ const VIEWS = {
         (wk.length ? `<div class="small muted" style="font-weight:700;margin:10px 0 2px">💼 Working</div>` + wk.map(x => shiftRow(x, ds)).join('') : '');
     };
     const tm = addDays(t, 1);
-    loadWeather();
+    loadWeather(); ensureHourly();
     html += section('Today', wxHome(t, 'today') + dayBlock(t, tEv, 'Nothing in the calendar today'), `<button class="link" data-act="tab" data-id="calendar">Calendar</button>`);
     html += section(`Tomorrow · ${DAYS_LONG[parse(tm).getDay()]}`, wxHome(tm, 'tomorrow') + dayBlock(tm, mEv, 'Nothing in the calendar tomorrow'), `<button class="link" data-act="goList" data-id="work">Work</button>`);
 
@@ -2270,12 +2270,13 @@ async function loadWeather(){
   } catch {} finally { wxLoading = false; }
 }
 const wxOn = ds => WX?.days?.[ds] || null;
-let WXH = null;
+let WXH = ls.get('dhq-wxh') || null, wxhLoading = false;
 async function loadHourly(){
   if (WXH && Date.now() - WXH.at < 3 * 3600e3) return WXH;
   const u = `https://api.open-meteo.com/v1/forecast?latitude=${WX_LOC.lat}&longitude=${WX_LOC.lon}&hourly=temperature_2m,apparent_temperature,precipitation_probability,weather_code,wind_speed_10m,is_day&timezone=Europe%2FLondon&forecast_days=16&wind_speed_unit=mph`;
   const h = (await (await fetch(u)).json()).hourly; if (!h?.time) throw new Error('no data');
   WXH = { at: Date.now(), rows: h.time.map((t, i) => ({ t, temp: Math.round(h.temperature_2m[i]), feels: Math.round(h.apparent_temperature?.[i] ?? h.temperature_2m[i]), rain: h.precipitation_probability?.[i] ?? null, c: h.weather_code[i], wind: Math.round(h.wind_speed_10m?.[i] ?? 0), day: h.is_day?.[i] !== 0 })) };
+  ls.set('dhq-wxh', WXH);
   return WXH;
 }
 async function sheetHourly(ds){
@@ -2299,13 +2300,34 @@ function wxLine(ds){
   if (w.rain >= 60) tips.push('take a brolly ☂️'); if (w.lo <= 0) tips.push('frosty, scrape the car 🧊'); if (w.wind >= 30) tips.push('windy 💨'); if ([71,73,75,77,85,86].includes(w.c)) tips.push('snow! ⛄');
   return `<button class="dayx wx" data-act="wxHours" data-id="${ds}"><span style="font-size:26px">${i.icon}</span><span style="flex:1"><b>${i.text}</b> · ${w.hi}° / ${w.lo}°<span class="small" style="display:block;font-weight:500">💧 ${w.rain ?? '–'}% rain · 💨 ${w.wind} mph${w.rise ? ` · 🌅 ${w.rise} · 🌇 ${w.set}` : ''}${tips.length ? `<br>${tips.join(' · ')}` : ''}</span></span><span class="small" style="align-self:center;font-weight:700">Hourly ›</span></button>`;
 }
+function ensureHourly(){
+  if (wxhLoading || (WXH && Date.now() - WXH.at < 3 * 3600e3)) return;
+  wxhLoading = true; loadHourly().then(() => { if (S.tab === 'home') render(); }).catch(() => {}).finally(() => { wxhLoading = false; });
+}
+const WET = c => (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95;
+const hLabel = h => h === 0 ? 'midnight' : h < 12 ? h + 'am' : h === 12 ? 'midday' : (h - 12) + 'pm';
+// works out when it'll rain and stop, from the hourly forecast
+function rainStory(ds, when){
+  const rows = (WXH?.rows || []).filter(r => r.t.startsWith(ds)); if (rows.length < 12) return null;
+  const from = ds === today() ? new Date().getHours() : 7;
+  const day = rows.filter(r => { const h = +r.t.slice(11, 13); return h >= from && h <= 22; }); if (!day.length) return null;
+  const wet = day.map(r => WET(r.c)), hr = r => +r.t.slice(11, 13);
+  if (!wet.some(Boolean)) return null;
+  if (wet.every(Boolean)) return `☔ <b>Bad news</b>, rain all ${ds === today() ? 'day' : 'day ' + when}. Take a brolly!`;
+  const firstWet = wet.indexOf(true), lastWet = wet.lastIndexOf(true);
+  const dryAfter = lastWet + 1 < day.length ? hr(day[lastWet + 1]) : null;
+  if (ds === today() && firstWet === 0) return dryAfter !== null ? `☔ <b>Bad news</b>, it's raining now, but it should be <b>dry from ${hLabel(dryAfter)}</b>. Hang on if you can!` : null;
+  if (firstWet > 0 && dryAfter !== null) return `🌦️ ${ds === today() ? 'Dry for now' : 'Dry first thing'}, but <b>rain ${hLabel(hr(day[firstWet]))}–${hLabel(dryAfter)}</b>. Plan around it!`;
+  if (firstWet > 0) return `🌂 ${ds === today() ? 'Dry for now' : 'Starts dry'}, but <b>rain from ${hLabel(hr(day[firstWet]))}</b>. Get out early!`;
+  return dryAfter !== null ? `☔ <b>Rain ${ds === today() ? 'this morning' : when + ' morning'}</b>, then <b>dry from ${hLabel(dryAfter)}</b> 👍` : null;
+}
 function wxHome(ds, when){
   const w = wxOn(ds); if (!w) return '';
   const i = wxInfo(w.c), snow = [71,73,75,77,85,86].includes(w.c), storm = w.c >= 95, wet = w.rain >= 60 || [61,63,65,80,81,82].includes(w.c);
   let msg;
   if (storm) msg = `⛈️ <b>Batten down the hatches</b>, thunderstorms ${when}!`;
   else if (snow) msg = `⛄ <b>Snow ${when}!</b> Wrap up warm and get the sledge out`;
-  else if (wet) msg = `☔ <b>Bad news</b>, looks like rain ${when} (${w.rain ?? '?'}%). Take a brolly!`;
+  else if (wet || rainStory(ds, when)) msg = rainStory(ds, when) || `☔ <b>Bad news</b>, looks like rain ${when} (${w.rain ?? '?'}%). Take a brolly!`;
   else if (w.rain >= 35) msg = `🌦️ <b>Might</b> get a shower ${when} (${w.rain}%). Maybe take a coat`;
   else if (w.c <= 1) msg = `☀️ <b>Good news</b>, looks dry and sunny ${when}!`;
   else msg = `${i.icon} <b>Looks dry ${when}</b>, ${i.text.toLowerCase()}`;
@@ -3178,7 +3200,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v8.7</p>`);
+    <p class="muted small">Doughty HQ v8.8</p>`);
 }
 
 function sheetChangePin(){
