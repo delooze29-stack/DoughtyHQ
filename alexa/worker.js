@@ -660,6 +660,26 @@ async function morning(env) {
   return deliver(env, tok, cooks.map(c => ({ to: c, kind: 'meals', title: "🍳 You're cooking tonight", body: m.dinner ? m.dinner + (cooks.length > 1 ? ' (with ' + cooks.filter(x => x !== c).map(name).join(' and ') + ')' : '') : "Tell everyone what's for tea", go: 'meal|' + t })));
 }
 
+// TMDB pass-through for the app's "what's on Netflix / Prime" pages. The token stays here as a secret (TMDB_TOKEN)
+async function handleTmdb(request, env) {
+  const url = new URL(request.url), path = url.pathname.slice(5);
+  const H = { 'access-control-allow-origin': APP_ORIGIN, 'access-control-allow-methods': 'GET, OPTIONS' };
+  if (request.method === 'OPTIONS') return new Response(null, { headers: H });
+  const origin = request.headers.get('origin');
+  if (origin && origin !== APP_ORIGIN) return new Response('Forbidden', { status: 403 });
+  if (request.method !== 'GET' || !env.TMDB_TOKEN) return new Response('TMDB not set up', { status: 503, headers: H });
+  if (!/^\/3\/(search\/(multi|movie|tv)|discover\/(movie|tv)|trending\/(all|movie|tv)\/(day|week)|(movie|tv)\/\d+(\/watch\/providers)?|watch\/providers\/(movie|tv))$/.test(path)) return new Response('Not allowed', { status: 403, headers: H });
+  const target = 'https://api.themoviedb.org' + path + url.search, key = new Request(target), cache = caches.default;
+  let r = await cache.match(key);
+  if (!r) {
+    r = await fetch(target, { headers: { Authorization: 'Bearer ' + env.TMDB_TOKEN, accept: 'application/json' } });
+    r = new Response(r.body, r); r.headers.set('cache-control', 'public, max-age=21600');
+    if (r.ok) await cache.put(key, r.clone());
+  }
+  const out = new Response(r.body, r); for (const [k, v] of Object.entries(H)) out.headers.set(k, v);
+  return out;
+}
+
 export default {
   async scheduled(event, env, ctx) {
     const { mins } = ukClock();
@@ -667,6 +687,7 @@ export default {
     ctx.waitUntil(reminderTick(env).catch(e => console.log('reminders', e.message)));
   },
   async fetch(request, env) {
+    if (new URL(request.url).pathname.startsWith('/tmdb/')) return handleTmdb(request, env).catch(e => new Response('Error: ' + e.message, { status: 500 }));
     if (new URL(request.url).pathname === '/notify') return handleNotify(request, env).catch(e => new Response('Error: ' + e.message, { status: 500, headers: CORS }));
     if (request.method !== 'POST') return new Response('Doughty HQ Alexa skill is running.');
     let body;
