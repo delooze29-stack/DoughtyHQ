@@ -247,7 +247,8 @@ html.kid :is([data-act="delCar"],[data-act="delChore"],[data-act="delEvent"],[da
 .tcorner{position:absolute;display:flex;align-items:center;gap:3px;pointer-events:none}.tcorner b{font-size:calc(9px * var(--z));color:#fff;text-shadow:0 1px 2px #000}
 .tcorner.tl{top:calc(var(--pad) * .12);left:calc(var(--pad) * .12)}.tcorner.bl{bottom:calc(var(--pad) * .12);left:calc(var(--pad) * .12)}.tcorner.tr{top:calc(var(--pad) * .12);right:calc(var(--pad) * .12)}
 .scboard{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:#b9ab8d;padding:2px;border-radius:6px;touch-action:manipulation}
-.sczoom{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:13px}.sczoom .btn{padding:6px 12px;min-width:0}
+.sczoom{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:13px;font-weight:700}.sczoom .btn{padding:6px 12px;min-width:0}.sczoom .drinkbtn{margin-left:auto;background:#fff3c4;color:#5c4400;border:2px solid #e7a400;font-weight:800}
+.drinkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.drinkgrid button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 4px;border-radius:14px;background:var(--soft);font-weight:700;border:2px solid transparent}.drinkgrid button span{font-size:34px}.drinkgrid button.on{border-color:var(--accent);background:var(--card)}
 .sq.tile.new{touch-action:none}.sq.tile.selb{outline:3px solid #e08a00;transform:scale(1.12);z-index:2}
 .sq{aspect-ratio:1;border:0;padding:0;background:#e8dfc8;font:700 calc(7px * var(--z, 1))/1 system-ui;color:#fff;display:grid;place-items:center;border-radius:1px;position:relative;min-width:0}
 .sq.TW{background:#c0392b}.sq.DW{background:#e8909a}.sq.TL{background:#2471a3}.sq.DL{background:#85c1e9}
@@ -354,8 +355,19 @@ button.ast{background:#fff;box-shadow:0 2px 0 #c98a2a}button.ast:active{transfor
 .slwrap{padding:6px;border-radius:14px;max-width:460px;margin:0 auto;box-shadow:var(--shadow)}.slb{width:100%;display:block;border-radius:8px}
 .sldice{margin:8px 0}.sldie{display:inline-block;font-size:26px;line-height:1;vertical-align:-4px}.sldie.spin{animation:slspin .25s linear infinite}@keyframes slspin{to{transform:rotate(360deg)}}
 .slpick{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0}.slpick button{aspect-ratio:1;border-radius:12px;background:var(--soft);font-size:22px;display:grid;place-items:center;border:2px solid transparent}.slpick button.on{border-color:var(--accent);background:var(--card)}
-.bd{font-size:12px;opacity:.85;margin-top:4px;line-height:1.45}.bdd summary{cursor:pointer;list-style:none}.bdd summary::-webkit-details-marker{display:none}.bdd .bd{padding:4px 0 2px 10px;border-left:2px solid var(--line)}
-.drinkpick{margin:0 0 6px;font-size:13px}.drinkpick summary{cursor:pointer;font-weight:700}.drinkpick .seg button{display:flex;flex-direction:column;align-items:center;font-size:20px;padding:6px 2px}.drinkpick .seg small{font-size:10px}
+.bd{font-size:12px;margin-top:6px;line-height:1.45}
+.bxr{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin:3px 0}
+.mt{position:relative;width:22px;height:24px;border-radius:4px;background:#f5d48a;color:#3b2a10;font:800 12px/24px system-ui;text-align:center;box-shadow:inset 0 -2px 0 #d9b15c}
+.mt i{position:absolute;right:2px;bottom:0;font:700 7px/1 system-ui;font-style:normal}
+.mt em{position:absolute;top:-7px;right:-5px;font:800 8px/1 system-ui;font-style:normal;color:#fff;background:#2471a3;border-radius:6px;padding:2px 3px}.mt.DL em{background:#5aa9e0}
+.bxe{margin:0 3px;font-weight:600}.wmk{font:800 10px/1 system-ui;color:#fff;border-radius:8px;padding:4px 6px;background:#e8909a}.wmk.TW{background:#c0392b}.glog li .bdd{display:inline}.bdd summary{cursor:pointer;list-style:none;display:inline}.bdd[open] summary .muted{display:none}.bdd summary::-webkit-details-marker{display:none}.bdd .bd{padding:4px 0 2px 10px;border-left:2px solid var(--line)}
+.tvrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 0;border-bottom:1px solid var(--line);font:inherit;color:inherit}
+.tvrow img,.tvnoimg{width:44px;height:62px;object-fit:cover;border-radius:6px;flex:none;background:var(--soft);display:grid;place-items:center;font-size:20px}
+.tvm{flex:1;min-width:0;display:flex;flex-direction:column}.tvm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tvin{font-size:18px}
+.tvch{margin:12px 0 2px;font-size:14px;color:var(--accent)}.tvf{margin:8px 0;font-size:13px}.tvf input{vertical-align:-2px}
+.wlc{display:flex;gap:10px;padding:10px;margin-bottom:8px;box-shadow:none;border:1px solid var(--line)}.wlc img,.tvnoimg.big{width:58px;height:82px;object-fit:cover;border-radius:8px;flex:none}
+.wlm{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.wlv{display:flex;align-items:center;gap:3px;flex-wrap:wrap}.wlb{display:flex;gap:4px;flex-wrap:wrap}.wlb .btn{padding:6px 9px;font-size:13px;flex:1}
+.tvsheet{display:flex;gap:12px;margin-bottom:8px}.tvsheet img{width:90px;border-radius:8px;flex:none}
 .glog{margin-top:12px;font-size:13px}.glog ul{margin:6px 0;padding-left:18px}.glog li{margin:4px 0}
 .glog .away{color:#b3261e;font-weight:700}
 .bsgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;background:#1d4e89;padding:4px;border-radius:10px;width:100%;max-width:440px;margin:0 auto;background-image:radial-gradient(circle at 30% 20%,#2a63a5,#1d4e89)}
@@ -724,7 +736,7 @@ const SHOP_CATS = [
 ];
 const guessCat = t => { const s = t.toLowerCase(); for (const c of SHOP_CATS) if (c[2] && c[2].test(s)) return c[0]; return 'other'; };
 const NOTICE_COLOURS = ['#fff3b0','#ffd6e0','#cfe8ff','#d4f5dd','#eadcff','#ffe1c2'];
-const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls','profiles','delreqs','presence','reminders','elfgame','config','games','gameresults','leave'];
+const COLS = ['events','notices','requests','shopping','chores','meals','messages','status','timetable','cars','chats','info','homework','shifts','polls','profiles','delreqs','presence','reminders','elfgame','config','games','gameresults','leave','watchlist'];
 
 /* =====================================================================
    DATA LAYER — same API for Firebase (live) and localStorage (demo)
@@ -1280,7 +1292,7 @@ function render(){
   setBadge('chat', unreadChat());
   setBadge('games', gameWaiting().length);
   $('#composer').hidden = S.tab !== 'chat' || !S.chatId;
-  $('#fab').hidden = S.tab === 'chat' || S.tab === 'games' || (S.tab === 'lists' && S.listTab === 'plan') || (S.tab === 'lists' && S.listTab === 'requests' && !canSetJobs());
+  $('#fab').hidden = S.tab === 'chat' || S.tab === 'games' || (S.tab === 'lists' && (S.listTab === 'plan' || S.listTab === 'tv')) || (S.tab === 'lists' && S.listTab === 'requests' && !canSetJobs());
   try { updateSendAs(); placeElves(); } catch {}
   if (S.tab === 'chat') afterChat();
 }
@@ -1622,8 +1634,8 @@ const VIEWS = {
   },
 
   lists(){
-    const segs = [['plan','Plan'],['school','School'],['requests','Jobs'],['shopping','Shopping'],['reminders','Reminders'],['work','Work'],['votes','Votes'],['chores','Chores'],['meals','Meals'],['cars','Cars'],['info','Info']];
-    return `<div class="seg scroll">${segs.map(([id,l]) => `<button class="${S.listTab === id ? 'on' : ''}" data-act="goList" data-id="${id}">${l}</button>`).join('')}</div>` + (S.listTab === 'school' ? VIEWS.school() : LISTS[S.listTab]());
+    const segs = [['plan','Plan'],['tv','📺 TV'],['school','School'],['requests','Jobs'],['shopping','Shopping'],['reminders','Reminders'],['work','Work'],['votes','Votes'],['chores','Chores'],['meals','Meals'],['cars','Cars'],['info','Info']];
+    return `<div class="seg scroll">${segs.map(([id,l]) => `<button class="${S.listTab === id ? 'on' : ''}" data-act="goList" data-id="${id}">${l}</button>`).join('')}</div>` + (S.listTab === 'school' ? VIEWS.school() : S.listTab === 'tv' ? viewTV() : LISTS[S.listTab]());
   },
 
   chat(){
@@ -3347,7 +3359,8 @@ function scrabbleCheck(g, pl = G.placed){
       parts.push(`${x.l}${x.blank ? ' (blank) 0' : ' ' + v}${pm === 'DL' ? ' ×2' : pm === 'TL' ? ' ×3' : ''}`); }
     // how the word scored, e.g. "Z 10 ×2 + E 1 + E 1 + S 1 = 23, ×3 triple word = 69"
     const bd = `${cells.map(x => x.l).join('')}: ${parts.join(' + ')} = ${sum}${wm.length ? `, ${wm.join(', ')} = ${sum * mult}` : ''}`;
-    words.push({ w: cells.map(x => x.l).join(''), pts: sum * mult, bd });
+    const bx = { w: cells.map(x => x.l).join(''), t: cells.map(x => { const pm = x.nw ? SC_PREM[x.r + ',' + x.c] : ''; return `${x.l}:${x.blank ? 0 : SC_VAL[x.l]}:${pm === 'DL' || pm === 'TL' ? pm : ''}`; }).join(','), sum, wm: wm.map(m => m.startsWith('×3') ? 'TW' : 'DW').join(','), pts: sum * mult };
+    words.push({ w: cells.map(x => x.l).join(''), pts: sum * mult, bd, bx });
   };
   addWord(wordAt(pl[0].r, pl[0].c, horiz ? 0 : 1, horiz ? 1 : 0));
   for (const p of pl) addWord(wordAt(p.r, p.c, horiz ? 1 : 0, horiz ? 0 : 1));
@@ -3453,7 +3466,7 @@ function scrabbleEndPatch(g){
   return { scores, status: 'done', winners, endedAt: Date.now() };
 }
 const SC_ZOOMS = [1, 1.4, 1.8, 2.3, 3];
-function scZoomOf(){ return G.zoom ??= Math.min(3, Math.max(1, +(ls.get('dhq-sc-zoom-' + S.me) || 1))); }
+function scZoomOf(){ if (G.zoom == null) { const z = +(ls.get('dhq-sc-zoom-' + S.me) || 1); G.zoom = z < 1.1 ? 1 : Math.min(3, z); } return G.zoom; }
 // zoomed in, the board sits on a table with room round it, so you can scroll past every edge
 const scPad = z => z > 1 ? Math.round(62 * z + 50) : 0;
 const scTableStyle = z => `--z:${z};--pad:${scPad(z)}px;width:calc(${z * 100}% + ${2 * scPad(z)}px);padding:${scPad(z)}px`;
@@ -3464,7 +3477,7 @@ function scDrink(p){
   const d = drinkOf(p), c = P(p).color, id = 'dk' + p;
   const shadow = `<circle cx="52" cy="55" r="40" fill="#0003"/>`, shine = `<ellipse cx="38" cy="36" rx="9" ry="4.5" fill="#fff7" transform="rotate(-35 38 36)"/>`;
   // a mug: the handle is a ring tucked behind the body so every mug looks the same
-  const mug = (liquid, extra = '') => `<svg class="drink" viewBox="0 0 124 100">${shadow}<path d="M84 34 A17 17 0 1 1 84 66" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round"/><path d="M84 34 A17 17 0 1 1 84 66" fill="none" stroke="#0002" stroke-width="2" stroke-linecap="round" transform="translate(1.5 1.5)"/>
+  const mug = (liquid, extra = '') => `<svg class="drink" viewBox="0 0 116 100">${shadow}<rect x="80" y="44" width="30" height="12" rx="6" fill="#0003" transform="translate(2 4)"/><rect x="80" y="44" width="30" height="12" rx="6" fill="${c}"/><rect x="80" y="44" width="30" height="12" rx="6" fill="url(#${id}h)"/><defs><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs>
     <circle cx="50" cy="50" r="40" fill="${c}"/><circle cx="50" cy="50" r="40" fill="url(#${id}m)"/><circle cx="50" cy="50" r="32" fill="#f1ede6"/><circle cx="50" cy="50" r="28" fill="${liquid}"/><circle cx="50" cy="50" r="28" fill="url(#${id}l)"/>${extra}${shine}
     <defs><radialGradient id="${id}m" cx=".3" cy=".3"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></radialGradient><radialGradient id="${id}l" cx=".4" cy=".4"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></radialGradient></defs></svg>`;
   // a glass: clear rim with the drink inside
@@ -3494,6 +3507,7 @@ function setScZoom(z, keep){
     w.scrollLeft = fx * t.offsetWidth - mx; w.scrollTop = fy * t.offsetHeight - my; G.scScroll = [w.scrollLeft, w.scrollTop]; }
   G.zoom = z; ls.set('dhq-sc-zoom-' + S.me, z);
 }
+const scSnap = () => { if (G.zoom > 1 && G.zoom < 1.1) setScZoom(1); };
 // pinch to zoom on the board, and keep your place on it when the screen updates
 (() => {
   let pin = null;
@@ -3524,7 +3538,7 @@ function setScZoom(z, keep){
       if (P_.moved) { G.suppressClick = Date.now(); let vx = P_.vx, vy = P_.vy;
         const glide = () => { const w = $('#scwrap'); if (!w || (Math.abs(vx) < .4 && Math.abs(vy) < .4)) return; w.scrollLeft += vx; w.scrollTop += vy; vx *= .93; vy *= .93; inert = requestAnimationFrame(glide); };
         if (performance.now() - P_.lt < 80) inert = requestAnimationFrame(glide); } }
-    if (pin && e.touches.length < 2) { pin = null; const z = $('.sczoom span'); if (z) z.textContent = `🔍 ${Math.round(scZoomOf() * 100)}%`; render(); } });
+    if (pin && e.touches.length < 2) { pin = null; scSnap(); render(); } });
   document.addEventListener('scroll', e => { if (e.target?.id === 'scwrap') G.scScroll = [e.target.scrollLeft, e.target.scrollTop]; }, true);
 })();
 function viewScrabble(g){
@@ -3542,13 +3556,12 @@ function viewScrabble(g){
   const left = bagOf(g).length;
   return `<div class="gscores">${sc}</div>
     ${g.status === 'done' ? gameOverBanner(g) : `<div class="gturn">${mine ? '<b>Your go!</b>' : `Waiting for <b>${esc(P(curPid(g)).name)}</b>`} · <span id="gTimer">${timeLeftTxt(g)}</span> · 🎒 ${left} left in the bag · ${scUK(g) ? '🇬🇧 UK words' : '🇬🇧🇺🇸 UK + US words'}</div>`}
-    <div class="sczoom"><button class="btn" data-act="scZoom" data-id="-1" aria-label="Zoom out">➖</button><span>🔍 ${Math.round(scZoomOf() * 100)}%</span><button class="btn" data-act="scZoom" data-id="1" aria-label="Zoom in">➕</button>${scZoomOf() > 1 ? '<button class="btn" data-act="scZoom" data-id="0">Fit</button>' : ''}<span class="small muted">or pinch</span></div>
-    ${g.players.includes(S.me) ? `<details class="drinkpick"><summary>${SC_DRINKS.find(d => d[0] === drinkOf(S.me))?.[1] || '🫖'} My drink</summary><div class="seg">${SC_DRINKS.map(([k, ic, n]) => `<button class="${drinkOf(S.me) === k ? 'on' : ''}" data-act="pickDrink" data-id="${k}">${ic}<small>${n}</small></button>`).join('')}</div></details>` : ''}
+    <div class="sczoom"><button class="btn" data-act="scZoom" data-id="-1" aria-label="Zoom out">➖</button><span>${Math.round(scZoomOf() * 100)}%</span><button class="btn" data-act="scZoom" data-id="1" aria-label="Zoom in">➕</button>${scZoomOf() > 1 ? '<button class="btn" data-act="scZoom" data-id="0">Fit</button>' : ''}
+      ${g.players.includes(S.me) ? `<button class="btn drinkbtn" data-act="drinkSheet">${SC_DRINKS.find(d => d[0] === drinkOf(S.me))?.[1] || '🫖'} My drink</button>` : ''}</div>
     <div class="scwrap ${scZoomOf() > 1 ? 'zoomed' : ''}" id="scwrap"><div class="sctable ${scZoomOf() > 1 ? 'on' : ''}" style="${scTableStyle(scZoomOf())}">${scZoomOf() > 1 ? scSeats(g) : ''}<div class="scboard">${cells}</div></div></div>
     ${g.status === 'playing' ? `
     <div class="rackwood ${scZoomOf() > 1 ? 'stick' : ''}"><div class="rack" id="gRackRow">${slots.map((i, pos) => i === null || usedIdx.has(i) ? `<button class="rslot" data-act="gSlot" data-id="${pos}" data-pos="${pos}" aria-label="Empty space"></button>` : `<button class="rt ${G.sel === i ? 'sel' : ''} ${G.swap.has(i) ? 'sw' : ''}" data-act="gRack" data-id="${i}" data-pos="${pos}" data-l="${rackL[i]}">${rackL[i] === '?' ? '' : rackL[i]}<i>${SC_VAL[rackL[i]] || ''}</i></button>`).join('')}</div></div>
-    <div class="small muted" style="text-align:center;margin-bottom:4px">Tap a letter then a square, or drag it. Move letters along the rack and leave gaps as you like</div>
-    ${mine ? `${G.selB ? `<div class="gchk ok">✋ Picked up <b>${esc(placedAt[G.selB]?.l || '')}</b>. Tap an empty square to move it, another new letter or a rack letter to swap, or tap it again to put it back on the rack.</div>` : chk ? `<div class="gchk ${chk.err ? 'bad' : 'ok'}">${chk.err ? esc(chk.err) : `${chk.words.map(w => `${w.w} ${w.pts}`).join(' + ')}${chk.bingo ? ' + 50 for using all 7!' : ''} = <b>${chk.total} points</b><div class="bd">${chk.words.map(w => `<div>${esc(w.bd)}</div>`).join('')}</div>`}</div>` : `<div class="gchk">Tap a letter, then tap a square. Tap a letter you've put down to move it or swap it.</div>`}
+    ${mine ? `${G.selB ? `<div class="gchk ok">✋ Picked up <b>${esc(placedAt[G.selB]?.l || '')}</b>. Tap an empty square to move it, another new letter or a rack letter to swap, or tap it again to put it back on the rack.</div>` : chk ? `<div class="gchk ${chk.err ? 'bad' : 'ok'}">${chk.err ? esc(chk.err) : `${chk.words.map(w => `${w.w} ${w.pts}`).join(' + ')}${chk.bingo ? ' + 50 for using all 7!' : ''} = <b>${chk.total} points</b><div class="bd">${chk.words.map(w => bxHTML(w.bx)).join('')}</div>`}</div>` : `<div class="gchk">Tap a letter, then tap a square. Tap a letter you've put down to move it or swap it.</div>`}
       <div class="gbtns">${G.swapMode ? `<button class="btn primary" data-act="gSwapGo">${G.swap.size ? `Swap ${G.swap.size} tile${G.swap.size > 1 ? 's' : ''}` : 'Pick tiles to swap'}</button><button class="btn" data-act="gSwapCancel">Cancel</button>` : `
         <button class="btn primary" data-act="gPlay" ${chk && !chk.err ? '' : 'aria-disabled="true"'}>Play</button>
         <button class="btn" data-act="gRecall">↩ Back</button><button class="btn" data-act="gShuffle">🔀</button>
@@ -4371,6 +4384,84 @@ function slAnimate(){
   requestAnimationFrame(step);
 }
 
+/* ================= TV GUIDE + FAMILY WATCHLIST (free listings from TVmaze, no sign-up) ================= */
+const TV_API = 'https://api.tvmaze.com';
+const TV_NETS = ['BBC One', 'BBC Two', 'ITV1', 'Channel 4', '5', 'BBC Three', 'BBC Four', 'ITV2', 'ITV3', 'ITV4', 'ITVBe', 'E4', 'More4', 'Film4', 'Sky One', 'Sky Max', 'Sky Showcase', 'Sky Atlantic', 'Sky Comedy', 'Dave', 'Gold', 'W', 'Alibi', 'Drama', 'Yesterday', 'Comedy Central', 'CBBC', 'CBeebies', 'BBC Alba', 'S4C', 'Channel 5'];
+const TV_WEB = ['Netflix', 'Prime Video', 'Amazon Prime Video', 'Disney+', 'Apple TV+', 'Apple TV', 'BBC iPlayer', 'ITVX', 'Channel 4', 'All 4', 'Paramount+', 'NOW', 'Sky Go', 'Discovery+', 'U'];
+const TV_WHERE = ['Netflix', 'Prime Video', 'Disney+', 'Apple TV+', 'BBC iPlayer', 'ITVX', 'Channel 4', 'Sky / NOW', 'Paramount+', 'YouTube', 'Cinema', 'DVD / other'];
+const tvClean = h => String(h || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim();
+const TVC = {};   // guide days loaded this session
+function tvNorm(ep){
+  const sh = ep.show || ep._embedded?.show || {}, net = sh.network?.name || ep.network?.name, web = sh.webChannel?.name;
+  return { id: ep.id, showId: sh.id, show: sh.name || '', ep: ep.name || '', s: ep.season, n: ep.number, time: ep.airtime || '', run: ep.runtime || sh.runtime || null,
+    ch: net || web || '', web: !net, img: (ep.image || sh.image)?.medium || '', sum: tvClean(ep.summary || sh.summary).slice(0, 400), genres: sh.genres || [], kind: sh.type || '' };
+}
+async function tvLoad(ds){
+  if (TVC[ds]?.items || TVC[ds]?.loading) return;
+  const cached = ls.get('dhq-tv-' + ds); if (cached && Date.now() - cached.at < 3 * 3600e3) { TVC[ds] = cached; return; }
+  TVC[ds] = { loading: true };
+  try {
+    const get = u => fetch(TV_API + u).then(r => r.ok ? r.json() : []).catch(() => []);
+    const [b, wl, wg] = await Promise.all([get(`/schedule?country=GB&date=${ds}`), get(`/schedule/web?date=${ds}&country=GB`), get(`/schedule/web?date=${ds}&country=`)]);
+    const items = [...b, ...wl, ...wg].map(tvNorm).filter(x => x.show && (x.web ? TV_WEB.includes(x.ch) : true));
+    const seen = new Set(), out = [];
+    for (const x of items) { const k = x.web ? x.ch + '|' + x.showId : x.id; if (seen.has(k)) { const f = out.find(o => o.web && o.ch + '|' + o.showId === k); if (f) f.count = (f.count || 1) + 1; continue; } seen.add(k); out.push(x); }
+    TVC[ds] = { at: Date.now(), items: out };
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith('dhq-tv-') && k.slice(7) < today()) localStorage.removeItem(k); } catch {}
+    ls.set('dhq-tv-' + ds, TVC[ds]);
+  } catch { TVC[ds] = { err: true, at: Date.now() }; }
+  if (S.tab === 'lists' && S.listTab === 'tv') render();
+}
+const tvRow = x => `<button class="tvrow" data-act="tvOpen" data-id="${x.id}">${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy">` : `<span class="tvnoimg">📺</span>`}
+  <span class="tvm"><b>${esc(x.show)}</b><span class="small muted">${x.web ? (x.count > 1 ? `${x.count} new episodes` : 'New episode') : `${time12(x.time)}${x.run ? ` · ${x.run} min` : ''}`}${x.ep && !/^episode \d+$/i.test(x.ep) && x.ep !== x.show ? ` · ${esc(x.ep)}` : ''}</span></span>${wlHas(x.show) ? '<span class="tvin">🍿</span>' : ''}</button>`;
+const wl = () => (S.data.watchlist || []).slice();
+const wlHas = name => wl().some(w => !w.watched && w.title.toLowerCase() === String(name).toLowerCase());
+function wlCard(w){
+  const votes = Object.keys(w.votes || {}).filter(p => w.votes[p]), mine = !!w.votes?.[S.me];
+  return `<div class="card wlc">${w.img ? `<img src="${esc(w.img)}" alt="" loading="lazy">` : `<span class="tvnoimg big">${w.kind === 'film' ? '🎬' : '📺'}</span>`}
+    <div class="wlm"><b>${esc(w.title)}</b><span class="small muted">${w.where ? esc(w.where) + ' · ' : ''}${w.kind === 'film' ? 'Film' : 'TV'} · added by ${esc(P(w.by).name)}</span>
+      <div class="wlv">${votes.length ? votes.map(p => av(p, 'sm')).join('') + ` <span class="small muted">want${votes.length === 1 ? 's' : ''} to watch</span>` : '<span class="small muted">No votes yet</span>'}</div>
+      <div class="wlb"><button class="btn ${mine ? 'primary' : ''}" data-act="wlVote" data-id="${w.id}">👍${mine ? ' Yes!' : ''}</button><button class="btn" data-act="wlPlan" data-id="${w.id}">📅 Plan</button><button class="btn" data-act="wlDone" data-id="${w.id}">✅ Seen it</button>${w.by === S.me || canSetJobs() ? `<button class="btn" data-act="wlDel" data-id="${w.id}" aria-label="Remove">🗑️</button>` : ''}</div></div></div>`;
+}
+function viewTV(){
+  const days = Array.from({ length: 7 }, (_, k) => addDays(today(), k));
+  S.tvDay = days.includes(S.tvDay) ? S.tvDay : today();
+  const ds = S.tvDay, D = TVC[ds]; if (!D) setTimeout(() => tvLoad(ds), 0);
+  const list = wl(), want = list.filter(w => !w.watched).sort((a, b) => Object.values(b.votes || {}).filter(Boolean).length - Object.values(a.votes || {}).filter(Boolean).length || (b.at || 0) - (a.at || 0)), done = list.filter(w => w.watched).sort((a, b) => (b.watchedAt || 0) - (a.watchedAt || 0));
+  let guide = '';
+  if (!D || D.loading) guide = `<p class="muted">📡 Loading the TV guide…</p>`;
+  else if (D.err) guide = `<p class="muted">Couldn't load the TV guide just now. Check your internet and try again.</p><button class="btn" data-act="tvRetry">Try again</button>`;
+  else {
+    const eve = S.tvEve !== false, tv = D.items.filter(x => !x.web && (!eve || x.time >= '17:00')).sort((a, b) => a.time.localeCompare(b.time));
+    const chans = [...new Set(tv.map(x => x.ch))].sort((a, b) => (TV_NETS.indexOf(a) + 1 || 99) - (TV_NETS.indexOf(b) + 1 || 99));
+    const web = D.items.filter(x => x.web), svc = [...new Set(web.map(x => x.ch))];
+    guide = `<div class="seg tvf"><button class="${eve ? 'on' : ''}" data-act="tvEve" data-id="1">🌙 Evening</button><button class="${eve ? '' : 'on'}" data-act="tvEve" data-id="0">☀️ All day</button></div>
+      ${chans.length ? chans.map(c => `<h3 class="sub tvch">${esc(c)}</h3>${tv.filter(x => x.ch === c).map(tvRow).join('')}`).join('') : `<p class="muted small">Nothing listed${eve ? ' for the evening' : ''}.</p>`}
+      <h3 class="sub">🆕 New on streaming</h3>
+      ${svc.length ? svc.map(c => `<h3 class="sub tvch">${esc(c)}</h3>${web.filter(x => x.ch === c).map(tvRow).join('')}`).join('') : '<p class="muted small">Nothing new listed for this day.</p>'}
+      <p class="small muted" style="margin-top:10px">Listings from TVmaze. They cover the main shows rather than every programme.</p>`;
+  }
+  return `<section class="card"><div class="card-h"><h2>🍿 Our watchlist</h2><button class="link" data-act="wlAdd">➕ Add</button></div>
+      ${want.length ? want.map(wlCard).join('') : `<p class="muted small">Add shows and films the family wants to watch, then everyone can vote 👍.</p>`}
+      <button class="btn primary" style="width:100%" data-act="wlAdd">➕ Add a show or film</button>
+      ${done.length ? `<details class="glog"><summary>✅ Watched (${done.length})</summary><ul>${done.slice(0, 20).map(w => `<li><b>${esc(w.title)}</b> <span class="muted small">${niceDate(ymd(new Date(w.watchedAt)))}</span></li>`).join('')}</ul></details>` : ''}</section>
+    <section class="card"><div class="card-h"><h2>📺 TV guide</h2></div>
+      <div class="seg scroll">${days.map((d, k) => `<button class="${d === ds ? 'on' : ''}" data-act="tvDay" data-id="${d}">${k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : niceDate(d)}</button>`).join('')}</div>
+      ${guide}</section>`;
+}
+function tvFind(id){ for (const d of Object.values(TVC)) { const x = d.items?.find(i => String(i.id) === String(id)); if (x) return x; } return null; }
+async function wlAddItem(item){
+  if (wlHas(item.title)) { toast(`${item.title} is already on the list`); return; }
+  await S.store.add('watchlist', clean({ ...item, by: S.me, votes: { [S.me]: true }, watched: false, at: now() }));
+  toast(`🍿 Added ${item.title} to the watchlist`);
+}
+function sheetWatchPlan(title, where, date, time){
+  openSheet(`📅 Watch ${title}`, `<label class="field"><span>Day</span><input type="date" id="wpDate" value="${date || today()}"></label>
+    <label class="field"><span>Time</span><input type="time" id="wpTime" value="${time || '19:30'}"></label>
+    <p class="muted small">Adds it to the calendar for everyone, and asks who's in.</p>
+    <div class="sheet-acts"><button class="btn primary" data-act="wpSave" data-id="${esc(title)}|${esc(where || '')}">Add to calendar</button></div>`);
+}
+
 /* ================= shared bits ================= */
 function inviteView(g){
   if (g.status === 'declined') return `<div class="gover" style="background:var(--soft);color:inherit">🙅 Not enough people wanted to play this time.</div>`;
@@ -4398,6 +4489,12 @@ function gameOverBanner(g){
   if (!w.length) return `<div class="gover">🤝 It's a draw!</div>`;
   return `<div class="gover">🏆 ${w.length > 1 ? `It's a draw between ${w.map(p => esc(P(p).name)).join(' & ')}!` : `${esc(P(w[0]).name)} wins!`}</div>`;
 }
+// one word's score as little tiles: Z 10 (×2) E 1 … = 27 · ×2 word = 54
+function bxHTML(b){
+  const tiles = b.t.split(',').map(t => { const [l, v, pm] = t.split(':'); return `<span class="mt ${pm}">${esc(l)}<i>${v}</i>${pm ? `<em>${pm === 'DL' ? '×2' : '×3'}</em>` : ''}</span>`; }).join('');
+  const wm = b.wm ? b.wm.split(',') : [];
+  return `<div class="bxr">${tiles}<span class="bxe">= ${b.sum}</span>${wm.map(m => `<span class="wmk ${m}">×${m === 'TW' ? 3 : 2} word</span>`).join('')}${wm.length ? `<span class="bxe">= <b>${b.pts}</b></span>` : ''}</div>`;
+}
 function gameLog(g){
   const lastPlay = [...(g.log || [])].reverse().find(x => x.bd);
   const rows = (g.log || []).slice(-12).reverse().map(x => {
@@ -4407,7 +4504,7 @@ function gameLog(g){
     else if (x.hint) t = `used a 💡 hint (−${HINT_COST} points)`;
     else if (x.pass) t = 'passed';
     else if (x.swap) t = `swapped ${x.swap} tile${x.swap > 1 ? 's' : ''}`;
-    else if (x.words && x.bd) t = `<details class="bdd" ${x === lastPlay ? 'open' : ''}><summary>played <b>${x.words.map(esc).join(', ')}</b> for ${x.pts}${x.bingo ? ' (used all 7! 🎉)' : ''} <span class="muted small">how?</span></summary><div class="bd">${x.bd.map(b => `<div>${esc(b)}</div>`).join('')}${x.bingo ? '<div>+ 50 bonus for using all 7 tiles</div>' : ''}${x.bd.length > 1 || x.bingo ? `<div><b>Total ${x.pts}</b></div>` : ''}</div></details>`;
+    else if (x.words && x.bd) t = `<details class="bdd" ${x === lastPlay ? 'open' : ''}><summary>played <b>${x.words.map(esc).join(', ')}</b> for ${x.pts}${x.bingo ? ' (used all 7! 🎉)' : ''} <span class="muted small">how?</span></summary><div class="bd">${x.bx ? x.bx.map(bxHTML).join('') : x.bd.map(b => `<div>${esc(b)}</div>`).join('')}${x.bingo ? '<div>+ 50 bonus for using all 7 tiles</div>' : ''}${x.bd.length > 1 || x.bingo ? `<div><b>Total ${x.pts}</b></div>` : ''}</div></details>`;
     else if (x.words) t = `played <b>${x.words.map(esc).join(', ')}</b> for ${x.pts}${x.bingo ? ' (used all 7! 🎉)' : ''}`;
     else if (x.fire) t = `fired at ${esc(P(x.fire).name)}: ${x.h ? (x.sunk ? `💥 sunk the ${esc(x.sunk)}!` : '🔥 hit!') : 'missed'}${x.out ? ` ☠️ ${esc(P(x.fire).name)} is out!` : ''}`;
     else t = esc(x.text || '');
@@ -4548,7 +4645,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v11.8</p>`);
+    <p class="muted small">Doughty HQ v11.9</p>`);
 }
 
 function sheetChangePin(){
@@ -4686,7 +4783,49 @@ const GAME_ACT = {
     if (G.selB && isMyTurn(g)) { const k = G.selB; G.placed = G.placed.filter(p => p.r + ',' + p.c !== k); G.selB = null; G.sel = i; ACT.gCell(k); return; }
     G.sel = G.sel === i ? null : i; render();
   },
-  pickDrink: guard(async k => { const old = S.data.profiles?.find(x => x.id === S.me) || {}; const { id, ...rest } = old; await S.store.put('profiles', S.me, clean({ ...rest, drink: k, updated: now() })); toast(`${SC_DRINKS.find(d => d[0] === k)?.[1]} Enjoy your ${SC_DRINKS.find(d => d[0] === k)?.[2].toLowerCase()}!`); }),
+  /* tv guide + watchlist */
+  tvDay(d){ S.tvDay = d; render(); },
+  tvEve(v){ S.tvEve = v === '1'; render(); },
+  tvRetry(){ delete TVC[S.tvDay]; ls.set('dhq-tv-' + S.tvDay, null); render(); },
+  tvOpen(id){
+    const x = tvFind(id); if (!x) return;
+    openSheet(esc(x.show), `<div class="tvsheet">${x.img ? `<img src="${esc(x.img)}" alt="">` : ''}<div><b>${esc(x.ch)}</b><div class="small muted">${x.web ? (x.count > 1 ? `${x.count} new episodes` : 'New episode') + ' · ' + niceDate(S.tvDay) : `${niceDate(S.tvDay)}, ${time12(x.time)}${x.run ? ` · ${x.run} min` : ''}`}</div>
+      ${x.ep && x.ep !== x.show ? `<div class="small">${x.s ? `Series ${x.s}${x.n ? `, episode ${x.n}` : ''}: ` : ''}${esc(x.ep)}</div>` : ''}${x.genres.length ? `<div class="small muted">${esc(x.genres.join(', '))}</div>` : ''}</div></div>
+      ${x.sum ? `<p class="small">${esc(x.sum)}</p>` : ''}
+      <div class="sheet-acts" style="flex-direction:column;gap:8px">${wlHas(x.show) ? '<p class="small muted">🍿 Already on the watchlist</p>' : `<button class="btn" data-act="tvToList" data-id="${x.id}">🍿 Add to our watchlist</button>`}
+        <button class="btn primary" data-act="tvWatch" data-id="${x.id}">📅 Watch it together</button></div>`);
+  },
+  tvToList: guard(async id => { const x = tvFind(id); if (!x) return; await wlAddItem({ title: x.show, where: x.ch, kind: x.kind === 'Movie' ? 'film' : 'tv', img: x.img || undefined, tvmaze: x.showId || undefined }); closeSheet(); }),
+  tvWatch(id){ const x = tvFind(id); if (!x) return; closeSheet(); setTimeout(() => sheetWatchPlan(x.show, x.ch, S.tvDay, x.web ? '19:30' : x.time), 250); },
+  wpSave: guard(async v => {
+    const [title, where] = v.split('|'), date = $('#wpDate')?.value || today(), start = $('#wpTime')?.value || '19:30';
+    const endM = Math.min(23 * 60 + 59, toMin(start) + 90), end = `${String(Math.floor(endM / 60)).padStart(2, '0')}:${String(endM % 60).padStart(2, '0')}`;
+    await S.store.add('events', clean({ title: `📺 ${title}`, type: 'outing', date, allDay: false, start, end, who: PEOPLE.map(p => p.id), repeat: 'none', notes: where ? `On ${where}` : '', askRsvp: true, by: S.me, createdAt: now() }));
+    closeSheet(); toast(`📅 ${title} is on the calendar for ${longDate(date)}, ${time12(start)}`);
+  }),
+  wlAdd(){
+    openSheet('🍿 Add to the watchlist', `<div style="display:flex;gap:6px"><input id="tvq" placeholder="Search for a TV show, or type a film" style="flex:1" autocomplete="off"><button class="btn primary" data-act="wlSearch">🔍</button></div>
+      <div id="tvres" style="margin-top:8px"></div>`, r => $('#tvq', r)?.focus());
+  },
+  wlSearch: guard(async () => {
+    const q = ($('#tvq')?.value || '').trim(), out = $('#tvres'); if (!q || !out) return;
+    out.innerHTML = '<p class="muted small">Searching…</p>';
+    let res = []; try { res = await fetch(`${TV_API}/search/shows?q=${encodeURIComponent(q)}`).then(r => r.json()); } catch {}
+    G.tvRes = res.slice(0, 8).map(r => r.show);
+    out.innerHTML = G.tvRes.map((sh, i) => `<button class="tvrow" data-act="wlPick" data-id="${i}">${sh.image?.medium ? `<img src="${esc(sh.image.medium)}" alt="">` : '<span class="tvnoimg">📺</span>'}<span class="tvm"><b>${esc(sh.name)}</b><span class="small muted">${[sh.premiered?.slice(0, 4), sh.network?.name || sh.webChannel?.name].filter(Boolean).map(esc).join(' · ')}</span></span></button>`).join('')
+      + `<div class="card" style="margin-top:8px;padding:10px"><b>Not there, or it's a film?</b><p class="small muted" style="margin:4px 0">Add "${esc(q)}" as it is:</p>
+        <div class="seg" id="wlKind"><button class="on" data-act="segPick2" data-id="wlKind|film" data-v="film">🎬 Film</button><button data-act="segPick2" data-id="wlKind|tv" data-v="tv">📺 TV show</button></div>
+        <select id="wlWhere" style="width:100%;margin:6px 0"><option value="">Where to watch? (optional)</option>${TV_WHERE.map(w => `<option>${esc(w)}</option>`).join('')}</select>
+        <button class="btn primary" style="width:100%" data-act="wlFree">➕ Add "${esc(q)}"</button></div>`;
+  }),
+  wlPick: guard(async i => { const sh = G.tvRes?.[+i]; if (!sh) return; await wlAddItem({ title: sh.name, where: sh.webChannel?.name || sh.network?.name || undefined, kind: 'tv', img: sh.image?.medium || undefined, tvmaze: sh.id }); closeSheet(); }),
+  wlFree: guard(async () => { const q = ($('#tvq')?.value || '').trim(); if (!q) return; await wlAddItem({ title: q, where: $('#wlWhere')?.value || undefined, kind: $('#wlKind .on')?.dataset.v || 'film' }); closeSheet(); }),
+  wlVote: guard(async id => { const w = wl().find(x => x.id === id); if (!w) return; const votes = { ...(w.votes || {}) }; if (votes[S.me]) delete votes[S.me]; else votes[S.me] = true; await S.store.update('watchlist', id, { votes }); }),
+  wlPlan(id){ const w = wl().find(x => x.id === id); if (w) sheetWatchPlan(w.title, w.where); },
+  wlDone: guard(async id => { const w = wl().find(x => x.id === id); if (!w) return; await S.store.update('watchlist', id, { watched: true, watchedAt: now() }); toast(`✅ ${w.title} watched. Hope it was good!`); }),
+  wlDel: guard(async id => { const w = wl().find(x => x.id === id); if (!w || !await ask(`Take ${w.title} off the watchlist?`)) return; await S.store.remove('watchlist', id); }),
+  drinkSheet(){ openSheet('What are you drinking?', `<p class="muted small" style="margin-top:0">Everyone sees it on the table when the board's zoomed in 😄</p><div class="drinkgrid">${SC_DRINKS.map(([k, ic, n]) => `<button class="${drinkOf(S.me) === k ? 'on' : ''}" data-act="pickDrink" data-id="${k}"><span>${ic}</span>${n}</button>`).join('')}</div>`); },
+  pickDrink: guard(async k => { const old = S.data.profiles?.find(x => x.id === S.me) || {}; const { id, ...rest } = old; await S.store.put('profiles', S.me, clean({ ...rest, drink: k, updated: now() })); closeSheet(); toast(`${SC_DRINKS.find(d => d[0] === k)?.[1]} Enjoy your ${SC_DRINKS.find(d => d[0] === k)?.[2].toLowerCase()}!`); }),
   scZoom(d){ d = +d; const z = scZoomOf(); if (z === 1 && d > 0) G.scScroll = null; setScZoom(d === 0 ? 1 : d > 0 ? (SC_ZOOMS.find(v => v > z + .01) || 3) : ([...SC_ZOOMS].reverse().find(v => v < z - .01) || 1)); render(); },
   gPlaced(k){
     const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g)) return;
@@ -4757,7 +4896,7 @@ const GAME_ACT = {
     const used = new Set(G.placed.map(p => p.i)), keep = myRack(g).filter((_, i) => !used.has(i)), bag = bagOf(g), drawn = bag.splice(0, 7 - keep.length);
     const newRack = [...keep, ...drawn], scores = { ...g.scores, [S.me]: (g.scores?.[S.me] || 0) + chk.total };
     const patch = { board, scores, racks: { ...g.racks, [S.me]: gEnc(newRack.join(''), g.id + S.me) }, bag: gEnc(bag.join(''), g.id), passes: 0, lastCells: G.placed.map(p => p.r + ',' + p.c),
-      log: [...(g.log || []), clean({ pid: S.me, words: chk.words.map(w => w.w), bd: chk.words.map(w => w.bd), pts: chk.total, bingo: chk.bingo || undefined, at: Date.now(), away: awayForMove(g) })].slice(-40), updatedAt: Date.now(), ...nextTurnPatch(g) };
+      log: [...(g.log || []), clean({ pid: S.me, words: chk.words.map(w => w.w), bd: chk.words.map(w => w.bd), bx: chk.words.map(w => w.bx), pts: chk.total, bingo: chk.bingo || undefined, at: Date.now(), away: awayForMove(g) })].slice(-40), updatedAt: Date.now(), ...nextTurnPatch(g) };
     if (!g.best || chk.total > g.best.pts) patch.best = { pid: S.me, words: chk.words.map(w => w.w), pts: chk.total };
     if (!newRack.length && !bag.length) Object.assign(patch, scrabbleEndPatch({ ...g, ...patch }));
     G.placed = []; G.sel = null;
@@ -5819,6 +5958,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if (e.target.id === 'shopInput' && e.key === 'Enter') { e.preventDefault(); ACT.shopAdd(); return; }
+  if (e.target.id === 'tvq' && e.key === 'Enter') { e.preventDefault(); ACT.wlSearch(); return; }
   if (e.target.id === 'cmtText' && e.key === 'Enter') { e.preventDefault(); $('[data-act="cmtAdd"]')?.click(); return; }
   if (e.key === 'Escape') closeSheet();
   if (!S.me && S.login?.user && !$('#sheet.open')) {
