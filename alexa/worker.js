@@ -455,7 +455,7 @@ async function summary(env, value) {
   if (sh.length) out.push(`Working: ${join(sh.map(x => name(x.who) + ' ' + shiftSay(x)))}.`);
   const m = meals.find(x => x.id === ds);
   out.push(m?.dinner ? `Tea is ${m.dinner}${cooksSay(m)}.` : "Tea isn't planned yet.");
-  const rem = reminders.filter(r => remOnB(r, ds)).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+  const rem = reminders.filter(r => !r.private && remOnB(r, ds)).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
   if (rem.length) out.push(`Reminders: ${join(rem.map(r => r.text + (remTurnB(r, ds) ? ', the ' + remTurnB(r, ds).toLowerCase() : '') + (r.time ? ' at ' + time12(r.time) : '') + (r.doneLog?.[ds] ? ', already done' : '')))}.`);
   const ch = chores.filter(c => choreDue(c, ds) && !c.doneLog?.[ds]);
   if (ch.length) out.push(`Chores: ${join(ch.slice(0, 5).map(c => { const w = choreWho(c, ds); return c.text + (w === 'anyone' ? '' : ' for ' + name(w)); }))}.`);
