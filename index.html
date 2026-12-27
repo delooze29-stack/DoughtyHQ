@@ -5423,7 +5423,8 @@ function inviteView(g){
   if (g.status === 'declined') return `<div class="gover" style="background:var(--soft);color:inherit">🙅 Not enough people wanted to play this time.</div>`;
   const rows = g.players.map(p => `<div class="row" style="cursor:default">${av(p, 'sm')}<span class="ev-main"><b>${esc(P(p).name)}</b><span>${g.accepted?.[p] ? '✅ In' : '⏳ Waiting for an answer'}</span></span></div>`).join('')
     + (g.declined || []).map(p => `<div class="row" style="cursor:default;opacity:.6">${av(p, 'sm')}<span class="ev-main"><b>${esc(P(p).name)}</b><span>🙅 No thanks</span></span></div>`).join('');
-  const meIn = g.accepted?.[S.me], inCount = g.players.filter(p => g.accepted?.[p]).length;
+  const meIn = g.accepted?.[S.me], inCount = g.players.filter(p => g.accepted?.[p]).length, inIt = g.players.includes(S.me);
+  if (!inIt) return `<p>${esc(P(g.by).name)} has invited ${esc(namesList(g.players.filter(p => p !== g.by)))} to play. It starts as soon as everyone says yes.</p>${rows}`;
   return `<p>${esc(P(g.by).name)} has invited ${g.by === S.me ? 'everyone' : 'you'} to play. It starts as soon as everyone says yes.</p>${rows}
     ${!meIn ? `<div class="gbtns"><button class="btn primary" data-act="gameJoin" data-id="${g.id}">👍 I'm in!</button><button class="btn" data-act="gameDecline" data-id="${g.id}">No thanks</button></div>` : ''}
     ${g.by === S.me && inCount >= GAME_TYPES[g.type].min && inCount < g.players.length ? `<button class="btn" style="width:100%" data-act="gameStartNow" data-id="${g.id}">▶ Start now with the ${inCount} who are in</button>` : ''}`;
@@ -5436,7 +5437,7 @@ function waitingOn(g){
   return [];
 }
 function nudgeBar(g){
-  if (isPractice(g)) return '';
+  if (isPractice(g) || !g.players.includes(S.me)) return '';
   const who = waitingOn(g).filter(p => p !== S.me); if (!who.length) return '';
   return `<div class="gbtns" style="margin:4px 0 8px">${who.map(p => { const last = ls.get(`dhq-nudge-${g.id}-${p}`) || 0, wait = Math.ceil((last + 10 * 60e3 - Date.now()) / 60e3);
     return `<button class="btn" data-act="gameNudge" data-id="${g.id}|${p}" ${wait > 0 ? 'aria-disabled="true"' : ''}>👋 Nudge ${esc(P(p).name)}${wait > 0 ? ` <span class="muted small">(${wait}m)</span>` : ''}</button>`; }).join('')}</div>`;
@@ -5563,7 +5564,7 @@ async function startInvited(g, players){
   for (const p of players) gamePush(p, `${T.icon} ${T.name} is starting!`, g.type !== 'battleships' ? (p === players[0] ? "You're first. Your go!" : `${P(players[0]).name} goes first`) : 'Place your fleet', g.id);
 }
 async function answerInvite(id, yes){
-  const g = await S.store.get('games', id); if (!g || g.status !== 'invite') return;
+  const g = await S.store.get('games', id); if (!g || g.status !== 'invite' || !g.players.includes(S.me)) return;
   const T = GAME_TYPES[g.type];
   if (yes) {
     const accepted = { ...(g.accepted || {}), [S.me]: true };
@@ -5623,7 +5624,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v16.8</p>`);
+    <p class="muted small">Doughty HQ v16.9</p>`);
 }
 
 function sheetChangePin(){
