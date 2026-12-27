@@ -4972,35 +4972,50 @@ function rollDice(values, who){
     <div class="dicecap">${name ? `${esc(name)} rolled` : 'Rolled'} <b>${n === 1 ? values[0] : values.join(' · ')}</b>${n > 1 ? `<span class="small" style="display:block;opacity:.8;font-weight:600">${n} dice · total ${total}</span>` : ''}</div>
     <button class="diceview" type="button">${top ? '🎲 3D view' : '⬇️ Top-down view'}</button>`;
   document.body.appendChild(ov);
-  // every die gets its own throw: lots of spins that slow down, bounces that get smaller, a slide to a stop
-  const R = (a, b) => a + Math.random() * (b - a), ease = t => 1 - Math.pow(1 - t, 3);
-  const dice = $$('.dslot', ov).map((el, i) => { const v = +$('.dcube', el).dataset.v, [fx, fy] = DIE_SHOW[v], dir = i % 2 ? 1 : -1;
-    const sx = R(0, 360), sy = R(0, 360), sz = R(0, 360);
-    return { el, throwEl: $('.dthrow', el), cubeEl: $('.dcube', el), sh: $('.dshadow', el), delay: i * 90, dur: R(2300, 2800),
-      x0: -dir * R(140, 200), y0: R(-120, -60), h0: R(120, 170),
-      a0: [sx, sy, sz], a1: [fx + 360 * Math.round(R(6, 9)) * (Math.random() < .5 ? 1 : -1), fy + 360 * Math.round(R(5, 8)) * (Math.random() < .5 ? 1 : -1), R(-30, 30) + 360 * Math.round(R(2, 4)) * dir] }; });
-  const bounce = t => { // height above the felt, 0..1 of the throw height
-    const B = [[0, .32, 1], [.32, .52, .38], [.52, .66, .16], [.66, .76, .06]];
-    for (const [a, b, hgt] of B) if (t < b) { const k = (t - a) / (b - a); return a === 0 ? 1 - k * k : hgt * 4 * k * (1 - k); }
-    return 0; };
+  // every die: thrown and tumbling in the air, bounces, then rolls over a few times on the felt, spins on its face and stops
+  const R = (a, b) => a + Math.random() * (b - a), ease = t => 1 - Math.pow(1 - t, 3), clamp = t => Math.max(0, Math.min(1, t));
+  const dice = $$('.dslot', ov).map((el, i) => { const v = +$('.dcube', el).dataset.v, [fx, fy] = DIE_SHOW[v], dir = i % 2 ? 1 : -1, rolls = n > 2 ? 1 + (Math.random() < .5 ? 1 : 0) : 2;
+    return { throwEl: $('.dthrow', el), cubeEl: $('.dcube', el), sh: $('.dshadow', el), delay: i * 90, dur: R(2800, 3300), rolls, fx, fy,
+      x0: -dir * R(150, 200), y0: -R(70, 110), h0: R(110, 160),
+      s0: [R(0, 360), R(0, 360), R(0, 360)], turns: [360 * Math.round(R(5, 8)) * (Math.random() < .5 ? 1 : -1), 360 * Math.round(R(4, 7)) * (Math.random() < .5 ? 1 : -1)],
+      yaw: R(-25, 25), spinZ: R(35, 80) * dir }; });
+  const P1 = .55, P2 = .86; // in the air | rolling on the felt | spinning to a stop
+  const air = t => { const B = [[0, .5, 1], [.5, .75, .34], [.75, .9, .12], [.9, 1, .04]];
+    for (const [a, b, hgt] of B) if (t < b) { const k = (t - a) / (b - a); return a === 0 ? 1 - k * k : hgt * 4 * k * (1 - k); } return 0; };
   const t0 = performance.now();
   G.diceBusy = true;
   const frame = now => {
     if (!ov.isConnected) return;
     let all = true;
     for (const d of dice) {
-      const t = Math.max(0, Math.min(1, (now - t0 - d.delay) / d.dur)); if (t < 1) all = false;
-      const slide = ease(Math.min(1, t / .85)), x = d.x0 * (1 - slide), y = d.y0 * (1 - slide), h = bounce(t) * d.h0;
-      const spin = ease(t), a = d.a0.map((s0, k) => s0 + (d.a1[k] - s0) * spin);
-      d.throwEl.style.transform = `translate3d(${x}px, ${y}px, ${h + size / 2}px)`;
-      d.cubeEl.style.transform = `rotateZ(${a[2]}deg) rotateX(${a[0]}deg) rotateY(${a[1]}deg)`;
-      d.sh.style.transform = `translate(${x}px, ${y}px) scale(${Math.max(.35, 1 - h / 220)})`; d.sh.style.opacity = t === 0 ? 0 : Math.max(.25, .75 - h / 300);
+      const t = clamp((now - t0 - d.delay) / d.dur); if (t < 1) all = false;
+      const side = d.x0 < 0 ? -1 : 1, RX = side * d.rolls * size; // the roll starts on the side it was thrown from and ends in its spot
+      let x, y, h, roll, ax, ay, az, zspin;
+      if (t < P1) { // flying and bouncing, tumbling fast then slower
+        const k = t / P1, e = ease(k);
+        x = d.x0 + (RX - d.x0) * e; y = d.y0 * (1 - e); h = air(k) * d.h0 + size / 2;
+        ax = d.s0[0] + (d.fx + d.turns[0] - d.s0[0]) * e; ay = d.s0[1] + (d.fy + d.turns[1] - d.s0[1]) * e; az = d.s0[2] + (d.yaw - d.s0[2]) * e;
+        roll = -90 * d.rolls; zspin = d.spinZ;
+      } else if (t < P2) { // rolling over its edges across the felt
+        const k = (t - P1) / (P2 - P1), q = k * d.rolls, whole = Math.floor(q), part = q - whole, pe = part < 1 ? (1 - Math.cos(part * Math.PI)) / 2 : 1;
+        roll = -90 * d.rolls + 90 * Math.min(d.rolls, whole + pe); const phi = ((roll % 90) + 90) % 90 * Math.PI / 180;
+        x = -(roll / 90) * size * side; y = 0; h = size / 2 * (Math.cos(phi) + Math.sin(phi));
+        ax = d.fx + d.turns[0]; ay = d.fy + d.turns[1]; az = d.yaw; zspin = d.spinZ;
+      } else { // spinning round on its face and stopping
+        const k = (t - P2) / (1 - P2);
+        x = 0; y = 0; h = size / 2; roll = 0;
+        ax = d.fx + d.turns[0]; ay = d.fy + d.turns[1]; az = d.yaw; zspin = d.spinZ * (1 - ease(k));
+      }
+      d.throwEl.style.transform = `translate3d(${x}px, ${y}px, ${h}px)`;
+      d.cubeEl.style.transform = `rotateZ(${zspin}deg) rotateY(${roll * -side}deg) rotateZ(${az}deg) rotateX(${ax}deg) rotateY(${ay}deg)`;
+      const lift = h - size / 2;
+      d.sh.style.transform = `translate(${x}px, ${y}px) scale(${Math.max(.35, 1 - lift / 220)})`; d.sh.style.opacity = t === 0 ? 0 : Math.max(.25, .75 - lift / 300);
     }
     if (all) { ov.classList.add('landed'); return; }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
-  const landAt = 2900 + n * 90;
+  const landAt = 3400 + n * 90;
   return G.diceP = new Promise(res => {
     let done = false; const end = () => { if (done) return; done = true; ov.classList.add('out'); setTimeout(() => { ov.remove(); G.diceBusy = false; res(); }, 250); };
     ov.addEventListener('click', e => { if (e.target.closest('.diceview')) { const nt = !$('.dicetray', ov).classList.toggle('top') ? 'three' : 'top'; ls.set('dhq-dice-view', nt === 'top' ? 'top' : ''); e.target.textContent = nt === 'top' ? '🎲 3D view' : '⬇️ Top-down view'; return; } end(); });
@@ -5557,7 +5572,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v16.0</p>`);
+    <p class="muted small">Doughty HQ v16.1</p>`);
 }
 
 function sheetChangePin(){
