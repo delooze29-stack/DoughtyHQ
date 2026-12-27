@@ -1327,6 +1327,12 @@ async function fixWatchTimes(){
     }
   }
 }
+// remember which collapsible sections (<details>) were opened or closed, so a redraw doesn't reset them
+const detKey = d => S.tab + '|' + (d.dataset.det || (d.querySelector(':scope > summary')?.textContent || '').replace(/[\d()]+/g, '').replace(/\s+/g, ' ').trim());
+document.addEventListener('toggle', e => { const d = e.target; if (d.tagName === 'DETAILS' && d.closest('#main') && !G.detRestoring) (G.detState ||= {})[detKey(d)] = d.open; }, true);
+function restoreDetails(){ if (!G.detState) return; G.detRestoring = true;
+  $$('#main details').forEach(d => { const k = detKey(d); if (k in G.detState && d.open !== G.detState[k]) d.open = G.detState[k]; });
+  setTimeout(() => { G.detRestoring = false; }, 0); }
 function render(){
   if (!G.wfix && S.me && S.data.events?.length) { G.wfix = 1; setTimeout(fixWatchTimes, 1500); }
   if (!S.me) { $('#shell')?.remove(); renderLogin(); return; }
@@ -1340,6 +1346,7 @@ function render(){
 
   const main = $('#main'), ow = $('#scwrap'); if (ow) G.scScroll = [ow.scrollLeft, ow.scrollTop];
   main.innerHTML = (VIEWS[S.tab] || VIEWS.home)();
+  restoreDetails();
   { const sw = $('#scwrap.zoomed'); if (sw && G.scScroll) { sw.scrollLeft = G.scScroll[0]; sw.scrollTop = G.scScroll[1]; } }
   main.className = S.tab === 'chat' ? 'chatpad' : '';
   for (const k in keep) { const el = $(`#main [data-keep="${k}"]`); if (el) el.value = keep[k]; }
@@ -5305,7 +5312,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v15.0</p>`);
+    <p class="muted small">Doughty HQ v15.1</p>`);
 }
 
 function sheetChangePin(){
