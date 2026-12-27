@@ -653,6 +653,7 @@ async function reminderTick(env) {
   return deliver(env, tok, items);
 }
 // planned TV nights: reminders (day before, 12 hours, 1 hour) and, once it's over, "did you watch it? rate it"
+const TV_SITE = 'https://delooze29-stack.github.io/DoughtyHQ';
 async function watchTick(env) {
   const tok = await getToken(env), t = ukDate(), { mins } = ukClock();
   const evs = (await listWith(tok, 'events')).filter(e => (e.watch || /^📺 /.test(e.title || '')) && e.date && e.start);
@@ -667,6 +668,24 @@ async function watchTick(env) {
       for (const to of who) items.push({ to, kind: 'watch', title: '📺 ' + title, body: r === '1d' ? 'Tomorrow at ' + nice(e.start) : r === '12h' ? 'Later today at ' + nice(e.start) : 'Starts at ' + nice(e.start) + ' · in an hour', go: 'ev|' + e.id }); }
     if (since >= 0 && since < 15) for (const to of who.filter(p => !((e.seen || {}).hasOwnProperty(p))))
       items.push({ to, kind: 'watch', title: '⭐ Did you watch ' + title + '?', body: 'Tap to give it a rating', go: 'rate|' + e.id });
+  }
+  // series we're following: look in the TV guide for today's and tomorrow's episodes
+  const series = (await listWith(tok, 'watchlist')).filter(w => w.follow && w.follow.t && !w.watched);
+  if (series.length) {
+    const norm = x => String(x || '').replace(/^new:\s*/i, '').replace(/\s*[-:]\s*(christmas|new year)? ?special$/i, '').trim().toLowerCase();
+    const days = [0, 1, 2].map(k => { const d = parse(t); d.setDate(d.getDate() + k); return [k, d.toISOString().slice(0, 10)]; });
+    const guide = {}; for (const [, ds] of days) guide[ds] = await fetch(`${TV_SITE}/tv/${ds}.json`, { cf: { cacheTtl: 1800 } }).then(r => r.ok ? r.json() : null).catch(() => null);
+    const nice = s => { const [h, m] = s.split(':').map(Number); return (h % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : '') + (h < 12 ? 'am' : 'pm'); };
+    for (const w of series) {
+      const fans = Object.keys(w.status === 'watching' ? (w.carry || {}) : (w.votes || {})).filter(p => (w.status === 'watching' ? w.carry : w.votes)[p]);
+      const to = fans.length ? fans : [w.by];
+      for (const [day, ds] of days) { const g = guide[ds]; if (!g) continue;
+        for (const r of g.p.filter(r => norm(r.t) === w.follow.t && (!w.follow.ch || (g.channels[r.c] || {}).n === w.follow.ch))) {
+          const until = day * 1440 + toMins(r.s) - mins, ch = (g.channels[r.c] || {}).n || '';
+          for (const k of (w.remind || [])) { const o = OFF[k]; if (o && until <= o && until > o - 15)
+            for (const p of to) items.push({ to: p, kind: 'watch', title: '📺 ' + w.title, body: (k === '1d' ? 'Tomorrow at ' : k === '12h' ? 'Later today at ' : 'Starts at ') + nice(r.s) + ' on ' + ch + (k === '1h' ? ' · in an hour' : ''), go: 'tv|' }); }
+        } }
+    }
   }
   return items.length ? deliver(env, tok, items) : 0;
 }
