@@ -646,10 +646,14 @@ async function reminderTick(env) {
     const [h, m] = r.time.split(':').map(Number), at = h * 60 + m;
     return at <= mins && at > mins - 15;
   });
-  if (!rs.length) return 0;
+  const all = await listWith(tok, 'reminders'), wk = (() => { const d = parse(t); d.setDate(d.getDate() - 7); return d.toISOString().slice(0, 10); })();
+  const late = all.filter(r => r.repeat === 'once' && !r.paused && !r.dismissed && r.date && r.date < t && r.date >= wk && !(r.doneLog || {})[r.date] && r.time && (() => { const [h, m] = r.time.split(':').map(Number), at = h * 60 + m; return at <= mins && at > mins - 15; })());
+  if (!rs.length && !late.length) return 0;
   const items = [];
   for (const r of rs) for (const to of (r.who && r.who.length ? r.who : FAMILY))
     items.push({ to, kind: 'reminders', title: '⏰ ' + r.text + (remTurn(r, t) ? ' · ' + remTurn(r, t) : ''), body: 'Tap Done in Doughty HQ when it\'s sorted', go: 'reminders|' });
+  for (const r of late) for (const to of (r.who && r.who.length ? r.who : FAMILY))
+    items.push({ to, kind: 'reminders', title: '⚠️ Still not done: ' + r.text, body: 'This was due ' + r.date.split('-').reverse().slice(0, 2).join('/') + '. Tap Done, move it, or make it a job', go: 'reminders|' });
   return deliver(env, tok, items);
 }
 // planned TV nights: reminders (day before, 12 hours, 1 hour) and, once it's over, "did you watch it? rate it"
