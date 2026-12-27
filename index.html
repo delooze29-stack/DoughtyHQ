@@ -3356,7 +3356,7 @@ async function timeoutTurn(g){
 function nextTurnPatch(g){
   let t = g.turn, guard = 0;
   do { t++; guard++; } while ((g.type === 'battleships' || g.type === 'animal') && (g.out || []).includes(g.players[t % g.players.length]) && guard < 10);
-  return { turn: t, turnOpened: null, turnKey: (g.turnKey || 0) + 1 };
+  return { turn: t, turnOpened: null, turnAt: Date.now(), turnKey: (g.turnKey || 0) + 1 };
 }
 
 /* ---- local state for the game screen ---- */
@@ -3444,6 +3444,9 @@ function scrabbleCheck(g, pl = G.placed){
   return { words, bingo, total: words.reduce((a, x) => a + x.pts, 0) + bingo };
 }
 const HINTS = 3, HINT_COST = 5;
+// how long this go took: t = since it became their turn (everyone else waiting), o = since they opened it (thinking)
+function goTime(g){ const now = Date.now(), start = g.turnAt || (g.log || []).slice(-1)[0]?.at || 0;
+  return clean({ t: start && now > start ? Math.round((now - start) / 1000) : undefined, o: g.turnOpened && now > g.turnOpened ? Math.round((now - g.turnOpened) / 1000) : undefined }); }
 let DICT_BY_LEN = null;
 function findMoves(g, rack, limitMs = 2500){
   if (!DICT) return null;
@@ -3543,7 +3546,7 @@ function scZoomOf(){ if (G.zoom == null) { const z = +(ls.get('dhq-sc-zoom-' + S
 const scPad = z => z > 1 ? Math.round(62 * z + 50) : 0;   // the table only shows once you zoom in
 const scTableStyle = z => `--z:${z};--pad:${scPad(z)}px;width:calc(${z * 100}% + ${2 * scPad(z)}px);padding:${scPad(z)}px`;
 // table things drawn from above. Everyone picks their own drink (saved with their colour and badge)
-const SC_DRINKS = [['tea', '🫖', 'Tea'], ['coffee', '☕', 'Coffee'], ['beer', '🍺', 'Beer'], ['juice', '🧃', 'Juice'], ['milk', '🥛', 'Milk'], ['water', '💧', 'Water']];
+const SC_DRINKS = [['tea', '🫖', 'Tea'], ['coffee', '☕', 'Coffee'], ['beer', '🍺', 'Beer'], ['juice', '🧃', 'Juice'], ['milk', '🥛', 'Milk'], ['water', '💧', 'Water'], ['wine', '🍷', 'Wine'], ['shake', '💪', 'Protein shake']];
 const WATER_ICON = '<svg class="dicon" viewBox="0 0 40 48" aria-hidden="true"><path d="M7 4 H33 L29.5 44 H10.5 Z" fill="#e8f6ff" stroke="#9cc9e2" stroke-width="2" stroke-linejoin="round"/><path d="M9.3 16 H30.7 L29.5 44 H10.5 Z" fill="#8fd0f5"/><ellipse cx="20" cy="16" rx="10.7" ry="2" fill="#c4e8fb"/><rect x="13" y="20" width="7" height="7" rx="1.5" fill="#ffffffb0" transform="rotate(12 16 23)"/><circle cx="24" cy="32" r="1.3" fill="#fff"/><circle cx="22" cy="38" r="1" fill="#fff"/><path d="M11 8 L13 40" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/></svg>';
 const drinkIcon = k => k === 'water' ? WATER_ICON : SC_DRINKS.find(d => d[0] === k)?.[1] || '🫖';
 const drinkOf = p => S.data.profiles?.find(x => x.id === p)?.drink || (p === 'jessica' ? 'juice' : 'tea');
@@ -3559,6 +3562,13 @@ function scDrink(p){
   if (d === 'tea') return mug('#b9845a');
   if (d === 'coffee') return mug('#4a2a14', `<circle cx="50" cy="50" r="22" fill="none" stroke="#a8754a" stroke-width="2.5" opacity=".8"/><path d="M50 58 C38 49 41 40 47 42 C49 43 50 45 50 46 C50 45 51 43 53 42 C59 40 62 49 50 58Z" fill="#d9b48a"/>`);
   if (d === 'beer') return glass(`<circle cx="50" cy="50" r="34" fill="#e0a526"/><circle cx="50" cy="50" r="30" fill="#fff6e0"/>${[[40, 42, 3], [58, 46, 2.5], [48, 60, 3.5], [62, 58, 2], [36, 56, 2], [52, 36, 2]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#e8d6a8" stroke-width="1"/>`).join('')}`);
+  if (d === 'wine') return `<svg class="drink" viewBox="0 0 100 100">${shadow}<circle cx="50" cy="50" r="40" fill="#f4f9fc" stroke="#c9dde8" stroke-width="2.5"/><circle cx="50" cy="50" r="30" fill="#6d1530"/><circle cx="50" cy="50" r="30" fill="url(#${id}v)"/>
+    <defs><radialGradient id="${id}v" cx=".38" cy=".38"><stop offset="0" stop-color="#b8325a"/><stop offset=".7" stop-color="#7a1a37" stop-opacity=".3"/><stop offset="1" stop-color="#3d0a1a" stop-opacity=".6"/></radialGradient></defs>
+    <ellipse cx="40" cy="38" rx="8" ry="4" fill="#fff" opacity=".35" transform="rotate(-35 40 38)"/><circle cx="50" cy="50" r="5" fill="#ffffff22"/>${shine}</svg>`;
+  if (d === 'shake') return `<svg class="drink" viewBox="0 0 100 100">${shadow}<circle cx="50" cy="50" r="38" fill="${c}"/><circle cx="50" cy="50" r="38" fill="url(#${id}m)"/><circle cx="50" cy="50" r="31" fill="#2b2b2b"/><circle cx="50" cy="50" r="28" fill="#8d5b3e"/>
+    <defs><radialGradient id="${id}m" cx=".3" cy=".3"><stop offset="0" stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></radialGradient></defs>
+    ${[[42, 42, 4], [56, 46, 3], [48, 58, 3.5], [60, 58, 2.5], [38, 54, 2.5], [52, 36, 2]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#c9a07e" opacity=".8"/>`).join('')}
+    <path d="M36 48 Q50 38 64 50 Q54 62 40 58" fill="none" stroke="#5a3826" stroke-width="2.5" stroke-linecap="round"/><rect x="74" y="20" width="10" height="16" rx="3" fill="#2b2b2b" transform="rotate(38 79 28)"/>${shine}</svg>`;
   if (d === 'milk') return glass(`<circle cx="50" cy="50" r="33" fill="#fbfbf8"/><circle cx="50" cy="50" r="33" fill="none" stroke="#e6e6e0" stroke-width="2"/>`);
   if (d === 'water') return `<svg class="drink" viewBox="0 0 100 100">${shadow}<defs><radialGradient id="${id}w" cx=".42" cy=".4" r=".6"><stop offset="0" stop-color="#e9f7ff"/><stop offset=".75" stop-color="#bfe3f7"/><stop offset="1" stop-color="#93cbea"/></radialGradient></defs>
     <circle cx="50" cy="50" r="40" fill="#ffffff55" stroke="#d7ecf8" stroke-width="5"/><circle cx="50" cy="50" r="40" fill="none" stroke="#9cc9e2" stroke-width="1.2"/><circle cx="50" cy="50" r="34" fill="url(#${id}w)"/>
@@ -3629,11 +3639,12 @@ function scProg(g){
 }
 function scStats(g){
   const prog = scProg(g), ps = g.players, tot = Object.fromEntries(ps.map(p => [p, 0])), series = Object.fromEntries(ps.map(p => [p, [0]]));
-  const st = Object.fromEntries(ps.map(p => [p, { goes: 0, pts: 0, best: null, bingos: 0, hints: 0, maxBehind: 0, hot: 0, hotAt: 0, run: [] }]));
+  const st = Object.fromEntries(ps.map(p => [p, { goes: 0, pts: 0, best: null, bingos: 0, hints: 0, maxBehind: 0, hot: 0, hotAt: 0, run: [], wait: 0, timed: 0, think: 0, thought: 0, slowest: 0 }]));
   let leader = null, changes = 0, biggest = { by: 0, p: null };
   prog.forEach((m, i) => { const S2 = st[m.p]; if (!S2) return;
     tot[m.p] += m.n;
     if (!m.h) { S2.goes++; S2.pts += m.n; S2.run.push(m.n); if (S2.run.length > 3) S2.run.shift(); const r = S2.run.reduce((a, b) => a + b, 0); if (r > S2.hot) { S2.hot = r; S2.hotAt = i; } }
+    if (m.t) { S2.wait += m.t; S2.timed++; if (m.t > S2.slowest) S2.slowest = m.t; } if (m.o) { S2.think += m.o; S2.thought++; }
     if (m.h) S2.hints++; if (m.b) S2.bingos++; if (m.w && (!S2.best || m.n > S2.best.n)) S2.best = { w: m.w, n: m.n };
     ps.forEach(p => series[p].push(tot[p]));
     const top = Math.max(...ps.map(p => tot[p])), lead = ps.filter(p => tot[p] === top);
@@ -3658,6 +3669,14 @@ function scGraph(g, S2){
   return `<svg class="scgraph" viewBox="0 0 ${W} ${H}" role="img" aria-label="Running scores">${grid}${lines}</svg>
     <div class="sclegend">${ps.map(p => `<span><i style="background:${P(p).color || '#888'}"></i>${esc(P(p).name)}</span>`).join('')}</div>`;
 }
+const dur = sec => { if (!sec) return '–'; const m = Math.round(sec / 60); if (m < 1) return `${sec}s`; if (m < 60) return `${m}m`; const h = Math.floor(m / 60); return h < 24 ? `${h}h ${m % 60}m` : `${Math.floor(h / 24)}d ${h % 24}h`; };
+function scTimeHTML(g, S2){
+  const ps = g.players.filter(p => S2.st[p].timed); if (!ps.length) return '';
+  const worst = [...ps].sort((a, b) => S2.st[b].wait - S2.st[a].wait)[0];
+  return `<table class="scst"><tr><th></th><th>Avg go</th><th>Thinking</th><th>Slowest</th><th>Kept waiting</th></tr>${ps.map(p => { const t = S2.st[p];
+    return `<tr><td>${av(p, 'sm')}</td><td>${dur(Math.round(t.wait / t.timed))}</td><td>${t.thought ? dur(Math.round(t.think / t.thought)) : '–'}</td><td>${dur(t.slowest)}</td><td>${p === worst && ps.length > 1 ? '🐌 ' : ''}${dur(t.wait)}</td></tr>`; }).join('')}</table>
+    <p class="small muted" style="margin:4px 0 0">"Avg go" is from their turn starting to playing. "Thinking" is from opening the game to playing.</p>`;
+}
 const MOM_IC = { 1: '🔥 on fire', 0: '➡️ steady', '-1': '🥶 cooling off' };
 function scStatsHTML(g){
   const S2 = scStats(g); if (!S2.prog.length) return '';
@@ -3665,6 +3684,7 @@ function scStatsHTML(g){
     return `<tr><td>${av(p, 'sm')}</td><td>${t.goes ? (t.pts / t.goes).toFixed(1) : '–'}</td><td>${t.best ? `${esc(t.best.w)} <b>${t.best.n}</b>` : '–'}</td><td>${t.bingos || '–'}</td><td class="small">${g.status === 'done' ? '' : MOM_IC[m.dir]}</td></tr>`; }).join('');
   return `<details class="sccard scstats"><summary>📈 Stats &amp; momentum</summary>${scGraph(g, S2)}
     <table class="scst"><tr><th></th><th>Avg/go</th><th>Best word</th><th>7-tile</th><th>${g.status === 'done' ? '' : 'Form'}</th></tr>${rows}</table>
+    ${scTimeHTML(g, S2)}
     <p class="small muted" style="margin:6px 0 0">Lead changed ${S2.changes} time${S2.changes === 1 ? '' : 's'}${S2.biggest.p ? ` · biggest lead ${S2.biggest.by} (${esc(P(S2.biggest.p).name)})` : ''}</p>
     ${g.status === 'done' ? `<button class="btn" style="width:100%;margin-top:8px" data-act="scReport" data-id="${g.id}">📰 Read the match report</button>` : ''}</details>`;
 }
@@ -3683,10 +3703,13 @@ function scReportText(g){
   if (bestP) para.push(`Word of the game: ${N(bestP)}'s ${st[bestP].best.w} for ${st[bestP].best.n}.`);
   const bingos = g.players.filter(p => st[p].bingos); if (bingos.length) para.push(bingos.map(p => `${N(p)} used all seven tiles ${st[p].bingos === 1 ? 'once' : st[p].bingos + ' times'}`).join(', ') + ' 🎉.');
   const hot = [...g.players].sort((a, b) => st[b].hot - st[a].hot)[0]; if (hot && st[hot].hot >= 60) para.push(`Hottest spell: ${N(hot)} scored ${st[hot].hot} in three goes.`);
+  const timed = g.players.filter(p => st[p].timed);
+  if (timed.length > 1) { const slow = [...timed].sort((a, b) => st[b].wait - st[a].wait)[0], quick = [...timed].sort((a, b) => st[a].wait / st[a].timed - st[b].wait / st[b].timed)[0];
+    para.push(`${N(slow)} kept everyone waiting the most, ${dur(st[slow].wait)} in total (slowest go ${dur(st[slow].slowest)}).${quick !== slow ? ` ${N(quick)} was the quickest, averaging ${dur(Math.round(st[quick].wait / st[quick].timed))} a go.` : ''}`); }
   const hints = g.players.filter(p => st[p].hints); if (hints.length) para.push(`Hints used: ${hints.map(p => `${N(p)} ${st[p].hints}`).join(', ')}.`);
   out.push(`<p>${esc(para.join(' '))}</p>`);
   out.push(`<table class="scst"><tr><th></th><th>Goes</th><th>Avg/go</th><th>Best</th></tr>${S2.order.map(p => `<tr><td>${av(p, 'sm')} ${esc(N(p))}</td><td>${st[p].goes}</td><td>${st[p].goes ? (st[p].pts / st[p].goes).toFixed(1) : '–'}</td><td>${st[p].best ? st[p].best.n : '–'}</td></tr>`).join('')}</table>`);
-  return { head, html: out.join('') + scGraph(g, S2) };
+  return { head, html: out.join('') + scGraph(g, S2) + scTimeHTML(g, S2) };
 }
 function scReportCards(){
   const seen = ls.get('dhq-rp-seen-' + S.me) || [];
@@ -4823,7 +4846,7 @@ function sc3dOpen(){
       return cyl(D, H, `radial-gradient(circle at 35% 35%,${c},${c} 60%,#0003)`) + disc(D * .82, H + .5, '#f1ede6') + disc(D * .7, H - 1.5 * u, `radial-gradient(circle at 40% 40%,${liquid}cc,${liquid})`)
         + `<div class="s3handle" style="width:${H * .7}px;height:${H * .7}px;border:${u * 1.4}px solid ${c};transform:translate(${D / 2 - u}px,-50%) translateZ(${H * .5}px) rotateX(90deg)"></div>` + steam(H);
     }
-    const fill = { beer: '#e0a526', milk: '#fbfbf8', water: '#cfeaf8', juice: '#ffa726' }[d] || '#ffa726';
+    const fill = { beer: '#e0a526', milk: '#fbfbf8', water: '#cfeaf8', juice: '#ffa726', wine: '#7a1a37', shake: '#8d5b3e' }[d] || '#ffa726';
     return Array.from({ length: 10 }, (_, i) => disc(D * .86, i * H / 9, i < 8 ? fill + 'ee' : '#eef8ffaa', 'box-shadow:inset 0 0 0 2px #ffffff88')).join('')
       + (d === 'beer' ? disc(D * .84, H * .9, 'radial-gradient(circle,#fff6e0,#f1e2b8)') : '') + (d === 'water' ? `<div class="s3ice" style="transform:translateZ(${H * .8}px)"></div>` : '')
       + (d === 'juice' ? `<div class="s3straw" style="height:${H * 1.5}px;transform:translateZ(${H * .4}px) rotateX(-75deg) rotateY(18deg)"></div>` : '');
@@ -5064,7 +5087,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v14.3</p>`);
+    <p class="muted small">Doughty HQ v14.4</p>`);
 }
 
 function sheetChangePin(){
@@ -5360,13 +5383,13 @@ const GAME_ACT = {
     const rack = myRack(g), out = [...G.swap].map(i => rack[i]), keep = rack.filter((_, i) => !G.swap.has(i)), bag = bagOf(g);
     const drawn = bag.splice(0, out.length); bag.push(...out); shuffleArr(bag);
     const patch = { racks: { ...g.racks, [S.me]: gEnc([...keep, ...drawn].join(''), g.id + S.me) }, bag: gEnc(bag.join(''), g.id), passes: (g.passes || 0) + 1,
-      log: [...(g.log || []), { pid: S.me, swap: out.length, at: Date.now(), away: awayForMove(g) }].slice(-40), prog: [...scProg(g), { p: S.me, n: 0, s: 1 }], updatedAt: Date.now(), ...nextTurnPatch(g) };
+      log: [...(g.log || []), { pid: S.me, swap: out.length, at: Date.now(), away: awayForMove(g) }].slice(-40), prog: [...scProg(g), { p: S.me, n: 0, s: 1, ...goTime(g) }], updatedAt: Date.now(), ...nextTurnPatch(g) };
     G.swapMode = false; G.swap = new Set(); await S.store.update('games', g.id, clean(patch));
     gamePush(curPid({ ...g, ...patch }), '🔤 Your go in Scrabble!', `${P(S.me).name} swapped tiles`, g.id);
   }),
   gPass: guard(async () => {
     const g = (S.data.games || []).find(x => x.id === S.gameId); if (!g || !isMyTurn(g) || !await ask('Pass your go?')) return;
-    const patch = { passes: (g.passes || 0) + 1, log: [...(g.log || []), { pid: S.me, pass: true, at: Date.now(), away: awayForMove(g) }].slice(-40), prog: [...scProg(g), { p: S.me, n: 0 }], updatedAt: Date.now(), ...nextTurnPatch(g) };
+    const patch = { passes: (g.passes || 0) + 1, log: [...(g.log || []), { pid: S.me, pass: true, at: Date.now(), away: awayForMove(g) }].slice(-40), prog: [...scProg(g), { p: S.me, n: 0, ...goTime(g) }], updatedAt: Date.now(), ...nextTurnPatch(g) };
     if (patch.passes >= g.players.length * 2) Object.assign(patch, scrabbleEndPatch({ ...g, ...patch }));
     G.placed = []; await S.store.update('games', g.id, clean(patch));
     if (patch.status !== 'done') gamePush(curPid({ ...g, ...patch }), '🔤 Your go in Scrabble!', `${P(S.me).name} passed`, g.id);
@@ -5379,7 +5402,7 @@ const GAME_ACT = {
     const newRack = [...keep, ...drawn], scores = { ...g.scores, [S.me]: (g.scores?.[S.me] || 0) + chk.total };
     const patch = { board, scores, racks: { ...g.racks, [S.me]: gEnc(newRack.join(''), g.id + S.me) }, bag: gEnc(bag.join(''), g.id), passes: 0, lastCells: G.placed.map(p => p.r + ',' + p.c),
       log: [...(g.log || []), clean({ pid: S.me, words: chk.words.map(w => w.w), bd: chk.words.map(w => w.bd), bx: chk.words.map(w => w.bx), pts: chk.total, bingo: chk.bingo || undefined, at: Date.now(), away: awayForMove(g) })].slice(-40),
-      prog: [...scProg(g), clean({ p: S.me, n: chk.total, w: chk.words[0]?.w, b: chk.bingo ? 1 : undefined })], updatedAt: Date.now(), ...nextTurnPatch(g) };
+      prog: [...scProg(g), clean({ p: S.me, n: chk.total, w: chk.words[0]?.w, b: chk.bingo ? 1 : undefined, ...goTime(g) })], updatedAt: Date.now(), ...nextTurnPatch(g) };
     if (!g.best || chk.total > g.best.pts) patch.best = { pid: S.me, words: chk.words.map(w => w.w), pts: chk.total };
     if (!newRack.length && !bag.length) Object.assign(patch, scrabbleEndPatch({ ...g, ...patch }));
     G.placed = []; G.sel = null;
