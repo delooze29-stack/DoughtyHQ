@@ -3940,7 +3940,26 @@ function gReportText(g){
     `Final standings: ${order.map(p => `${N(p)} ${stand.v[p] || 0}`).join(', ')}. ${N(w)} wins it.`]));
   else s.push(pick([`${N(w)} got the better of ${list(others.map(N))}.`, `${N(w)} beat ${list(others.map(N))}${many ? ' in a crowded field' : ''}.`]));
   // game-specific colour
-  if (g.type === 'snakes') ps.forEach(p => { const l = cnt(p, /ladder/), sn = cnt(p, /snake/); if (l + sn >= 2) s.push(pick([`${N(p)} climbed ${l} ladder${l === 1 ? '' : 's'} and slid down ${sn} snake${sn === 1 ? '' : 's'}${sn > l ? '. Not their day' : ''}.`, `${N(p)}: ${l} up, ${sn} down.`])); });
+  if (g.type === 'snakes') {
+    const B = slBoard(g), hr = new Date(g.endedAt || Date.now()).getHours(), tod = hr < 12 ? 'morning' : hr < 17 ? 'afternoon' : hr < 21 ? 'evening' : 'night';
+    const moves = p => tl.filter(m => m.p === p && m.tx);
+    const lad = p => moves(p).map(m => +(m.tx.match(/ladder to (\d+)/) || [])[1]).filter(Boolean).map(to => { const L = B.ladders.find(x => x[1] === to); return L ? { from: L[0], to } : null; }).filter(Boolean);
+    const snk = p => moves(p).map(m => +(m.tx.match(/snake to (\d+)/) || [])[1]).filter(Boolean).map(to => { const X = B.snakes.find(x => x[1] === to); return X ? { from: X[0], to } : null; }).filter(Boolean);
+    const sixes = p => moves(p).filter(m => /rolled a 6/.test(m.tx)).length;
+    ps.forEach(p => { const L = lad(p), Sn = snk(p), nm = N(p), up = L.reduce((a, x) => a + x.to - x.from, 0), down = Sn.reduce((a, x) => a + x.from - x.to, 0);
+      const bigS = [...Sn].sort((a, b) => (b.from - b.to) - (a.from - a.to))[0], bigL = [...L].sort((a, b) => (b.to - b.from) - (a.to - a.from))[0];
+      if (Sn.length >= 3 && Sn.length > L.length) s.push(pick([`It was a slippery ${tod} for ${nm}, sliding down ${Sn.length} snakes${bigS ? `, including a nasty one from ${bigS.from} all the way down to ${bigS.to}` : ''}.`,
+        `${nm} spent most of the ${tod} on the slide, going down ${Sn.length} snakes and losing ${down} squares in total.`, `Snakes everywhere for ${nm}: ${Sn.length} of them${bigS ? `, the worst from ${bigS.from} to ${bigS.to}` : ''}. Somebody call a snake charmer 🐍.`]));
+      else if (Sn.length) s.push(pick([`${nm} slid down ${Sn.length === 1 ? 'just the one snake' : Sn.length + ' snakes'}${bigS && bigS.from - bigS.to >= 25 ? `, but the ${bigS.from} to ${bigS.to} one really hurt` : ''}.`, `${nm} only met ${Sn.length === 1 ? 'one snake' : Sn.length + ' snakes'} all game.`]));
+      else s.push(pick([`${nm} didn't touch a single snake. Charmed life 🍀.`, `Not one snake for ${nm} all ${tod}.`]));
+      if (L.length <= 2 && Sn.length >= 3) s.push(pick([`${nm} seemed to be afraid of heights, only climbing ${L.length === 1 ? 'one ladder' : L.length ? L.length + ' ladders' : 'no ladders at all'}.`, `Ladders were in short supply for ${nm}: ${L.length || 'none'}.`]));
+      else if (L.length >= 4) s.push(Sn.length ? pick([`${nm} was up and down like a window cleaner, climbing ${L.length} ladders (${up} squares gained).`, `${nm} found ${L.length} ladders and climbed ${up} squares in total 🪜.`]) : pick([`${nm} went up ${L.length} ladders (${up} squares gained) without a snake in sight. Talk about a head for heights 🪜.`, `${L.length} ladders and ${up} squares gained for ${nm}. All up, no down!`]));
+      else if (L.length) s.push(pick([`${nm} climbed ${L.length === 1 ? 'one ladder' : L.length + ' ladders'}${bigL ? `, the best from ${bigL.from} up to ${bigL.to}` : ''}.`, `${L.length === 1 ? 'One ladder' : L.length + ' ladders'} for ${nm}${bigL && bigL.to - bigL.from >= 20 ? `, with a lovely climb from ${bigL.from} to ${bigL.to}` : ''}.`]));
+      const sx = sixes(p); if (sx >= 4) s.push(pick([`${nm} rolled ${sx} sixes, earning plenty of extra goes 🎲.`, `${sx} sixes for ${nm}. Lucky hands!`])); });
+    const all = ps.flatMap(p => lad(p).map(x => ({ ...x, p }))), best = all.sort((a, b) => (b.to - b.from) - (a.to - a.from))[0];
+    if (best && best.to - best.from >= 30 && ps.length > 1) s.push(pick([`Climb of the game: ${N(best.p)}'s ladder from ${best.from} to ${best.to}, ${best.to - best.from} squares in one go.`, `The biggest leap was ${N(best.p)} shooting up from ${best.from} to ${best.to}.`]));
+    const runner = order.find(p => p !== w); if (w && runner && (stand.v[runner] || 0) >= 90) s.push(pick([`${N(runner)} was just ${100 - stand.v[runner]} squares from the finish. So close!`, `Agonising for ${N(runner)}, stuck on ${stand.v[runner]} at the end.`]));
+  }
   if (g.type === 'bowling') ps.forEach(p => { const k = (txt.filter((x, i) => tl[i].p === p).join(' ').match(/(\d+) strike/) || [])[1]; if (k) s.push(pick([`${N(p)} knocked down ${k} strike${k === '1' ? '' : 's'} 🎳.`, `Strikes for ${N(p)}: ${k}.`])); });
   if (g.type === 'battleships') { const B = g.bstat || {}; ps.forEach(p => { const b = B[p]; if (b?.shots) s.push(`${N(p)} fired ${b.shots} shot${b.shots === 1 ? '' : 's'}, hitting ${b.hits} (${Math.round(100 * b.hits / b.shots)}%)${b.sunk ? ` and sinking ${b.sunk} ship${b.sunk === 1 ? '' : 's'}` : ''}.`); });
     const ko = (g.out || []); if (ko.length && many) s.push(`First out of the water: ${N(ko[0])}.`); }
@@ -3955,12 +3974,13 @@ function gReportText(g){
     if (slow !== quick) s.push(pick([`${N(slow)} kept everyone waiting the most, ${dur(st[slow].wait)} in total. ${N(quick)} was the quickest at ${dur(Math.round(avg(quick)))} a go.`,
       `If you were twiddling your thumbs, blame ${N(slow)}: ${dur(Math.round(avg(slow)))} a go. ${N(quick)} played at ${dur(Math.round(avg(quick)))} a go.`]));
     const L = [...timed].sort((a, b) => st[b].slowest - st[a].slowest)[0]; if (st[L].slowest >= 3600) s.push(pick([`Longest go: ${N(L)}, ${dur(st[L].slowest)}${st[L].slowest >= 4 * 3600 ? '. Was there a nap? 😴' : '. The tension was unbearable.'}`, `${N(L)} once took ${dur(st[L].slowest)} over a single go.`])); }
-  const look = ps.filter(p => st[p].away);
-  look.forEach(p => { const x = st[p], share = x.goes ? x.away / x.goes : 0;
+  const look = ps.filter(p => st[p].away), luck = ['snakes', 'dogs', 'animal', 'bowling'].includes(g.type);
+  if (luck) { look.forEach(p => { const x = st[p]; if (x.away >= 3) s.push(pick([`${N(p)} kept nipping out of the app (${x.away} goes), which might explain the waiting.`, `${N(p)} wandered off mid-go ${x.away} times. Put the kettle on, did we? ☕`])); }); }
+  else look.forEach(p => { const x = st[p], share = x.goes ? x.away / x.goes : 0;
     s.push(share >= .5 || x.away >= 5 ? pick([`${N(p)} left the app on ${x.away} of ${x.goes} goes. Getting tips from somewhere, were we? 🤔`, `${N(p)} kept popping out of the app (${x.away} goes). The stewards are looking into it 🧐.`])
       : share >= .25 || x.away >= 3 ? pick([`${N(p)} left the app mid-go ${x.away} times. Hmm 🤨.`, `A few sneaky trips out of the app from ${N(p)} (${x.away}).`])
       : `${N(p)} nipped out of the app ${x.away === 1 ? 'once' : x.away + ' times'}, probably just a text.`); });
-  if (!look.length && tl.length > 4) s.push(pick([`Nobody left the app mid-go. Very honourable 😇.`, `A clean game, nobody looked away 😇.`]));
+  if (!look.length && tl.length > 4 && !luck) s.push(pick([`Nobody left the app mid-go. Very honourable 😇.`, `A clean game, nobody looked away 😇.`]));
   s.push(W.length === 1 ? pick([`${N(w)} takes the bragging rights.`, `Rematch, ${many ? 'everyone' : N(others[0])}?`, `${N(w)} will be unbearable at tea time.`, `${N(w)}, take a bow.`]) : pick([`Decider, anyone?`, `Same again tomorrow?`]));
   const tbl = timed.length ? `<table class="scst"><tr><th></th><th>Goes</th><th>Avg go</th><th>Kept waiting</th><th>👀</th></tr>${ps.map(p => `<tr><td>${av(p, 'sm')} ${esc(N(p))}</td><td>${st[p].goes}</td><td>${st[p].timed ? dur(Math.round(avg(p))) : '–'}</td><td>${st[p].timed ? dur(st[p].wait) : '–'}</td><td>${st[p].away || '–'}</td></tr>`).join('')}</table>` : '';
   const html = `<h3 class="rph">${esc(head)}</h3>${stand ? `<p class="rpscore">${order.map(p => `${esc(N(p))} <b>${stand.v[p] || 0}</b>`).join(' · ')}</p>` : ''}${s.join(' ').split('¶').map(x => x.trim()).filter(Boolean).map(x => `<p class="rptxt">${esc(x)}</p>`).join('')}${tbl}`;
@@ -5603,7 +5623,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v16.6</p>`);
+    <p class="muted small">Doughty HQ v16.7</p>`);
 }
 
 function sheetChangePin(){
