@@ -4925,14 +4925,14 @@ function viewSnakes(g){
     return `<g id="slp-${p}" class="slp" transform="translate(${x},${y})">${slPieceSVG(g, p)}</g>`; }).join('');
   const me = g.players.includes(S.me), myPc = g.pieces?.[S.me] || 'me';
   const lastTxt = L ? `${esc(P(L.pid).name)} rolled a <b>${L.roll}</b>${L.kind === 'ladder' ? ` and climbed a ladder to ${L.to} 🪜` : L.kind === 'snake' ? ` and slid down a snake to ${L.to} 🐍` : ` and moved to ${L.to}`}${L.bounce ? ' (bounced back off 100)' : ''}` : '';
-  return `${turnBar(g, ` · ${B.ic} ${B.name} board`)}
+  return `${turnBar(g, ` · ${B.ic} ${B.name} board${g.opts?.exact ? ' · 🎯 exact finish' : ''}`)}
     <div class="qkey">${g.players.map(p => `<svg width="20" height="20" viewBox="-10 -10 20 20" style="vertical-align:-5px">${slPieceSVG(g, p)}</svg> ${esc(P(p).name)} <b>${g.pos?.[p] || 'start'}</b>`).join(' &nbsp; ')}</div>
     <div class="slwrap" style="background:${B.bg}"><svg class="slb" viewBox="-20 -2 324 304">${slBoardSVG(B)}${pieces}</svg></div>
     ${lastTxt ? `<p class="small" style="text-align:center;margin:6px 0">${lastTxt}</p>` : ''}
     ${mine && g.status === 'playing' ? `<div class="sldice"><button class="btn primary big" style="width:100%" data-act="slRoll" ${G.slRolling ? 'aria-disabled="true"' : ''}>${G.slRolling ? `<span class="sldie spin">${G.slFace || '🎲'}</span> Rolling…` : '🎲 Roll the dice'}</button></div>` : ''}
     ${me && g.status === 'playing' ? `<details class="glog"><summary>Change my piece</summary><div class="slpick">${SL_PIECES.map(pc => `<button class="${pc === myPc ? 'on' : ''}" data-act="slPiece" data-id="${pc}">${pc === 'me' ? `<svg width="26" height="26" viewBox="-10 -10 20 20">${slPieceSVG({ pieces: {} }, S.me)}</svg>` : pc}</button>`).join('')}</div></details>` : ''}
     ${gameLog(g)}
-    <details class="glog"><summary>How to play</summary><ul><li>Roll the dice and move along. Land at the bottom of a ladder to climb up, land on a snake's head and you slide down.</li><li>Roll a 6 and you get another go!</li><li>You need the exact number to land on 100. Too many and you bounce back.</li></ul></details>`;
+    <details class="glog"><summary>How to play</summary><ul><li>Roll the dice and move along. Land at the bottom of a ladder to climb up, land on a snake's head and you slide down.</li><li>Roll a 6 and you get another go!</li>${g.opts?.exact ? '<li>You need the exact number to land on 100. Too many and you bounce back.</li>' : '<li>Reach or pass 100 and you win. No exact roll needed.</li>'}</ul></details>`;
 }
 function slAnimate(){
   const A = G.slAnim; if (!A) return;
@@ -5575,7 +5575,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v16.3</p>`);
+    <p class="muted small">Doughty HQ v16.4</p>`);
 }
 
 function sheetChangePin(){
@@ -5665,6 +5665,7 @@ const GAME_ACT = {
     openSheet(`${T.icon} New ${T.name}`, `<p class="muted small" style="margin-top:0">${T.max === 2 ? 'Who are you playing against?' : `Who's playing? (${T.min} to ${T.max} players, you're in already)`}</p>
       <div class="chips">${PEOPLE.map(p => `<button type="button" class="chip person ${p.id === S.me ? 'on' : ''}" ${p.id === S.me ? '' : 'data-act="chip"'} data-id="${p.id}"><span style="color:${P(p.id).color}">●</span> ${esc(P(p.id).name)}</button>`).join('')}</div>
       ${type === 'scrabble' ? `<p class="muted small" style="margin:12px 0 4px">Which words are allowed?</p><div class="seg" id="scWords"><button class="on" data-act="segPick2" data-id="scWords|uk" data-v="uk">🇬🇧 UK only</button><button data-act="segPick2" data-id="scWords|all" data-v="all">🇬🇧 + 🇺🇸 American too</button></div>` : ''}
+      ${type === 'snakes' ? `<p class="muted small" style="margin:12px 0 4px">Finishing</p><div class="seg" id="slExactSeg"><button class="on" data-act="segPick2" data-id="slExactSeg|0" data-v="0">🏁 Reach 100 to win</button><button data-act="segPick2" data-id="slExactSeg|1" data-v="1">🎯 Exact roll needed</button></div>` : ''}
       ${type === 'snakes' ? `<p class="muted small" style="margin:12px 0 4px">Pick a board</p><div class="seg" id="slBoardSeg">${Object.entries(SL_BOARDS).map(([k, B], i) => `<button class="${i ? '' : 'on'}" data-act="segPick2" data-id="slBoardSeg|${k}" data-v="${k}">${B.ic} ${B.name}</button>`).join('')}</div>
         <p class="muted small" style="margin:12px 0 4px">Your piece (everyone can change theirs in the game)</p><div class="slpick" id="slPieceSeg">${SL_PIECES.map((pc, i) => `<button type="button" class="${i ? '' : 'on'}" data-act="segPick2" data-id="slPieceSeg|${pc}" data-v="${pc}">${pc === 'me' ? `<svg width="26" height="26" viewBox="-10 -10 20 20">${slPieceSVG({ pieces: {} }, S.me)}</svg>` : pc}</button>`).join('')}</div>` : ''}
       ${type === 'bowling' ? `<p class="muted small" style="margin:12px 0 4px">How many frames each?</p><div class="seg" id="bwFrames"><button data-act="segPick" data-id="bwFrames|3">3</button><button data-act="segPick" data-id="bwFrames|5">5</button><button class="on" data-act="segPick" data-id="bwFrames|10">10</button></div>
@@ -5678,12 +5679,12 @@ const GAME_ACT = {
   },
   newGameGo: guard(async type => {
     const T = GAME_TYPES[type];
-    if ($('#ngCpu')?.checked) return createPractice(type, $('#ngDiff .on')?.dataset.v || 'medium', type === 'animal' ? { set: $('#asSetSeg .on')?.dataset.id || 'animals' } : type === 'snakes' ? { opts: { board: $('#slBoardSeg .on')?.dataset.v || 'classic' }, pieces: { [S.me]: $('#slPieceSeg .on')?.dataset.v || 'me' } } : type === 'bowling' ? { opts: { frames: +($('#bwFrames .on')?.textContent || 10), bump: $$('#bwBump .chip.on').map(b => b.dataset.id).filter(p => p === S.me) } } : {});
+    if ($('#ngCpu')?.checked) return createPractice(type, $('#ngDiff .on')?.dataset.v || 'medium', type === 'animal' ? { set: $('#asSetSeg .on')?.dataset.id || 'animals' } : type === 'snakes' ? { opts: { board: $('#slBoardSeg .on')?.dataset.v || 'classic', exact: $('#slExactSeg .on')?.dataset.v === '1' }, pieces: { [S.me]: $('#slPieceSeg .on')?.dataset.v || 'me' } } : type === 'bowling' ? { opts: { frames: +($('#bwFrames .on')?.textContent || 10), bump: $$('#bwBump .chip.on').map(b => b.dataset.id).filter(p => p === S.me) } } : {});
     const players = [S.me, ...pickedPeople(sheetRoot()).filter(p => p !== S.me)];
     if (players.length < T.min) { toast(`Pick at least ${T.min - 1} other player`); return; }
     if (players.length > T.max) { toast(T.max === 2 ? 'Just pick one person for this game' : `That's too many, ${T.max} players max`); return; }
     const rpOff = $('#ngReport') && !$('#ngReport').checked;
-    await createGame(type, players, rpOff ? { report: false, ...(type === 'animal' ? { set: $('#asSetSeg .on')?.dataset.id || 'animals' } : type === 'snakes' ? { opts: { board: $('#slBoardSeg .on')?.dataset.v || 'classic' }, pieces: { [S.me]: $('#slPieceSeg .on')?.dataset.v || 'me' } } : type === 'scrabble' ? { opts: { words: $('#scWords .on')?.dataset.v || 'uk' } } : type === 'bowling' ? { opts: { frames: +($('#bwFrames .on')?.textContent || 10), bump: $$('#bwBump .chip.on').map(b => b.dataset.id).filter(p => players.includes(p)) } } : {}) } : (type === 'animal' ? { set: $('#asSetSeg .on')?.dataset.id || 'animals' } : type === 'snakes' ? { opts: { board: $('#slBoardSeg .on')?.dataset.v || 'classic' }, pieces: { [S.me]: $('#slPieceSeg .on')?.dataset.v || 'me' } } : type === 'scrabble' ? { opts: { words: $('#scWords .on')?.dataset.v || 'uk' } } : type === 'bowling' ? { opts: { frames: +($('#bwFrames .on')?.textContent || 10), bump: $$('#bwBump .chip.on').map(b => b.dataset.id).filter(p => players.includes(p)) } } : {}));
+    await createGame(type, players, rpOff ? { report: false, ...(type === 'animal' ? { set: $('#asSetSeg .on')?.dataset.id || 'animals' } : type === 'snakes' ? { opts: { board: $('#slBoardSeg .on')?.dataset.v || 'classic', exact: $('#slExactSeg .on')?.dataset.v === '1' }, pieces: { [S.me]: $('#slPieceSeg .on')?.dataset.v || 'me' } } : type === 'scrabble' ? { opts: { words: $('#scWords .on')?.dataset.v || 'uk' } } : type === 'bowling' ? { opts: { frames: +($('#bwFrames .on')?.textContent || 10), bump: $$('#bwBump .chip.on').map(b => b.dataset.id).filter(p => players.includes(p)) } } : {}) } : (type === 'animal' ? { set: $('#asSetSeg .on')?.dataset.id || 'animals' } : type === 'snakes' ? { opts: { board: $('#slBoardSeg .on')?.dataset.v || 'classic', exact: $('#slExactSeg .on')?.dataset.v === '1' }, pieces: { [S.me]: $('#slPieceSeg .on')?.dataset.v || 'me' } } : type === 'scrabble' ? { opts: { words: $('#scWords .on')?.dataset.v || 'uk' } } : type === 'bowling' ? { opts: { frames: +($('#bwFrames .on')?.textContent || 10), bump: $$('#bwBump .chip.on').map(b => b.dataset.id).filter(p => players.includes(p)) } } : {}));
   }),
   ngCpuTog(_, el){ const on = $('#ngCpu')?.checked; $('#ngCpuOpts').hidden = !on; $('#ngReportRow').hidden = !!on; $$('#sheet .chips .chip.person').forEach(c => { c.style.opacity = on ? .35 : ''; c.style.pointerEvents = on ? 'none' : ''; }); },
   segPick(v){ const [id, val] = v.split('|'); $$(`#${id} button`).forEach(b => b.classList.toggle('on', b.textContent === val)); },
@@ -6010,7 +6011,8 @@ const GAME_ACT = {
     const fresh = await S.store.get('games', g.id); G.slRolling = false;
     if (!fresh || !isMyTurn(fresh)) { render(); return; }
     const B = slBoard(fresh), roll = 1 + Math.floor(Math.random() * 6), from = fresh.pos?.[S.me] || 0, path = [];
-    let land = from + roll, bounce = false;
+    const exact = !!fresh.opts?.exact;
+    let land = exact ? from + roll : Math.min(100, from + roll), bounce = false;
     if (land <= 100) for (let i = from + 1; i <= land; i++) path.push(i);
     else { for (let i = from + 1; i <= 100; i++) path.push(i); for (let j = 1; j <= land - 100; j++) path.push(100 - j); land = 200 - land; bounce = true; }
     const lad = B.ladders.find(([a]) => a === land), snk = B.snakes.find(([a]) => a === land), kind = lad ? 'ladder' : snk ? 'snake' : null, to = lad ? lad[1] : snk ? snk[1] : land;
