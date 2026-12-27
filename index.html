@@ -756,9 +756,9 @@ function toast(msg){ $$('.toast').forEach(x => x.remove()); const t = document.c
 /* ---------- lookups ---------- */
 const EVENT_TYPES = [
   ['general','📅','General'],['birthday','🎂','Birthday'],['appointment','🏥','Appointment'],['school','🏫','School'],
-  ['work','💼','Work'],['bins','🗑️','Bins'],['holiday','✈️','Holiday'],['sport','⚽','Sport / club'],['party','🎉','Party / night out'],['car','🚗','Car'],['outing','🚶','Family outing'],
+  ['work','💼','Work'],['bins','🗑️','Bins'],['holiday','✈️','Holiday'],['sport','⚽','Sport / club'],['party','🎉','Party / night out'],['car','🚗','Car'],['outing','🚶','Family outing'],['tv','📺','TV / film night'],
 ];
-const evIcon = t => t === 'elf' || t === 'outing' ? '' : (EVENT_TYPES.find(e => e[0]===t) || EVENT_TYPES[0])[1];
+const evIcon = t => t === 'elf' || t === 'outing' || t === 'tv' ? '' : (EVENT_TYPES.find(e => e[0]===t) || EVENT_TYPES[0])[1];
 const STATUSES = [
   ['home','🏠','Home'],['out','🚶','Out'],['work','💼','At work'],['school','🏫','At school'],
   ['omw','🚗','On my way home'],['friends','👋',"At a mate's"],['away','✈️','Away'],['bed','😴','Gone to bed'],['other','📍','Other…'],
@@ -1324,6 +1324,7 @@ async function fixWatchTimes(){
       const name = (e.watch || e.title.replace(/^📺\s*/, '')).toLowerCase(), ch = (e.notes || '').replace(/^On /, '');
       const p = g.p.find(r => r.t.toLowerCase() === name && r.s === e.start && (!ch || g.channels[r.c].n === ch));
       if (p?.e && p.e > p.s && p.e !== e.end) await S.store.update('events', e.id, { end: p.e }).catch(() => {});
+      if (e.type === 'outing') await S.store.update('events', e.id, { type: 'tv' }).catch(() => {});
     }
   }
 }
@@ -5312,7 +5313,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v15.1</p>`);
+    <p class="muted small">Doughty HQ v15.3</p>`);
 }
 
 function sheetChangePin(){
@@ -5327,6 +5328,7 @@ function sheetQuickAdd(){
   openSheet('Add…', `<div class="menu-list">
     <button data-act="qa" data-id="event"><span class="ic">📅</span>Calendar event</button>
     ${canSetJobs() ? `<button data-act="qa" data-id="request"><span class="ic">🙋</span>Give someone a job</button>` : ''}
+    <button data-act="qa" data-id="reminder"><span class="ic">⏰</span>Reminder</button>
     <button data-act="qa" data-id="notice"><span class="ic">📌</span>Notice</button>
     <button data-act="qa" data-id="shopping"><span class="ic">🛒</span>Shopping item</button>
     <button data-act="qa" data-id="meal"><span class="ic">🍽️</span>Plan tonight's tea</button>
@@ -5490,7 +5492,7 @@ const GAME_ACT = {
   wpSave: guard(async v => {
     const [title, where] = v.split('|'), date = $('#wpDate')?.value || today(), start = $('#wpTime')?.value || '19:30';
     const endM = Math.min(23 * 60 + 59, toMin(start) + 90), end = ($('#wpEnd')?.value && $('#wpEnd').value > start) ? $('#wpEnd').value : `${String(Math.floor(endM / 60)).padStart(2, '0')}:${String(endM % 60).padStart(2, '0')}`;
-    await S.store.add('events', clean({ title: `📺 ${title}`, watch: title, remind: $$('#wpRem .chip.on').map(c => c.dataset.id), type: 'outing', date, allDay: false, start, end, who: (w => w.length ? w : PEOPLE.map(p => p.id))(pickedPeople(sheetRoot())), repeat: 'none', notes: where ? `On ${where}` : '', askRsvp: true, by: S.me, createdAt: now() }));
+    await S.store.add('events', clean({ title: `📺 ${title}`, watch: title, remind: $$('#wpRem .chip.on').map(c => c.dataset.id), type: 'tv', date, allDay: false, start, end, who: (w => w.length ? w : PEOPLE.map(p => p.id))(pickedPeople(sheetRoot())), repeat: 'none', notes: where ? `On ${where}` : '', askRsvp: true, by: S.me, createdAt: now() }));
     closeSheet(); toast(`📅 ${title} is on the calendar for ${longDate(date)}, ${time12(start)}`);
   }),
   tmSvc(k){ S.tmSvc = k; render(); },
@@ -5959,6 +5961,7 @@ const ACT = {
   qa(id){
     closeSheet();
     if (id === 'event') sheetEvent();
+    else if (id === 'reminder') setTimeout(() => sheetReminder(null, { who: [S.me], time: '09:00' }), 250);
     else if (id === 'request') sheetRequest();
     else if (id === 'notice') sheetNotice();
     else if (id === 'shopping') { ACT.goList('shopping'); setTimeout(() => $('#shopInput')?.focus(), 50); }
