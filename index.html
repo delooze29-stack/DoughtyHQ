@@ -3637,7 +3637,7 @@ const scSnap = () => { if (G.zoom > 1 && G.zoom < 1.1) setScZoom(1); };
 // every go in order. Older games only have the (trimmed) log to go on
 function scProg(g){
   if (g.prog) return g.prog;
-  return (g.log || []).filter(x => x.words || x.hint || x.swap || x.pass).map(x => clean({ ...(x.words ? { p: x.pid, n: x.pts, w: x.words[0], b: x.bingo ? 1 : undefined } : x.hint ? { p: x.pid, n: -HINT_COST, h: 1 } : { p: x.pid, n: 0 }), a: x.away?.n, as: x.away?.s }));
+  return (g.log || []).filter(x => x.words || x.hint || x.swap || x.pass).map(x => clean({ ...(x.words ? { p: x.pid, n: x.pts, w: x.words[0], ws: x.words.length > 1 ? x.words : undefined, b: x.bingo ? 1 : undefined } : x.hint ? { p: x.pid, n: -HINT_COST, h: 1 } : { p: x.pid, n: 0 }), a: x.away?.n, as: x.away?.s }));
 }
 function scStats(g){
   const prog = scProg(g), ps = g.players, tot = Object.fromEntries(ps.map(p => [p, 0])), series = Object.fromEntries(ps.map(p => [p, [0]]));
@@ -3758,6 +3758,17 @@ function scReportText(g){
   if (hints.length) s.push(pick([`${list(hints.map(p => `${N(p)} used ${st[p].hints} hint${st[p].hints > 1 ? 's' : ''}`))}, which we'll call "tactical research".`,
     `Hints were taken by ${list(hints.map(N))}. No shame in it. Well, a little.`]));
 
+  // word watch: the classy and the cheeky
+  const goesW = S2.prog.filter(m => m.w);
+  const classy = goesW.filter(m => m.w !== (bestP && st[bestP].best.w) && (m.n >= 40 || m.w.length >= 7 || (/[QZXJ]/.test(m.w) && m.n >= 25))).sort((a, b) => b.n - a.n).filter((m, i, a) => a.findIndex(x => x.w === m.w) === i).slice(0, 4);
+  if (classy.length) s.push(pick([`Other words worth framing: ${list(classy.map(m => `${N(m.p)}'s ${m.w} (${m.n})`))}.`, `Honourable mentions go to ${list(classy.map(m => `${m.w} from ${N(m.p)} (${m.n})`))}.`, `Also catching the eye: ${list(classy.map(m => `${m.w} (${N(m.p)}, ${m.n})`))}.`]));
+  const RUDE_MILD = ['BUM', 'BUMS', 'POO', 'POOS', 'POOP', 'WEE', 'WEES', 'PEE', 'PEED', 'FART', 'FARTS', 'FARTED', 'BURP', 'BURPS', 'PUKE', 'SNOT', 'BOGIE', 'BOGEY', 'BOOB', 'BOOBS', 'BRA', 'BRAS', 'PANTS', 'KNICKERS', 'NUDE', 'NUDES', 'NAKED', 'SEXY', 'SEX', 'SNOG', 'SNOGS', 'BOTTOM', 'BOTTY', 'TOOT', 'TRUMP', 'NIPPLE', 'WILLY', 'BOOTY', 'BUTT', 'BUTTS', 'KISS', 'BONK', 'HORNY', 'STRIP', 'THONG', 'LOO'];
+  const RUDE_STRONG = ['ARSE', 'ARSES', 'CRAP', 'CRAPS', 'DAMN', 'BLOODY', 'PISS', 'PISSED', 'SHIT', 'SHITS', 'BITCH', 'COCK', 'COCKS', 'TITS', 'TIT', 'BOLLOCKS', 'BUGGER', 'SOD', 'TWAT', 'PRAT', 'DICK', 'DICKS', 'FUCK', 'WANK', 'BASTARD', 'SLAG', 'TART'];
+  const naughty = []; S2.prog.forEach(m => [...new Set(m.ws || (m.w ? [m.w] : []))].forEach(x => { const W2 = String(x).toUpperCase(); if (RUDE_STRONG.includes(W2)) naughty.push({ p: m.p, w: W2, strong: 1 }); else if (RUDE_MILD.includes(W2)) naughty.push({ p: m.p, w: W2 }); }));
+  const byP = arr => { const m = {}; arr.forEach(x => { (m[x.p] = m[x.p] || []).includes(x.w) || m[x.p].push(x.w); }); return Object.entries(m).map(([p, ws]) => ({ p, w: list(ws) })); };
+  if (naughty.length) { const strong = byP(naughty.filter(x => x.strong)), mildW = byP(naughty.filter(x => !x.strong));
+    if (mildW.length) s.push(pick([`On a cheekier note, ${list(mildW.map(x => `${N(x.p)} played ${x.w}`))}. Very mature 🙈.`, `Sniggers around the table as ${list(mildW.map(x => `${N(x.p)} went with ${x.w}`))} 😏.`, `Naughty corner: ${list(mildW.map(x => `${x.w} (${N(x.p)})`))}. Somebody's been waiting all game to play that 😂.`]));
+    if (strong.length) s.push(pick([`And then there's ${list(strong.map(x => `${N(x.p)}'s ${x.w}`))}. Language! 🙊 Points are points, we suppose.`, `${list(strong.map(x => `${N(x.p)} slapped down ${x.w}`))}. Wash your mouth out 🧼.`, `Strictly for the over-18s: ${list(strong.map(x => `${x.w} from ${N(x.p)}`))} 🙊.`])); }
   s.push('¶');
   // the waiting game
   if (timed.length) {
@@ -5174,7 +5185,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v14.6</p>`);
+    <p class="muted small">Doughty HQ v14.7</p>`);
 }
 
 function sheetChangePin(){
@@ -5490,7 +5501,7 @@ const GAME_ACT = {
     const newRack = [...keep, ...drawn], scores = { ...g.scores, [S.me]: (g.scores?.[S.me] || 0) + chk.total };
     const patch = { board, scores, racks: { ...g.racks, [S.me]: gEnc(newRack.join(''), g.id + S.me) }, bag: gEnc(bag.join(''), g.id), passes: 0, lastCells: G.placed.map(p => p.r + ',' + p.c),
       log: [...(g.log || []), clean({ pid: S.me, words: chk.words.map(w => w.w), bd: chk.words.map(w => w.bd), bx: chk.words.map(w => w.bx), pts: chk.total, bingo: chk.bingo || undefined, at: Date.now(), away: awayForMove(g) })].slice(-40),
-      prog: [...scProg(g), clean({ p: S.me, n: chk.total, w: chk.words[0]?.w, b: chk.bingo ? 1 : undefined, ...goTime(g) })], updatedAt: Date.now(), ...nextTurnPatch(g) };
+      prog: [...scProg(g), clean({ p: S.me, n: chk.total, w: chk.words[0]?.w, ws: chk.words.length > 1 ? chk.words.map(x => x.w) : undefined, b: chk.bingo ? 1 : undefined, ...goTime(g) })], updatedAt: Date.now(), ...nextTurnPatch(g) };
     awayToProg(patch);
     if (!g.best || chk.total > g.best.pts) patch.best = { pid: S.me, words: chk.words.map(w => w.w), pts: chk.total };
     if (!newRack.length && !bag.length) Object.assign(patch, scrabbleEndPatch({ ...g, ...patch }));
