@@ -5485,7 +5485,7 @@ function viewGames(){
   setTimeout(syncResults, 0);
   const list = myGames(), others = gamesAll().filter(g => !g.players.includes(S.me) && g.status !== 'done');
   const card = g => { const T = g.set ? { ...GAME_TYPES[g.type], name: asSet(g).name, icon: asSet(g).ic } : GAME_TYPES[g.type], mine = isMyTurn(g) || (g.status === 'setup' && !(g.ready || {})[S.me]) || (g.status === 'invite' && !g.accepted?.[S.me]);
-    const st = g.status === 'invite' ? (g.accepted?.[S.me] ? 'Waiting for others' : '📨 Invited!') : g.status === 'declined' ? 'Called off' : g.status === 'done' ? `🏆 ${(g.winners || []).map(p => esc(P(p).name)).join(' & ')} won` : g.status === 'setup' ? (mine ? 'Place your fleet!' : 'Placing fleets…') : mine ? 'Your go!' : `${esc(P(curPid(g)).name)}'s go`;
+    const st = g.status === 'invite' ? (!g.players.includes(S.me) ? `Waiting for ${esc(namesList(g.players.filter(p => !g.accepted?.[p])))} to say yes` : g.accepted?.[S.me] ? 'Waiting for others' : '📨 Invited!') : g.status === 'declined' ? 'Called off' : g.status === 'done' ? `🏆 ${(g.winners || []).map(p => esc(P(p).name)).join(' & ')} won` : g.status === 'setup' ? (mine ? 'Place your fleet!' : 'Placing fleets…') : mine ? 'Your go!' : `${esc(P(curPid(g)).name)}'s go`;
     return `<button class="card gcard" data-act="openGame" data-id="${g.id}"><span class="gic">${T.icon}</span><span style="flex:1;min-width:0"><b>${T.name}</b><span class="small muted" style="display:block">${g.players.map(p => esc(P(p).name)).join(' · ')}${g.type === 'scrabble' ? ' · ' + g.players.map(p => g.scores?.[p] || 0).join('–') : g.type === 'dogs' && g.pl ? ' · 🏅 ' + g.players.map(p => g.pl[p]?.scored?.length || 0).join('–') : g.type === 'snakes' && g.pos ? ' · ' + g.players.map(p => g.pos[p] || 0).join('–') : g.type === 'bowling' && g.frames ? ' · ' + g.players.map(p => bowlTotal(g, p)).join('–') : g.type === 'boxes' && g.scores ? ' · ' + g.players.map(p => g.scores[p] || 0).join('–') : g.type === 'animal' && g.counts ? ' · ' + g.players.map(p => g.counts[p] || 0).join('–') + ' cards' : ''}</span></span><span class="pill ${mine && g.status !== 'done' ? 'go' : ''}">${st}</span></button>`; };
   const prac = list.filter(isPractice).slice(0, 8), fam = list.filter(g => !isPractice(g));
   const live = fam.filter(g => g.status !== 'done' && g.status !== 'declined'), done = fam.filter(g => g.status === 'done').slice(0, 6);
@@ -5623,7 +5623,7 @@ function sheetSettings(){
       <button data-act="signOut"><span class="ic">🚪</span>Sign out</button>
     </div>
     ${window.DHQ_ERRORS && Object.keys(window.DHQ_ERRORS).length ? `<p class="small" style="color:var(--bad)">⚠️ Couldn't load: ${esc(Object.entries(window.DHQ_ERRORS).map(([k, v]) => k + ' (' + v + ')').join(', '))}</p>` : ''}
-    <p class="muted small">Doughty HQ v16.7</p>`);
+    <p class="muted small">Doughty HQ v16.8</p>`);
 }
 
 function sheetChangePin(){
