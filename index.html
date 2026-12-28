@@ -1866,7 +1866,7 @@ function dishCardHTML(full){
     const t = today(), mon = mondayOf(t), sc = dishCounts(mon, addDays(mon, 6)), recent = dishList().slice(0, 40);
     h += `<div class="small muted" style="margin:10px 0 4px">This week (checked ones count towards chore stars)</div><div class="score">${PEOPLE.map(p => `<div>${av(p.id, 'sm')}<b>${sc[p.id]}</b><span class="small muted">${esc(P(p.id).name)}</span></div>`).join('')}</div>`;
     if (recent.length) h += `<details class="glog" data-det="dishhist"><summary>Dishwasher history</summary>${recent.map(d => dishRow(d, false)).join('')}</details>`;
-    h += `<p class="small muted" style="margin:6px 0 0">🗣️ Or tell Alexa: <i>"Alexa, ask Base Camp, I've emptied the dishwasher"</i>.</p>`;
+    h += `<p class="small muted" style="margin:6px 0 0">🗣️ Or tell Alexa: <i>"Alexa, open Base Camp"</i>, then <i>"I've emptied the dishwasher"</i>.</p>`;
   }
   return h;
 }
@@ -5658,7 +5658,7 @@ function sheetVoiceGuide(){
       <li><b>Introduce yourself to Base Camp</b> (that's what Alexa calls Doughty HQ). Say: <i>"Alexa, ask Base Camp who am I"</i>. When it asks <i>"Who's this?"</i>, say <i>"It's ${esc(nm)}"</i>.</li>
       <li><b>Get it confirmed.</b> ${parent ? 'Here in Doughty HQ, open Settings → 🗣️ Alexa voices and tap your name.' : 'Mummy or Daddy confirm it in Doughty HQ. You\'ll see this message go once they have.'}</li>
     </ol>
-    <p class="small muted">💡 Then try: <i>"Alexa, ask Base Camp, I've emptied the dishwasher"</i> or <i>"Alexa, open Base Camp"</i> and talk to it.</p>
+    <p class="small muted">💡 Best way to use it: say <i>"Alexa, open Base Camp"</i>, then talk to it (e.g. <i>"I've emptied the dishwasher"</i>, <i>"add milk"</i>). Say <i>"stop"</i> when you're done.</p>
     ${myVoice() ? '<p class="small" style="color:var(--good,#1e8e5a);font-weight:700">✓ Done! Alexa knows your voice.</p>' : `<div class="sheet-acts">${parent ? '<button class="btn" data-act="voicesOpen">Open Alexa voices</button>' : ''}<button class="btn" data-act="voiceSkip">${voiceSkipped() ? 'Remind me again' : "I can't do this (hide it)"}</button></div>`}`);
 }
 function sheetVoices(){
