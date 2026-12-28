@@ -1,7 +1,7 @@
 {
   "interactionModel": {
     "languageModel": {
-      "invocationName": "family h. q.",
+      "invocationName": "base camp",
       "intents": [
         {
           "name": "AMAZON.CancelIntent",
