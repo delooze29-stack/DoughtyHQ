@@ -496,7 +496,7 @@ async function rememberVoice(env, pid, said) {
   if (!v || v.said !== said) { const tok = await getToken(env);
     await deliver(env, tok, PARENTS.map(to => ({ to, kind: 'dishchk', title: `🗣️ Alexa heard a new voice saying it's ${name(said)}`, body: 'Tap to confirm who it is', go: 'voices|' }))).catch(() => 0); }
 }
-const confirmHint = who => PARENTS.includes(who) ? 'Confirm it in the app, under Settings, Alexa voices.' : 'Mum or Dad just need to confirm it in the app.';
+const confirmHint = who => PARENTS.includes(who) ? 'To finish, open the Doughty HQ app, tap your picture at the top, then Alexa voices, and tap your name.' : 'Mum or Dad just need to confirm it in the Doughty HQ app, under Alexa voices.';
 
 const DISH_WORD = { load: 'loaded', unload: 'emptied' };
 const dishAct = slot => {
