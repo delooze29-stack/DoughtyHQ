@@ -575,7 +575,7 @@ async function handle(body, env0) {
   if (req.type === 'LaunchRequest') {
     if (me.who) return speak(`Hi ${name(me.who)}! What would you like?`, false, "You can say what's on today, or say help to hear everything I can do.");
     if (me.pid) return speak("Hi! I don't know your voice yet. Who's this?", false, "Say, it's, and your name.", { askName: true });
-    return speak("Family H.Q. What would you like?", false, "You can say what's on today, or say help to hear everything I can do.");
+    return speak("Base Camp. What would you like?", false, "You can say what's on today, or say help to hear everything I can do.");
   }
   if (req.type === 'SessionEndedRequest') return { version: '1.0', response: {} };
   if (req.type !== 'IntentRequest') return speak('Okay.');
@@ -603,7 +603,7 @@ async function handle(body, env0) {
     }
     case 'DishwasherStatusIntent': return reply(await dishStatus(env));
     case 'VoteIntent':
-      if (!me.who) return reply(me.pid ? `I need to know your voice before you can vote. ${me.said ? confirmHint(me.said) : "Say, Alexa, ask Family H.Q. who am I, to set it up."}` : 'To vote by voice, each person needs Voice ID in the Alexa app with Personalize skills turned on. For now, vote in the app.');
+      if (!me.who) return reply(me.pid ? `I need to know your voice before you can vote. ${me.said ? confirmHint(me.said) : "Say, Alexa, ask Base Camp who am I, to set it up."}` : 'To vote by voice, each person needs Voice ID in the Alexa app with Personalize skills turned on. For now, vote in the app.');
       return nextVote(env, me.who);
     case 'VoteNumberIntent': case 'VoteChoiceIntent': {
       const st = attrs.vote; if (!st) return reply("Say, let me vote, first.");

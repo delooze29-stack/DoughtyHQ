@@ -27,7 +27,7 @@
    - Click **Save**.
 3. Click **Build skill** at the top and wait for "Build successful".
 4. Open the **Test** tab and set "Skill testing is enabled in" to **Development**.
-5. Type or say: `ask family h. q. what's on today`
+5. Type or say: `ask base camp what's on today`
 
 ## Things to say to your Echo
 - "Alexa, ask Family HQ what's on today"
