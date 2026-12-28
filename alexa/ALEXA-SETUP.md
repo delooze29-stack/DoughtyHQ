@@ -30,13 +30,13 @@
 5. Type or say: `ask base camp what's on today`
 
 ## Things to say to your Echo
-- "Alexa, ask Family HQ what's on today"
-- "Alexa, ask Family HQ what's on tomorrow" / "...what's coming up this week"
-- "Alexa, ask Family HQ what's for tea"
-- "Alexa, ask Family HQ what's on the shopping list"
-- "Alexa, tell Family HQ to add milk and bread"
-- "Alexa, ask Family HQ what jobs need doing" / "...read the notices"
-- "Alexa, open Family HQ" starts a chat where you can ask several things, then say "stop"
+- "Alexa, ask Base Camp what's on today"
+- "Alexa, ask Base Camp what's on tomorrow" / "...what's coming up this week"
+- "Alexa, ask Base Camp what's for tea"
+- "Alexa, ask Base Camp what's on the shopping list"
+- "Alexa, tell Base Camp to add milk and bread"
+- "Alexa, ask Base Camp what jobs need doing" / "...read the notices"
+- "Alexa, open Base Camp" starts a chat where you can ask several things, then say "stop"
 
 The skill stays in Development, so it works on any Echo signed into your Amazon account and nobody else can find it.
 If Alexa struggles with "H.Q.", change the invocation name under **Build → Invocation** to `doughty house`, then click Save and Build again.
