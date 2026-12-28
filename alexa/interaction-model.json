@@ -535,7 +535,16 @@
             "dishwasher's been {action}",
             "I did the dishwasher",
             "I've done the dishwasher",
-            "{person} did the dishwasher"
+            "{person} did the dishwasher",
+            "to log that I {action} the dishwasher",
+            "to log the dishwasher {action}",
+            "to log dishwasher {action}",
+            "to mark the dishwasher {action}",
+            "that I {action} the dishwasher",
+            "that I've {action} the dishwasher",
+            "that {person} {action} the dishwasher",
+            "to log that {person} {action} the dishwasher",
+            "to record that I {action} the dishwasher"
           ]
         },
         {
