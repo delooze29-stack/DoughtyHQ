@@ -1,0 +1,44 @@
+name: Deploy Alexa worker
+# Uploads alexa/worker.js to the Cloudflare Worker "doughty-hq-alexa".
+# Only runs when someone presses "Run workflow" (Actions tab), never by itself.
+# It keeps the Worker's existing secrets, variables and cron triggers exactly as they are.
+# Needs two repository secrets: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: deploy-alexa
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      SCRIPT: doughty-hq-alexa
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the secrets are there
+        run: |
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
+            echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID under Settings > Secrets and variables > Actions"; exit 1; fi
+      - name: Check the code has no syntax errors
+        run: |
+          cp alexa/worker.js /tmp/check.mjs && node --check /tmp/check.mjs
+      - name: Read the Worker's current settings
+        run: |
+          curl -sS -f "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$SCRIPT/settings" \
+            -H "Authorization: Bearer $CF_TOKEN" -o settings.json || { echo "::error::Couldn't read the Worker. Check the token and account ID."; exit 1; }
+          jq '{main_module: "worker.js",
+               compatibility_date: (.result.compatibility_date // "2024-09-23"),
+               compatibility_flags: (.result.compatibility_flags // []),
+               keep_bindings: ["plain_text", "secret_text", "kv_namespace", "json", "r2_bucket", "d1", "service", "queue", "durable_object_namespace"]}' settings.json > metadata.json
+          cat metadata.json
+      - name: Upload the new code
+        run: |
+          curl -sS -X PUT "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT/workers/scripts/$SCRIPT" \
+            -H "Authorization: Bearer $CF_TOKEN" \
+            -F "metadata=@metadata.json;type=application/json" \
+            -F "worker.js=@alexa/worker.js;type=application/javascript+module" -o result.json
+          jq '{success, errors, messages}' result.json
+          [ "$(jq -r .success result.json)" = "true" ] || { echo "::error::Cloudflare refused the upload"; exit 1; }
+          echo "Deployed $(git rev-parse --short HEAD) to $SCRIPT" >> "$GITHUB_STEP_SUMMARY"
