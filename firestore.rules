@@ -52,6 +52,17 @@ service cloud.firestore {
     match /homework/{item} {
       allow create: if isAlexa();
     }
+    // Alexa can log the dishwasher, learn family voices (Mum or Dad confirm them in the app),
+    // and cast a vote for a recognised voice (it can only change the votes)
+    match /dishes/{item} {
+      allow create: if isAlexa();
+    }
+    match /voices/{v} {
+      allow create, update: if isAlexa();
+    }
+    match /polls/{p} {
+      allow update: if isAlexa() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes', 'allVotedAt']);
+    }
 
     // Chat photos: only the people in that chat; small files only; anyone can tidy away ones over 30 days old
     match /photos/{p} {

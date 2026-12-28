@@ -497,6 +497,174 @@
             "the countdown",
             "for the countdown"
           ]
+        },
+        {
+          "name": "AMAZON.YesIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NextIntent",
+          "samples": []
+        },
+        {
+          "name": "DishwasherIntent",
+          "slots": [
+            {
+              "name": "person",
+              "type": "PERSON"
+            },
+            {
+              "name": "action",
+              "type": "DISH_ACTION"
+            }
+          ],
+          "samples": [
+            "I {action} the dishwasher",
+            "I've {action} the dishwasher",
+            "I have {action} the dishwasher",
+            "I just {action} the dishwasher",
+            "{person} {action} the dishwasher",
+            "{person} has {action} the dishwasher",
+            "{person} just {action} the dishwasher",
+            "the dishwasher has been {action}",
+            "the dishwasher is {action}",
+            "{action} the dishwasher",
+            "I {action} it",
+            "I've {action} it",
+            "dishwasher {action}",
+            "dishwasher's been {action}",
+            "I did the dishwasher",
+            "I've done the dishwasher",
+            "{person} did the dishwasher"
+          ]
+        },
+        {
+          "name": "DishwasherStatusIntent",
+          "samples": [
+            "is the dishwasher clean",
+            "is the dishwasher dirty",
+            "is the dishwasher empty",
+            "is the dishwasher full",
+            "is the dishwasher loaded",
+            "who emptied the dishwasher",
+            "who loaded the dishwasher",
+            "who did the dishwasher",
+            "who last did the dishwasher",
+            "what's the dishwasher doing",
+            "has anyone emptied the dishwasher",
+            "has the dishwasher been emptied",
+            "has the dishwasher been loaded",
+            "dishwasher status",
+            "about the dishwasher"
+          ]
+        },
+        {
+          "name": "WhoAmIIntent",
+          "samples": [
+            "who am I",
+            "do you know who I am",
+            "do you know my voice",
+            "who is talking",
+            "who's talking",
+            "say hello",
+            "hello",
+            "hi",
+            "say hello to me",
+            "can you tell who I am",
+            "do you recognise me",
+            "do you recognize me"
+          ]
+        },
+        {
+          "name": "NameIntent",
+          "slots": [
+            {
+              "name": "person",
+              "type": "PERSON"
+            }
+          ],
+          "samples": [
+            "it's {person}",
+            "it is {person}",
+            "this is {person}",
+            "I'm {person}",
+            "I am {person}",
+            "my name is {person}",
+            "{person}",
+            "{person} here",
+            "it's {person} here"
+          ]
+        },
+        {
+          "name": "VoteIntent",
+          "samples": [
+            "let me vote",
+            "I want to vote",
+            "can I vote",
+            "what votes are there",
+            "are there any votes",
+            "any votes",
+            "vote",
+            "votes",
+            "voting",
+            "let me vote in the poll",
+            "vote in the poll",
+            "let me vote in the vote",
+            "what do I need to vote on",
+            "I'd like to vote"
+          ]
+        },
+        {
+          "name": "VoteNumberIntent",
+          "slots": [
+            {
+              "name": "num",
+              "type": "AMAZON.NUMBER"
+            }
+          ],
+          "samples": [
+            "number {num}",
+            "option {num}",
+            "{num}",
+            "the {num}",
+            "I pick {num}",
+            "I vote {num}",
+            "I vote number {num}",
+            "I'll go for {num}",
+            "number {num} please"
+          ]
+        },
+        {
+          "name": "VoteChoiceIntent",
+          "slots": [
+            {
+              "name": "choice",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "I vote {choice}",
+            "I vote for {choice}",
+            "vote for {choice}",
+            "my vote is {choice}",
+            "I pick {choice}",
+            "I choose {choice}",
+            "I'll go with {choice}",
+            "I want {choice}",
+            "I'd like {choice}"
+          ]
+        },
+        {
+          "name": "VoteSkipIntent",
+          "samples": [
+            "skip",
+            "skip it",
+            "skip this one",
+            "pass",
+            "next one",
+            "not this one",
+            "I'll do it later"
+          ]
         }
       ],
       "types": [
@@ -545,6 +713,45 @@
                 "synonyms": [
                   "dan",
                   "danny"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DISH_ACTION",
+          "values": [
+            {
+              "id": "load",
+              "name": {
+                "value": "loaded",
+                "synonyms": [
+                  "load",
+                  "filled",
+                  "filled up",
+                  "fill",
+                  "stacked",
+                  "put on",
+                  "started",
+                  "turned on",
+                  "put the stuff in",
+                  "loaded up"
+                ]
+              }
+            },
+            {
+              "id": "unload",
+              "name": {
+                "value": "emptied",
+                "synonyms": [
+                  "unloaded",
+                  "unload",
+                  "empty",
+                  "emptied out",
+                  "cleared",
+                  "put away",
+                  "done the emptying",
+                  "taken out"
                 ]
               }
             }

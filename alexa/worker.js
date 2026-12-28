@@ -87,6 +87,14 @@ async function patch(env, col, id, data) {
   if (!r.ok) throw new Error('patch ' + col + ' failed: ' + r.status + ' ' + await r.text());
 }
 
+async function getDoc(env, col, id) {
+  const t = await getToken(env);
+  const r = await fetch(`${BASE}/${col}/${encodeURIComponent(id)}`, { headers: { authorization: 'Bearer ' + t } });
+  if (r.status === 404) return null;
+  const j = await r.json(); if (!r.ok) throw new Error('get ' + col + ': ' + (j.error?.message || r.status));
+  return { id, ...fromFields(j.fields || {}) };
+}
+
 // ---------- dates (UK time) ----------
 const ukDate = (plusDays = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() + plusDays * 864e5));
 const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
@@ -212,7 +220,7 @@ async function noticesSpeech(env) {
 async function addShopping(env, raw) {
   const items = (raw || '').replace(/\b(to|on|onto) (the|my|our) (shopping )?list\b/gi, '').split(/\s*(?:,|\band\b|\balso\b)\s*/i).map(s => s.trim()).filter(Boolean);
   if (!items.length) return null;
-  for (const text of items) await add(env, 'shopping', { text, cat: guessCat(text), done: false, by: 'alexa', createdAt: Date.now() });
+  for (const text of items) await add(env, 'shopping', { text, cat: guessCat(text), done: false, by: env.BY || 'alexa', via: 'alexa', createdAt: Date.now() });
   return `Added ${join(items)} to the shopping list.`;
 }
 
@@ -254,7 +262,7 @@ async function addHomework(env, raw) {
   }
   if (!text) return null;
   text = text[0].toUpperCase() + text.slice(1);
-  await add(env, 'homework', { text, subject: '', due, who: KID, done: false, by: 'alexa', createdAt: Date.now() });
+  await add(env, 'homework', { text, subject: '', due, who: KID, done: false, by: env.BY || 'alexa', via: 'alexa', createdAt: Date.now() });
   return `Added ${text} to Jessica's school list${due ? ', due ' + dayWord(due).replace(/^On /, '').replace(/^To/, 'to') : ''}.`;
 }
 const isSchoolThing = raw => /\b(jessica|jess|timetable|homework|school)\b/i.test(String(raw || ''));
@@ -325,11 +333,11 @@ async function addEvent(env, raw, presetDate) {
   const title = tidy(rest);
   if (!title) return { ask: 'What should I add to the calendar?' };
   if (!date) return { ask: `What day is ${title}?`, pending: { title, who, start: w.start } };
-  await add(env, 'events', { title, type: 'general', date, allDay: !w.start, start: w.start || '', end: '', who, repeat: 'none', notes: '', by: 'alexa', createdAt: Date.now() });
+  await add(env, 'events', { title, type: 'general', date, allDay: !w.start, start: w.start || '', end: '', who, repeat: 'none', notes: '', by: env.BY || 'alexa', via: 'alexa', createdAt: Date.now() });
   return { said: `Added ${title}${who.length ? ' for ' + join(who.map(name)) : ''} to the calendar, ${dayName(date)}${w.start ? ' at ' + time12(w.start) : ''}.` };
 }
 async function finishPending(env, p, date) {
-  await add(env, 'events', { title: p.title, type: 'general', date, allDay: !p.start, start: p.start || '', end: '', who: p.who || [], repeat: 'none', notes: '', by: 'alexa', createdAt: Date.now() });
+  await add(env, 'events', { title: p.title, type: 'general', date, allDay: !p.start, start: p.start || '', end: '', who: p.who || [], repeat: 'none', notes: '', by: env.BY || 'alexa', via: 'alexa', createdAt: Date.now() });
   return `Added ${p.title}${p.who?.length ? ' for ' + join(p.who.map(name)) : ''} to the calendar, ${dayName(date)}${p.start ? ' at ' + time12(p.start) : ''}.`;
 }
 
@@ -337,13 +345,13 @@ async function finishPending(env, p, date) {
 async function addNote(env, raw) {
   const text = tidy(String(raw || '').replace(/^(saying|that|to say)\s+/i, ''));
   if (!text) return null;
-  await add(env, 'notices', { title: '', text, colour: '#fff3b0', pinned: false, expires: '', by: 'alexa', createdAt: Date.now() });
+  await add(env, 'notices', { title: '', text, colour: '#fff3b0', pinned: false, expires: '', by: env.BY || 'alexa', via: 'alexa', createdAt: Date.now() });
   return `I've put a note on the board: ${text}.`;
 }
 async function announce(env, raw) {
   const text = tidy(String(raw || '').replace(/^(that|saying|to)\s+/i, ''));
   if (!text) return null;
-  await add(env, 'notices', { title: '📢 Announcement', text, colour: '#ffd6e0', pinned: true, expires: ukDate(2), by: 'alexa', createdAt: Date.now() });
+  await add(env, 'notices', { title: '📢 Announcement' + (env.BY ? ' from ' + name(env.BY) : ''), text, colour: '#ffd6e0', pinned: true, expires: ukDate(2), by: env.BY || 'alexa', via: 'alexa', createdAt: Date.now() });
   const tok = await getToken(env);
   await deliver(env, tok, FAMILY.map(to => ({ to, kind: 'notices', title: '📢 Announcement', body: text, go: 'board|' }))).catch(() => 0);
   return `Announced to everyone: ${text}.`;
@@ -365,7 +373,7 @@ async function setTea(env, raw) {
   rest = rest.replace(/\b(for (tea|dinner|supper)|to the meal plan|on the meal plan|we're having|we are having|tea is|dinner is)\b/gi, ' ').replace(/\s+/g, ' ').trim();
   const dinner = tidy(rest);
   if (!dinner) return null;
-  const data = { dinner, by: 'alexa', updated: Date.now(), announce: false };
+  const data = { dinner, by: env.BY || 'alexa', via: 'alexa', updated: Date.now(), announce: false };
   if (cooks.length) { data.cooks = cooks; data.cook = cooks[0]; }
   await patch(env, 'meals', date, data);
   return `Tea ${date === ukDate() ? 'tonight' : dayName(date)} is ${dinner}${cooks.length ? ', with ' + join(cooks.map(name)) + ' cooking' : ''}.`;
@@ -469,6 +477,83 @@ async function summary(env, value) {
   return out.join(' ');
 }
 
+// =====================================================================
+//  Who's talking (Alexa voice ID) · dishwasher · voting
+// =====================================================================
+const PARENTS = ['mathew', 'natalie'];
+// Alexa sends a personId for a recognised Voice ID (when "Personalize skills" is on). Mum or Dad confirm in the app who each one is.
+async function speaker(env, body) {
+  const pid = body.context?.System?.person?.personId;
+  if (!pid) return { pid: null, who: null };
+  const v = await getDoc(env, 'voices', pid).catch(() => null);
+  if (v?.s === 'ok' && v.who) { patch(env, 'voices', pid, { lastAt: Date.now() }).catch(() => {}); return { pid, who: v.who }; }
+  return { pid, who: null, said: v?.said || null };
+}
+async function rememberVoice(env, pid, said) {
+  const v = await getDoc(env, 'voices', pid).catch(() => null);
+  if (v?.s === 'ok') return;
+  await patch(env, 'voices', pid, { said, s: 'pending', lastAt: Date.now(), ...(v ? {} : { firstAt: Date.now() }) });
+  if (!v || v.said !== said) { const tok = await getToken(env);
+    await deliver(env, tok, PARENTS.map(to => ({ to, kind: 'dishchk', title: `🗣️ Alexa heard a new voice saying it's ${name(said)}`, body: 'Tap to confirm who it is', go: 'voices|' }))).catch(() => 0); }
+}
+const confirmHint = who => PARENTS.includes(who) ? 'Confirm it in the app, under Settings, Alexa voices.' : 'Mum or Dad just need to confirm it in the app.';
+
+const DISH_WORD = { load: 'loaded', unload: 'emptied' };
+const dishAct = slot => {
+  const r = slot?.resolutions?.resolutionsPerAuthority?.find(a => a.status?.code === 'ER_SUCCESS_MATCH');
+  const id = r?.values?.[0]?.value?.id; if (id) return id;
+  const t = String(slot?.value || ''); return /un|empt|clear|away|out/i.test(t) ? 'unload' : /load|fill|stack|put|start|on/i.test(t) ? 'load' : '';
+};
+// who: who did it · reporter: whose voice told us (null if not recognised)
+async function logDish(env, act, who, reporter) {
+  const list0 = (await list(env, 'dishes')).sort((a, b) => (b.at || 0) - (a.at || 0));
+  const last = list0.find(d => d.by === who && d.s !== 'no');
+  if (last && last.act === act && Date.now() - last.at < 15 * 60e3) return `You already told me ${name(who) === name(reporter) ? 'that' : name(who) + ' ' + DISH_WORD[act] + ' it'} a few minutes ago, so I've left it.`;
+  const okByParent = reporter && PARENTS.includes(reporter) && (PARENTS.includes(who) ? reporter === who : true);
+  const s = okByParent ? 'ok' : 'pending';
+  await add(env, 'dishes', { act, by: who, at: Date.now(), via: 'alexa', s, voice: reporter ? 'known' : 'said', ...(okByParent && reporter !== who ? { checkedBy: reporter, checkedAt: Date.now() } : {}) });
+  const nm = name(who);
+  if (s === 'pending') {
+    const checkers = PARENTS.filter(x => x !== who), tok = await getToken(env);
+    await deliver(env, tok, checkers.map(to => ({ to, kind: 'dishchk', title: `🍽️ ${nm} says they ${DISH_WORD[act]} the dishwasher`, body: 'Told Alexa · tap to check it', go: 'chores|' }))).catch(() => 0);
+    return `Thanks ${nm}, I've logged that you ${DISH_WORD[act]} the dishwasher. ${PARENTS.includes(who) ? name(checkers[0]) : 'Mum or Dad'} will check it in the app.`;
+  }
+  return reporter === who ? `Thanks ${nm}. Logged: dishwasher ${DISH_WORD[act]}.` : `Got it. Logged that ${nm} ${DISH_WORD[act]} the dishwasher.`;
+}
+async function dishStatus(env) {
+  const d = (await list(env, 'dishes')).filter(x => x.s !== 'no').sort((a, b) => (b.at || 0) - (a.at || 0))[0];
+  if (!d) return "Nobody's logged the dishwasher yet.";
+  const when = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(d.at)).replace(':00', '').replace(' ', '');
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(d.at)), dw = day === ukDate() ? 'today' : day === ukDate(-1) ? 'yesterday' : 'on ' + DAYS[parse(day).getUTCDay()];
+  return d.act === 'load' ? `The dishwasher's been loaded. ${name(d.by)} loaded it ${dw} at ${when}.` : `The dishwasher's empty. ${name(d.by)} emptied it ${dw} at ${when}.`;
+}
+
+// voting: one question at a time, for a recognised voice only
+const isYesNo = p => (p.options || []).length === 2 && p.options.every(o => /^(yes|no)$/i.test(String(o).trim()));
+const NUM_SAY = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+async function nextVote(env, who, prefix = '') {
+  const open = (await list(env, 'polls')).filter(p => !p.closed && !((p.votes || {})[who] !== undefined)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  if (!open.length) return speak(prefix + (prefix ? "That's all your votes done." : "There's nothing for you to vote on right now."));
+  const p = open[0], opts = p.options || [];
+  const q = `${open.length > 1 ? `You've got ${open.length} votes. First: ` : ''}${name(p.by)} asks, ${p.question}. ` + (isYesNo(p) ? 'Yes or no?' : opts.map((o, i) => `${NUM_SAY[i] || i + 1}, ${o}.`).join(' ') + ' Which one? Say the number, or say skip.');
+  return speak(prefix + q, false, isYesNo(p) ? 'Yes or no?' : 'Say the number of your choice, or say skip.', { vote: { id: p.id, who, skip: [] } });
+}
+async function castVote(env, st, idx) {
+  const p = await getDoc(env, 'polls', st.id);
+  if (!p || p.closed) return nextVote(env, st.who, 'That vote has closed. ');
+  const opts = p.options || []; if (idx < 0 || idx >= opts.length) return speak(`Say a number from one to ${opts.length}, or say skip.`, false, 'Which one?', { vote: st });
+  const votes = { ...(p.votes || {}), [st.who]: idx }, all = ['mathew', 'natalie', 'jessica', 'daniel'].every(k => k in votes);
+  await patch(env, 'polls', p.id, { votes, allVotedAt: all ? (p.allVotedAt || Date.now()) : 0 });
+  return nextVote(env, st.who, `Got it, ${opts[idx]}. ${all ? "Everyone's voted on that one. " : ''}`);
+}
+const pickOption = (opts, said) => {
+  const t = String(said || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').trim(); if (!t) return -1;
+  const n = NUM_SAY.indexOf(t.replace(/^(number|option) /, '')); if (n >= 0) return n;
+  let i = opts.findIndex(o => String(o).toLowerCase().replace(/[^a-z0-9 ]/g, '').trim() === t); if (i >= 0) return i;
+  i = opts.findIndex(o => { const a = String(o).toLowerCase(); return a.includes(t) || t.includes(a.replace(/[^a-z0-9 ]/g, '').trim()); });
+  return i;
+};
+
 // ---------- Alexa plumbing ----------
 const speak = (text, end = true, reprompt, attrs) => ({
   version: '1.0', ...(attrs ? { sessionAttributes: attrs } : {}),
@@ -478,18 +563,66 @@ const speak = (text, end = true, reprompt, attrs) => ({
     shouldEndSession: end,
   },
 });
-const HELP = "You can ask for today's summary, what's on tomorrow, what's for tea, who's working, whose chores are left, which bin it is, or how many sleeps till Christmas. You can also say add dentist for Jessica on Friday at 3pm to the calendar, put a note up, make an announcement, we're having lasagne for tea, or add milk to the shopping list.";
+const HELP = "You can say I've emptied the dishwasher, is the dishwasher clean, let me vote, or who am I. You can ask for today's summary, what's on tomorrow, what's for tea, who's working, whose chores are left, which bin it is, or how many sleeps till Christmas. You can also say add dentist for Jessica on Friday at 3pm to the calendar, put a note up, make an announcement, we're having lasagne for tea, or add milk to the shopping list.";
 
-async function handle(body, env) {
-  const req = body.request;
+async function handle(body, env0) {
+  const req = body.request, attrs = body.session?.attributes || {};
+  const me = await speaker(env0, body).catch(() => ({ pid: null, who: null }));
+  const env = { ...env0, BY: me.who || '' };   // things added by voice are stamped with who said them
   const inChat = body.session && body.session.new === false; // they opened the skill first
   const reply = text => inChat ? speak(text + ' Anything else?', false, 'Anything else? Or say stop.') : speak(text);
 
-  if (req.type === 'LaunchRequest') return speak("Family H.Q. What would you like?", false, "You can say what's on today, or say help to hear everything I can do.");
+  if (req.type === 'LaunchRequest') {
+    if (me.who) return speak(`Hi ${name(me.who)}! What would you like?`, false, "You can say what's on today, or say help to hear everything I can do.");
+    if (me.pid) return speak("Hi! I don't know your voice yet. Who's this?", false, "Say, it's, and your name.", { askName: true });
+    return speak("Family H.Q. What would you like?", false, "You can say what's on today, or say help to hear everything I can do.");
+  }
   if (req.type === 'SessionEndedRequest') return { version: '1.0', response: {} };
   if (req.type !== 'IntentRequest') return speak('Okay.');
 
+  const slots = req.intent.slots || {};
   switch (req.intent.name) {
+    case 'WhoAmIIntent':
+      if (me.who) return reply(`You're ${name(me.who)}. Hello!`);
+      if (me.pid && me.said) return reply(`You told me you're ${name(me.said)}, but your voice hasn't been confirmed yet. ${confirmHint(me.said)}`);
+      if (me.pid) return speak("I don't know your voice yet. Who's this?", false, "Say, it's, and your name.", { askName: true });
+      return reply("I can't tell voices apart yet. In the Alexa app, set up Voice ID for each person and turn on Personalize skills, then ask me again.");
+    case 'NameIntent': {
+      const who = slotPerson(slots.person);
+      if (!who) return speak("Sorry, who's this? Mathew, Natalie, Jessica or Daniel?", false, "Say, it's, and your name.", attrs);
+      if (attrs.pendingDish) { const said = await logDish(env, attrs.pendingDish, who, null); if (me.pid) await rememberVoice(env, me.pid, who); return speak(said + (me.pid ? ' Next time I should know your voice, once it\'s confirmed.' : '')); }
+      if (me.pid && !me.who) { await rememberVoice(env, me.pid, who); return speak(`Nice to meet you, ${name(who)}. ${confirmHint(who)} Then I'll know it's you. What would you like?`, false, 'What would you like?'); }
+      return reply(`Hello ${name(who)}!`);
+    }
+    case 'DishwasherIntent': {
+      const act = dishAct(slots.action) || attrs.dishAct, named = slotPerson(slots.person);
+      if (!act) return speak('Did you load it, or empty it?', false, 'Say, I loaded it, or, I emptied it.', { dishWho: named });
+      const who = named || attrs.dishWho || me.who;
+      if (!who) return speak(`Who's this?`, false, "Say, it's, and your name.", { pendingDish: act });
+      return reply(await logDish(env, act, who, me.who));
+    }
+    case 'DishwasherStatusIntent': return reply(await dishStatus(env));
+    case 'VoteIntent':
+      if (!me.who) return reply(me.pid ? `I need to know your voice before you can vote. ${me.said ? confirmHint(me.said) : "Say, Alexa, ask Family H.Q. who am I, to set it up."}` : 'To vote by voice, each person needs Voice ID in the Alexa app with Personalize skills turned on. For now, vote in the app.');
+      return nextVote(env, me.who);
+    case 'VoteNumberIntent': case 'VoteChoiceIntent': {
+      const st = attrs.vote; if (!st) return reply("Say, let me vote, first.");
+      if (!me.who || me.who !== st.who) return speak("Sorry, that's someone else's vote.");
+      const p = await getDoc(env, 'polls', st.id), n = Number(slots.num?.value);
+      const idx = req.intent.name === 'VoteNumberIntent' && n ? n - 1 : pickOption(p?.options || [], slots.choice?.value || slots.num?.value);
+      return castVote(env, st, idx);
+    }
+    case 'AMAZON.YesIntent': case 'AMAZON.NoIntent': {
+      const st = attrs.vote;
+      if (st) { const p = await getDoc(env, 'polls', st.id); if (p && isYesNo(p)) return castVote(env, st, p.options.findIndex(o => o.trim().toLowerCase() === (req.intent.name === 'AMAZON.YesIntent' ? 'yes' : 'no'))); }
+      return speak(req.intent.name === 'AMAZON.YesIntent' ? 'What would you like?' : 'Bye!', req.intent.name !== 'AMAZON.YesIntent', 'What would you like?');
+    }
+    case 'VoteSkipIntent': case 'AMAZON.NextIntent': {
+      const st = attrs.vote; if (!st) return speak('Okay.');
+      const open = (await list(env, 'polls')).filter(p => !p.closed && !((p.votes || {})[st.who] !== undefined) && p.id !== st.id && !(st.skip || []).includes(p.id));
+      if (!open.length) return speak("Okay, skipped. That's all for now.");
+      const nx = open[0]; return speak(`Okay, skipped. Next: ${name(nx.by)} asks, ${nx.question}. ` + (isYesNo(nx) ? 'Yes or no?' : nx.options.map((o, i) => `${NUM_SAY[i] || i + 1}, ${o}.`).join(' ') + ' Which one?'), false, 'Which one?', { vote: { id: nx.id, who: st.who, skip: [...(st.skip || []), st.id] } });
+    }
     case 'TodayIntent': return reply(await summary(env));
     case 'TomorrowIntent': return reply(await tomorrow(env));
     case 'WeekIntent': return reply(await week(env));
@@ -533,7 +666,7 @@ async function handle(body, env) {
       return said ? reply(said) : speak('What should I add?', false, 'Say something like, add milk.');
     }
     case 'AMAZON.HelpIntent': return speak(HELP + ' What would you like?', false, "Try saying, what's on today.");
-    case 'AMAZON.StopIntent': case 'AMAZON.CancelIntent': case 'AMAZON.NoIntent': return speak('Bye!');
+    case 'AMAZON.StopIntent': case 'AMAZON.CancelIntent': return speak('Bye!');
     case 'AMAZON.FallbackIntent': return speak("Sorry, I didn't catch that. Say help to hear what I can do.", false, "Try saying, what's on today.");
     default: return speak("Sorry, I can't do that yet.");
   }
