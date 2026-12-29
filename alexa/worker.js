@@ -429,8 +429,8 @@ async function carsSpeech(env, within = 0) {
 }
 
 // ---- bins ----
-function remTurnB(r, ds) { const c = r.cycle || []; if (c.length < 2 || !r.cycleFrom) return ''; const days = Math.round((parse(ds) - parse(r.cycleFrom)) / 864e5), steps = r.repeat === 'daily' ? days : Math.floor(days / 7); return c[(((Number(r.cycleIdx) || 0) + steps) % c.length + c.length) % c.length]; }
-const remOnB = (r, ds) => !r.paused && (r.repeat === 'daily' ? true : r.repeat === 'weekly' ? (r.days || []).map(Number).includes(parse(ds).getUTCDay()) && (!r.date || ds >= r.date) : r.date === ds);
+function remTurnB(r, ds) { ds = r.extra?.[ds] || ds; const c = r.cycle || []; if (c.length < 2 || !r.cycleFrom) return ''; const days = Math.round((parse(ds) - parse(r.cycleFrom)) / 864e5), steps = r.repeat === 'daily' ? days : Math.floor(days / 7); return c[(((Number(r.cycleIdx) || 0) + steps) % c.length + c.length) % c.length]; }
+const remOnB = (r, ds) => !r.paused && (r.extra?.[ds] ? true : r.skip?.[ds] ? false : r.repeat === 'daily' ? true : r.repeat === 'weekly' ? (r.days || []).map(Number).includes(parse(ds).getUTCDay()) && (!r.date || ds >= r.date) : r.date === ds);
 async function binsSpeech(env) {
   const rs = (await list(env, 'reminders')).filter(r => /bin/i.test(r.text || '') || (r.cycle || []).some(c => /bin/i.test(c)));
   if (!rs.length) return "I don't know the bin days yet. Add a bins reminder in the app.";
@@ -763,11 +763,14 @@ function ukClock() {
 // reminders: runs every 15 minutes, sends the ones whose time has just come round
 function reminderOn(r, ds) {
   if (r.paused) return false;
+  if (r.extra?.[ds]) return true;
+  if (r.skip?.[ds]) return false;
   if (r.repeat === 'daily') return !r.date || ds >= r.date;
   if (r.repeat === 'weekly') return (r.days || []).map(Number).includes(parse(ds).getUTCDay()) && (!r.date || ds >= r.date);
   return r.date === ds;
 }
 function remTurn(r, ds) {
+  ds = r.extra?.[ds] || ds;
   const c = r.cycle || []; if (c.length < 2 || !r.cycleFrom) return '';
   const days = Math.round((parse(ds) - parse(r.cycleFrom)) / 864e5), steps = r.repeat === 'daily' ? days : Math.floor(days / 7);
   return c[(((Number(r.cycleIdx) || 0) + steps) % c.length + c.length) % c.length];
