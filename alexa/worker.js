@@ -217,6 +217,33 @@ async function noticesSpeech(env) {
   if (!ns.length) return 'The notice board is empty.';
   return `There ${plural(ns.length, 'is one notice', 'are # notices')}. ` + ns.slice(0, 5).map(n => (n.title ? n.title + '. ' : '') + n.text + '.').join(' ');
 }
+// Anything someone added to Alexa's OWN shopping list ("Alexa, add duck to the shopping list") gets moved into
+// Doughty HQ the next time anyone uses Base Camp, then taken off Alexa's list so it never builds up.
+// Needs Lists Read + Lists Write switched on for the skill (developer console) and allowed in the Alexa app.
+async function pullAlexaList(body, env) {
+  const sys = body.context?.System || {}, tok = sys.apiAccessToken, ep = sys.apiEndpoint || 'https://api.eu.amazonalexa.com';
+  if (!tok) return [];
+  const H = { authorization: 'Bearer ' + tok };
+  const lr = await fetch(`${ep}/v2/householdlists/`, { headers: H });
+  if (!lr.ok) return [];                                   // permission not given yet: carry on quietly
+  const lists = (await lr.json()).lists || [];
+  const shop = lists.find(l => /shopping/i.test(l.name || '') || /SHOPPING_ITEM/.test(atobSafe(l.listId)));
+  if (!shop) return [];
+  const ir = await fetch(`${ep}/v2/householdlists/${encodeURIComponent(shop.listId)}/active`, { headers: H });
+  if (!ir.ok) return [];
+  const items = ((await ir.json()).items || []).filter(i => (i.value || '').trim()).slice(0, 25);
+  if (!items.length) return [];
+  const have = new Set((await list(env, 'shopping')).filter(x => !x.done).map(x => String(x.text || '').trim().toLowerCase()));
+  const moved = [];
+  for (const it of items) {
+    const text = it.value.trim().replace(/^./, c => c.toUpperCase()), key = text.toLowerCase();
+    if (!have.has(key)) { await add(env, 'shopping', { text, cat: guessCat(text), done: false, by: 'alexa', via: 'alexa-list', createdAt: Date.now() }); have.add(key); moved.push(text); }
+    await fetch(`${ep}/v2/householdlists/${encodeURIComponent(shop.listId)}/items/${encodeURIComponent(it.id)}`, { method: 'DELETE', headers: H }).catch(() => 0);
+  }
+  return moved;
+}
+function atobSafe(s) { try { return atob(String(s || '')); } catch { return ''; } }
+
 async function addShopping(env, raw) {
   const items = (raw || '').replace(/\b(to|on|onto) (the|my|our) (shopping )?list\b/gi, '').split(/\s*(?:,|\band\b|\balso\b)\s*/i).map(s => s.trim()).filter(Boolean);
   if (!items.length) return null;
@@ -903,7 +930,11 @@ export default {
     const ts = Date.parse(body?.request?.timestamp || '');
     if (!ts || Math.abs(Date.now() - ts) > 150000) return new Response('Stale request', { status: 400 });
     let out;
-    try { out = await handle(body, env); }
+    try {
+      const moved = await pullAlexaList(body, env).catch(() => []);
+      out = await handle(body, env);
+      if (moved.length && out?.response?.outputSpeech?.text) out.response.outputSpeech.text = `I've moved ${join(moved)} from Alexa's own list onto the Doughty HQ shopping list. ` + out.response.outputSpeech.text;
+    }
     catch (e) { console.log(e && (e.stack || e.message || e)); out = speak("Sorry, I couldn't reach Doughty H.Q. just now. Try again in a minute."); }
     return new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json;charset=UTF-8' } });
   },
